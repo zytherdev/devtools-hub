@@ -10,6 +10,9 @@ test('parses every advertised format and supported color names', () => {
   assert.deepEqual(implementation.parseColorString('RGB(0, 128, 255)'), { r: 0, g: 128, b: 255 })
   assert.deepEqual(implementation.parseColorString('hsl(120, 100%, 50%)'), { r: 0, g: 255, b: 0 })
   assert.deepEqual(implementation.parseColorString('hsv(240, 100%, 100%)'), { r: 0, g: 0, b: 255 })
+  assert.deepEqual(implementation.parseColorString('hwb(150 20% 10%)'), { r: 51, g: 230, b: 140 })
+  assert.deepEqual(implementation.parseColorString('hwb(0.5turn 0 0)'), { r: 0, g: 255, b: 255 })
+  assert.deepEqual(implementation.parseColorString('hwb(45 40% 80%)'), { r: 85, g: 85, b: 85 })
   assert.deepEqual(implementation.parseColorString('cmyk(0%, 100%, 100%, 0%)'), { r: 255, g: 0, b: 0 })
   assert.deepEqual(implementation.parseColorString('  CORAL  '), { r: 255, g: 127, b: 80 })
 })
@@ -26,6 +29,9 @@ test('rejects out-of-range and overlong input while accepting channel boundaries
   assert.equal(implementation.parseColorString('rgb(256, 0, 0)'), null)
   assert.equal(implementation.parseColorString('hsl(361, 0%, 50%)'), null)
   assert.equal(implementation.parseColorString('hsv(0, 101%, 50%)'), null)
+  assert.equal(implementation.parseColorString('hwb(0, 20%, 10%)'), null)
+  assert.equal(implementation.parseColorString('hwb(90 101% 0%)'), null)
+  assert.equal(implementation.parseColorString('hwb(90 0% -1%)'), null)
   assert.equal(implementation.parseColorString('cmyk(0%, 0%, 0%, 101%)'), null)
   assert.equal(implementation.parseColorString('x'.repeat(implementation.MAX_COLOR_INPUT_LENGTH + 1)), null)
   assert.equal(implementation.parseColorString(''), null)
@@ -38,6 +44,7 @@ test('run emits each supported output and rejects invalid formats/options/input'
     rgb: 'rgb(255, 0, 0)',
     hsl: 'hsl(0, 100%, 50%)',
     hsv: 'hsv(0, 100%, 100%)',
+    hwb: 'hwb(0 0% 0%)',
     cmyk: 'cmyk(0%, 100%, 100%, 0%)',
     name: 'Red',
   }
@@ -56,6 +63,7 @@ test('all color formats retain zero-valued RGB channels for black', () => {
     rgb: 'rgb(0, 0, 0)',
     hsl: 'hsl(0, 0%, 0%)',
     hsv: 'hsv(0, 0%, 0%)',
+    hwb: 'hwb(0 0% 100%)',
     cmyk: 'cmyk(0%, 0%, 0%, 100%)',
     name: 'Black',
   })
@@ -77,6 +85,8 @@ test('UI provides one input-scoped shortcut and accessible inline feedback witho
   assert.match(source, /aria-invalid=/)
   assert.match(source, /aria-live=/)
   assert.match(source, /Which color names are supported\?/)
+  assert.match(source, /space-separated HWB/)
+  assert.match(source, /<dt className="text-secondary">HWB<\/dt>/)
   assert.match(source, /Names are case-insensitive: black, white, red, green, blue, yellow, cyan, magenta, orange, purple, pink, brown, gray, lightgray, darkgray, olive, lime, teal, navy, maroon, coral, gold, and silver\./)
 })
 

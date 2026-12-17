@@ -12,6 +12,7 @@ const formats: { value: Color.ColorFormat; label: string }[] = [
     { value: 'rgb', label: 'RGB' },
     { value: 'hsl', label: 'HSL' },
     { value: 'hsv', label: 'HSV' },
+    { value: 'hwb', label: 'HWB' },
     { value: 'cmyk', label: 'CMYK' },
     { value: 'name', label: 'Color name' },
 ]
@@ -101,6 +102,7 @@ export default function ColorConverter() {
     const contrastRatio = rgb && recommendedText ? Color.getContrastRatio(rgb, recommendedText) : null
     const hsl = rgb ? Color.rgbToHSL(rgb) : null
     const hsv = rgb ? Color.rgbToHSV(rgb) : null
+    const hwb = rgb ? Color.rgbToHWB(rgb) : null
     const cmyk = rgb ? Color.rgbToCMYK(rgb) : null
 
     return (
@@ -122,14 +124,14 @@ export default function ColorConverter() {
                             value={input}
                             onChange={(event) => handleInputChange(event.target.value)}
                             onKeyDown={handleInputKeyDown}
-                            placeholder="#3b82f6, rgb(59, 130, 246), blue"
+                            placeholder="#3b82f6, hwb(217 23% 4%), blue"
                             aria-invalid={feedback?.kind === 'error' || undefined}
                             aria-describedby="color-converter-hint color-converter-feedback"
                             autoComplete="off"
                             spellCheck={false}
                         />
                         <p id="color-converter-hint" className="text-xs text-secondary">
-                            Enter HEX, RGB, HSL, HSV, CMYK, or one of the listed color names.
+                            Enter HEX, RGB, HSL, HSV, space-separated HWB, CMYK, or one of the listed color names.
                         </p>
                         <details className="text-xs text-secondary">
                             <summary className="w-fit cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-border-focus">
@@ -305,6 +307,7 @@ export default function ColorConverter() {
                             <div><dt className="text-secondary">RGB</dt><dd className="font-mono text-primary">rgb({rgb.r}, {rgb.g}, {rgb.b})</dd></div>
                             <div><dt className="text-secondary">HSL</dt><dd className="font-mono text-primary">hsl({hsl?.h}, {hsl?.s}%, {hsl?.l}%)</dd></div>
                             <div><dt className="text-secondary">HSV</dt><dd className="font-mono text-primary">hsv({hsv?.h}, {hsv?.s}%, {hsv?.v}%)</dd></div>
+                            <div><dt className="text-secondary">HWB</dt><dd className="font-mono text-primary">hwb({hwb?.h} {hwb?.w}% {hwb?.b}%)</dd></div>
                             <div><dt className="text-secondary">CMYK</dt><dd className="font-mono text-primary">cmyk({cmyk?.c}%, {cmyk?.m}%, {cmyk?.y}%, {cmyk?.k}%)</dd></div>
                             <div><dt className="text-secondary">Name</dt><dd className="font-mono text-primary">{Color.getColorName(rgb)}</dd></div>
                         </dl>
@@ -318,7 +321,7 @@ export default function ColorConverter() {
                 </h2>
                 <ul className="space-y-1 text-sm text-secondary">
                     <li>Press <kbd className="rounded border border-border bg-input px-2 py-0.5 text-xs">Ctrl</kbd> or <kbd className="rounded border border-border bg-input px-2 py-0.5 text-xs">⌘</kbd> + <kbd className="rounded border border-border bg-input px-2 py-0.5 text-xs">Enter</kbd> while focused in the color input to convert.</li>
-                    <li>Accepts 3- or 6-digit HEX, integer RGB/HSL/HSV, integer-percentage CMYK, and 23 supported names.</li>
+                    <li>Accepts 3- or 6-digit HEX, integer RGB/HSL/HSV, CSS-style space-separated HWB, integer-percentage CMYK, and 23 supported names.</li>
                     <li>Conversion runs in your browser; no color input is sent to a server.</li>
                     <li>Complementary colors rotate HSL hue by 180°. Contrast uses WCAG relative luminance and the better of black or white.</li>
                 </ul>

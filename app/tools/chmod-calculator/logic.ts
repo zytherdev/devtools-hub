@@ -3,6 +3,12 @@ import type { ToolOptions } from '@/app/tools/types'
 const MAX_INPUT_LENGTH = 4
 const MODE_PATTERN = /^(?:[0-7]{3}|[0-7]{4})$/
 
+export interface SpecialPermissionBits {
+  setuid: boolean
+  setgid: boolean
+  sticky: boolean
+}
+
 function validateOptions(options: unknown): void {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('Options must be an empty object; this tool does not accept options.')
@@ -14,6 +20,31 @@ function validateOptions(options: unknown): void {
   if (Reflect.ownKeys(options).length > 0) {
     throw new Error('This tool does not accept options.')
   }
+}
+
+function assertPermissionValue(value: number, name: string): void {
+  if (!Number.isInteger(value) || value < 0 || value > 7) {
+    throw new Error(`${name} permissions must be an integer from 0 to 7.`)
+  }
+}
+
+/** Compose a canonical four-digit octal mode from three rwx groups and special bits. */
+export function composeMode(
+  owner: number,
+  group: number,
+  others: number,
+  special: SpecialPermissionBits,
+): string {
+  assertPermissionValue(owner, 'Owner')
+  assertPermissionValue(group, 'Group')
+  assertPermissionValue(others, 'Others')
+  if (!special || typeof special !== 'object' ||
+    typeof special.setuid !== 'boolean' || typeof special.setgid !== 'boolean' || typeof special.sticky !== 'boolean') {
+    throw new Error('Special permissions must specify boolean setuid, setgid, and sticky values.')
+  }
+
+  const specialDigit = (special.setuid ? 4 : 0) | (special.setgid ? 2 : 0) | (special.sticky ? 1 : 0)
+  return `${specialDigit}${owner}${group}${others}`
 }
 
 function symbolicGroup(value: number, specialBit: boolean, specialLower: string): string {

@@ -23,8 +23,14 @@ export interface CMYKColor {
     k: number
 }
 
-export type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'hsv' | 'cmyk' | 'name'
-export const COLOR_FORMATS: readonly ColorFormat[] = ['hex', 'rgb', 'hsl', 'hsv', 'cmyk', 'name']
+export interface HWBColor {
+    h: number
+    w: number
+    b: number
+}
+
+export type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'hsv' | 'hwb' | 'cmyk' | 'name'
+export const COLOR_FORMATS: readonly ColorFormat[] = ['hex', 'rgb', 'hsl', 'hsv', 'hwb', 'cmyk', 'name']
 export const MAX_COLOR_INPUT_LENGTH = 128
 
 const namedColors = new Map<string, RGBColor>([
@@ -175,6 +181,41 @@ export function hsvToRGB(hsv: HSVColor): RGBColor {
     }
 }
 
+export function rgbToHWB(rgb: RGBColor): HWBColor {
+    const red = rgb.r / 255
+    const green = rgb.g / 255
+    const blue = rgb.b / 255
+    const max = Math.max(red, green, blue)
+    const min = Math.min(red, green, blue)
+    const h = rgbToHSL(rgb).h
+    return { h, w: Math.round(min * 100), b: Math.round((1 - max) * 100) }
+}
+
+export function hwbToRGB(hwb: HWBColor): RGBColor {
+    const white = hwb.w / 100
+    const black = hwb.b / 100
+    if (white + black >= 1) {
+        const gray = white / (white + black)
+        const channel = Math.round(gray * 255)
+        return { r: channel, g: channel, b: channel }
+    }
+    const hue = (((hwb.h % 360) + 360) % 360) / 60
+    const x = 1 - Math.abs((hue % 2) - 1)
+    let pureHue: [number, number, number]
+    if (hue < 1) pureHue = [1, x, 0]
+    else if (hue < 2) pureHue = [x, 1, 0]
+    else if (hue < 3) pureHue = [0, 1, x]
+    else if (hue < 4) pureHue = [0, x, 1]
+    else if (hue < 5) pureHue = [x, 0, 1]
+    else pureHue = [1, 0, x]
+    const scale = 1 - white - black
+    return {
+        r: Math.round((pureHue[0] * scale + white) * 255),
+        g: Math.round((pureHue[1] * scale + white) * 255),
+        b: Math.round((pureHue[2] * scale + white) * 255),
+    }
+}
+
 export function rgbToCMYK(rgb: RGBColor): CMYKColor {
     const r = rgb.r / 255
     const g = rgb.g / 255
@@ -233,6 +274,22 @@ export function parseCMYKString(value: string): CMYKColor | null {
     return { c, m, y, k }
 }
 
+export function parseHWBString(value: string): HWBColor | null {
+    // CSS Color 4 HWB uses space-separated components, unlike legacy HSL/RGB.
+    const match = value.match(/^hwb\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))(deg|grad|rad|turn)?\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+))%?\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+))%?\s*\)$/i)
+    if (!match) return null
+    const [, rawHue, unit = 'deg', rawWhite, rawBlack] = match
+    const hueValue = Number(rawHue)
+    const white = Number(rawWhite)
+    const black = Number(rawBlack)
+    if (!Number.isFinite(hueValue) || !Number.isFinite(white) || !Number.isFinite(black)) return null
+    if (white < 0 || white > 100 || black < 0 || black > 100) return null
+    const degrees = unit.toLowerCase() === 'turn' ? hueValue * 360
+        : unit.toLowerCase() === 'grad' ? hueValue * 0.9
+            : unit.toLowerCase() === 'rad' ? hueValue * 180 / Math.PI : hueValue
+    return { h: ((degrees % 360) + 360) % 360, w: white, b: black }
+}
+
 export function parseColorString(value: string): RGBColor | null {
     if (typeof value !== 'string' || value.length > MAX_COLOR_INPUT_LENGTH) return null
     const input = value.trim()
@@ -248,6 +305,10 @@ export function parseColorString(value: string): RGBColor | null {
     if (/^hsv\s*\(/.test(normalized)) {
         const hsv = parseHSVString(normalized)
         return hsv ? hsvToRGB(hsv) : null
+    }
+    if (/^hwb\s*\(/.test(normalized)) {
+        const hwb = parseHWBString(normalized)
+        return hwb ? hwbToRGB(hwb) : null
     }
     if (/^cmyk\s*\(/.test(normalized)) {
         const cmyk = parseCMYKString(normalized)
@@ -334,6 +395,10 @@ export function formatColor(rgb: RGBColor, format: ColorFormat): string {
             const hsv = rgbToHSV(rgb)
             return `hsv(${hsv.h}, ${hsv.s}%, ${hsv.v}%)`
         }
+        case 'hwb': {
+            const hwb = rgbToHWB(rgb)
+            return `hwb(${hwb.h} ${hwb.w}% ${hwb.b}%)`
+        }
         case 'cmyk': {
             const cmyk = rgbToCMYK(rgb)
             return `cmyk(${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%)`
@@ -352,6 +417,6 @@ export function run(input: string, options: Record<string, unknown> = {}): strin
         throw new Error(`Unsupported color format: ${String(format)}`)
     }
     const rgb = parseColorString(input)
-    if (!rgb) throw new Error(`Invalid color. Enter HEX, RGB, HSL, HSV, CMYK, or a supported color name (up to ${MAX_COLOR_INPUT_LENGTH} characters).`)
+    if (!rgb) throw new Error(`Invalid color. Enter HEX, RGB, HSL, HSV, HWB, CMYK, or a supported color name (up to ${MAX_COLOR_INPUT_LENGTH} characters).`)
     return formatColor(rgb, format as ColorFormat)
 }

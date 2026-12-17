@@ -10,7 +10,11 @@ test('cron-generator follows the per-tool contract and is implemented', () => {
   assert.equal(tool.href, '/cron-generator')
   assert.equal(tool.status, 'implemented')
   assert.equal(typeof implementation.run, 'function')
-  assert.match(require('node:fs').readFileSync('app/tools/cron-generator/Tool.tsx', 'utf8'), /UniversalTool/)
+  assert.equal(typeof implementation.getUpcomingRuns, 'function')
+  const ui = require('node:fs').readFileSync('app/tools/cron-generator/Tool.tsx', 'utf8')
+  assert.match(ui, /Generate schedule/)
+  assert.match(ui, /Copy expression/)
+  assert.doesNotMatch(ui, /UniversalTool/)
 })
 
 test('builds a five-field weekday schedule and explains its fields', () => {
@@ -19,6 +23,49 @@ test('builds a five-field weekday schedule and explains its fields', () => {
   assert.match(output, /Minute: selected minute\(s\): 0/)
   assert.match(output, /every month/)
   assert.match(output, /OR semantics/)
+  assert.match(output, /Next run times \(UTC\):/)
+})
+
+test('previews upcoming times in order and applies cron OR matching to restricted day fields', () => {
+  const runs = implementation.getUpcomingRuns(
+    { minute: '0', hour: '0', dayOfMonth: '1', month: '*', dayOfWeek: '1' },
+    new Date('2025-02-01T00:00:00.000Z'),
+    5,
+  )
+  assert.deepEqual(runs, [
+    '2025-02-03T00:00:00.000Z',
+    '2025-02-10T00:00:00.000Z',
+    '2025-02-17T00:00:00.000Z',
+    '2025-02-24T00:00:00.000Z',
+    '2025-03-01T00:00:00.000Z',
+  ])
+})
+
+test('previews honor minute steps and report impossible calendar dates without looping forever', () => {
+  const hourlyRuns = implementation.getUpcomingRuns(
+    { minute: '*/15', hour: '*', dayOfMonth: '*', month: '*', dayOfWeek: '*' },
+    new Date('2025-01-01T00:07:00.000Z'),
+    3,
+  )
+  assert.deepEqual(hourlyRuns, [
+    '2025-01-01T00:15:00.000Z',
+    '2025-01-01T00:30:00.000Z',
+    '2025-01-01T00:45:00.000Z',
+  ])
+  assert.deepEqual(implementation.getUpcomingRuns(
+    { minute: '30,0', hour: '9,8', dayOfMonth: '*', month: '*', dayOfWeek: '*' },
+    new Date('2025-01-01T08:00:00.000Z'),
+    3,
+  ), [
+    '2025-01-01T08:30:00.000Z',
+    '2025-01-01T09:00:00.000Z',
+    '2025-01-01T09:30:00.000Z',
+  ])
+  assert.deepEqual(implementation.getUpcomingRuns(
+    { minute: '0', hour: '0', dayOfMonth: '30', month: '2', dayOfWeek: '*' },
+    new Date('2025-01-01T00:00:00.000Z'),
+    1,
+  ), [])
 })
 
 test('accepts standard lists, ranges, wildcards and steps', () => {
