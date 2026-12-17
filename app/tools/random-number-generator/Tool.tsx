@@ -10,6 +10,7 @@ export default function Tool() {
   const [max, setMax] = useState('100')
   const [count, setCount] = useState('10')
   const [unique, setUnique] = useState(false)
+  const [sort, setSort] = useState('none')
   const [output, setOutput] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -22,7 +23,7 @@ export default function Tool() {
     setCopied(false)
     setBusy(true)
     try {
-      const result = await runTool(SLUG, '', { min, max, count, unique: String(unique) })
+      const result = await runTool(SLUG, '', { min, max, count, unique: String(unique), sort })
       setOutput(result)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível gerar os números.')
@@ -57,6 +58,7 @@ export default function Tool() {
     setMax('100')
     setCount('10')
     setUnique(false)
+    setSort('none')
     setOutput('')
     setError('')
     setCopied(false)
@@ -72,7 +74,7 @@ export default function Tool() {
           <p className="mt-1 text-sm leading-5 text-secondary">Os limites são inclusivos. Use inteiros seguros do JavaScript; gere de 1 a 1.000 resultados por vez.</p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="random-min" className="mb-1.5 block text-sm font-medium text-primary">Mínimo (incluído)</label>
             <input id="random-min" type="text" inputMode="decimal" autoComplete="off" value={min} onChange={event => setMin(event.target.value)} aria-describedby="random-range-help" className="w-full rounded-lg border border-border bg-input px-3 py-2.5 font-mono text-sm text-primary focus:border-[#595be7] focus:outline-none" />
@@ -84,6 +86,14 @@ export default function Tool() {
           <div>
             <label htmlFor="random-count" className="mb-1.5 block text-sm font-medium text-primary">Quantidade</label>
             <input id="random-count" type="text" inputMode="numeric" autoComplete="off" value={count} onChange={event => setCount(event.target.value)} aria-describedby="random-count-help" className="w-full rounded-lg border border-border bg-input px-3 py-2.5 font-mono text-sm text-primary focus:border-[#595be7] focus:outline-none" />
+          </div>
+          <div>
+            <label htmlFor="random-sort" className="mb-1.5 block text-sm font-medium text-primary">Ordem dos resultados</label>
+            <select id="random-sort" value={sort} onChange={event => setSort(event.target.value)} className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+              <option value="none">Ordem gerada</option>
+              <option value="ascending">Crescente</option>
+              <option value="descending">Decrescente</option>
+            </select>
           </div>
         </div>
         <p id="random-range-help" className="mt-2 text-xs text-secondary">Aceita valores negativos. Mínimo e máximo precisam ser inteiros seguros.</p>

@@ -11,6 +11,6 @@ export const tool: ToolDefinition = {
   categoryId: 'generator',
   status: 'implemented',
   exampleInput: '',
-  defaultOptions: { min: '1', max: '100', count: '10', unique: 'false' },
+  defaultOptions: { min: '1', max: '100', count: '10', unique: 'false', sort: 'none' },
   outputExtension: 'txt',
 }

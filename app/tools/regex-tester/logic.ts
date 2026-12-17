@@ -1,7 +1,7 @@
 export interface RegexMatch {
   match: string
   index: number
-  groups?: Record<string, string>
+  groups?: Record<string, string | undefined>
 }
 
 export type RegexMode = 'test' | 'replace' | 'split'
@@ -199,13 +199,12 @@ function processRegexRequest(data: RegexRequest): RegexResult {
     let matchDetailCharacters = 0
     let match: RegExpExecArray | null
     while ((match = regex.exec(text)) !== null) {
-      const groups: Record<string, string> = Object.create(null) as Record<string, string>
-      if (match.groups) Object.assign(groups, match.groups)
+      const groups: Record<string, string | undefined> = Object.create(null) as Record<string, string | undefined>
       for (let i = 1; i < match.length; i++) {
-        const key = String(i)
-        if (match[i] !== undefined && !Object.hasOwn(groups, key)) groups[key] = match[i]
+        groups[String(i)] = match[i]
       }
-      matchDetailCharacters += match[0].length + Object.values(groups).reduce((total, value) => total + value.length, 0)
+      if (match.groups) Object.assign(groups, match.groups)
+      matchDetailCharacters += match[0].length + Object.values(groups).reduce((total, value) => total + (value?.length ?? 0), 0)
       if (matchDetailCharacters > MAX_OUTPUT_CHARS) throw new Error('Match details exceed 500,000 characters.')
       matches.push({
         match: match[0],
@@ -315,7 +314,7 @@ export function run(input: string, options: RegexOptions = {}): string {
   if (result.error) throw new Error(result.error)
   if (result.display !== undefined) return result.display
   if (!result.matches.length) return 'No matches.'
-  const lines = result.matches.map(item => `${item.index}: ${item.match || '∅'}${item.groups ? ` (${Object.entries(item.groups).map(([key, value]) => `$${key}=${value}`).join(', ')})` : ''}`)
+  const lines = result.matches.map(item => `${item.index}: ${item.match || '∅'}${item.groups ? ` (${Object.entries(item.groups).map(([key, value]) => `$${key}=${value === undefined ? '(not captured)' : value === '' ? '(empty)' : value}`).join(', ')})` : ''}`)
   const output = lines.join('\n')
   if (output.length > MAX_OUTPUT_CHARS) throw new Error('Match output exceeds 500,000 characters.')
   return output

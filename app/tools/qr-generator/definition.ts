@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'qr-generator',
   name: 'QR Code Generator',
-  description: 'Generate a local, scalable QR Code as SVG from text or a URL.',
+  description: 'Generate a styled QR Code locally, preview it, and download it as SVG.',
   icon: 'fa-solid fa-qrcode',
   color: '#347a58',
   badge: '',
@@ -15,6 +15,8 @@ export const tool: ToolDefinition = {
     errorCorrection: 'M',
     margin: '4',
     scale: '4',
+    foreground: '#000000',
+    background: '#ffffff',
   },
   outputExtension: 'svg',
 }

@@ -33,7 +33,7 @@ function randomBelow(limit: bigint): bigint {
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string' || input.length !== 0) throw new Error('This tool does not accept input text.')
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Options must be an object.')
-  const allowed = new Set(['min', 'max', 'count', 'unique'])
+  const allowed = new Set(['min', 'max', 'count', 'unique', 'sort'])
   const unknown = Object.keys(options).find(key => !allowed.has(key))
   if (unknown) throw new Error(`Unknown option: ${unknown}.`)
   for (const [key, value] of Object.entries(options)) if (typeof value !== 'string') throw new Error(`${key} must be a string.`)
@@ -43,6 +43,8 @@ export function run(input: string, options: ToolOptions = {}): string {
   const count = parseInteger(options.count, 'count', 10)
   const uniqueValue = options.unique ?? 'false'
   if (uniqueValue !== 'true' && uniqueValue !== 'false') throw new Error('unique must be true or false.')
+  const sort = options.sort ?? 'none'
+  if (sort !== 'none' && sort !== 'ascending' && sort !== 'descending') throw new Error('sort must be none, ascending, or descending.')
   if (min > max) throw new Error('min must be less than or equal to max.')
   if (count < 1 || count > MAX_COUNT) throw new Error(`count must be a whole number from 1 to ${MAX_COUNT}.`)
 
@@ -63,5 +65,7 @@ export function run(input: string, options: ToolOptions = {}): string {
     seen.add(value)
     results.push(value)
   }
+  if (sort === 'ascending') results.sort((a, b) => a - b)
+  if (sort === 'descending') results.sort((a, b) => b - a)
   return results.join('\n')
 }

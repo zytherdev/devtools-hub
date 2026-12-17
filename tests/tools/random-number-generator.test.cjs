@@ -18,11 +18,13 @@ test('random-number-generator follows the per-tool contract and is implemented',
   assert.equal(tool.id, 'random-number-generator')
   assert.equal(tool.href, '/random-number-generator')
   assert.equal(tool.status, 'implemented')
+  assert.equal(tool.defaultOptions.sort, 'none')
   assert.equal(typeof implementation.run, 'function')
   const component = require('node:fs').readFileSync('app/tools/random-number-generator/Tool.tsx', 'utf8')
   assert.match(component, /Mínimo \(incluído\)/)
   assert.match(component, /Máximo \(incluído\)/)
   assert.match(component, /Não repetir resultados/)
+  assert.match(component, /Ordem dos resultados/)
   assert.doesNotMatch(component, /UniversalTool/)
 })
 
@@ -61,8 +63,21 @@ test('supports unique draws and rejects an impossible unique count', () => {
   assert.throws(() => implementation.run('', { min: '1', max: '2', count: '3', unique: 'true' }), /cannot exceed/)
 })
 
+test('sorts generated results numerically without changing the default draw order', () => {
+  const draws = [0x00, 0x80, 0x40]
+  const generate = sort => {
+    let call = 0
+    return withCrypto({ getRandomValues(bytes) { bytes[0] = draws[call++]; return bytes } }, () => implementation.run('', {
+      min: '1', max: '3', count: '3', sort,
+    }))
+  }
+  assert.equal(generate('none'), '1\n3\n2')
+  assert.equal(generate('ascending'), '1\n2\n3')
+  assert.equal(generate('descending'), '3\n2\n1')
+})
+
 test('rejects invalid bounds, counts, flags, input, and unknown options', () => {
-  for (const options of [{ min: '1.2' }, { max: '9007199254740992' }, { min: '10', max: '1' }, { count: '0' }, { count: '1001' }, { unique: 'yes' }, { extra: 'x' }]) {
+  for (const options of [{ min: '1.2' }, { max: '9007199254740992' }, { min: '10', max: '1' }, { count: '0' }, { count: '1001' }, { unique: 'yes' }, { sort: 'random' }, { extra: 'x' }]) {
     assert.throws(() => implementation.run('', options))
   }
   assert.throws(() => implementation.run('seed', {}), /does not accept input text/)

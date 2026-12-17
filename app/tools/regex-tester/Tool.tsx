@@ -151,7 +151,7 @@ export default function RegexTester() {
         </div>
         {mode === 'test' && result?.matches.length ? <div className="mt-4 max-h-56 overflow-auto rounded-xl border border-border p-3">
           <h3 className="mb-2 text-sm font-semibold text-primary">Matches and capture groups</h3>
-          {result.matches.map((item, index) => <div key={`${item.index}-${index}`} className="border-b border-border py-2 text-sm last:border-0"><code className="break-all text-primary">{item.match || '∅ (zero-width)'}</code><span className="ml-2 text-xs text-secondary">index {item.index}</span>{item.groups && Object.entries(item.groups).map(([key, value]) => <div key={key} className="pl-3 text-xs text-secondary">${key}: {value}</div>)}</div>)}
+          {result.matches.map((item, index) => <div key={`${item.index}-${index}`} className="border-b border-border py-2 text-sm last:border-0"><code className="break-all text-primary">{item.match || '∅ (zero-width)'}</code><span className="ml-2 text-xs text-secondary">index {item.index}</span>{item.groups && Object.entries(item.groups).map(([key, value]) => <div key={key} className="pl-3 text-xs text-secondary">${key}: {value === undefined ? '(not captured)' : value === '' ? '(empty)' : value}</div>)}</div>)}
         </div> : null}
         <button type="button" onClick={copyOutput} disabled={!canCopy} className="btn btn-outline mt-4 text-sm disabled:opacity-50"><i className="fa-solid fa-copy" aria-hidden="true" />{mode === 'test' ? 'Copy matches' : 'Copy result'}</button>
       </ToolPanel>

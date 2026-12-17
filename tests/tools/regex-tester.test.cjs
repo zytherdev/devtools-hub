@@ -35,6 +35,20 @@ test('test mode counts matches and safely advances zero-width Unicode matches', 
   assert.equal(testRegex('(', 'g', 'text').error?.length > 0, true)
 })
 
+test('optional captures distinguish not-captured values from successful empty captures in local and worker results', () => {
+  const result = testRegex('(a)?(b)', 'g', 'b ab')
+  assert.deepEqual(result.matches.map(match => Object.entries(match.groups)), [
+    [['1', undefined], ['2', 'b']],
+    [['1', 'a'], ['2', 'b']],
+  ])
+  assert.equal(run('b', { pattern: '(a*)b', flags: 'g' }), '0: b ($1=(empty))')
+  assert.equal(run('b', { pattern: '(a)?b', flags: 'g' }), '0: b ($1=(not captured))')
+
+  const worker = workerResult({ pattern: '(a)?b', flags: 'g', text: 'b', mode: 'test', replacement: '' })
+  assert.equal(worker.matches[0].groups['1'], undefined)
+  assert.equal(Object.hasOwn(worker.matches[0].groups, '1'), true)
+})
+
 test('test mode caps aggregate match and capture text, including duplicated lookahead captures', () => {
   const text = 'x'.repeat(200_000)
   const pattern = '(?=(.{200000}))(?=(.{200000}))(?=(.{200000}))'

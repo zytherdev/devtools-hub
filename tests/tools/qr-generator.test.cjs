@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const QRCode = require('qrcode')
 const { tool } = require('../../app/tools/qr-generator/definition.ts')
-const { run } = require('../../app/tools/qr-generator/logic.ts')
+const { getContrastRatio, run } = require('../../app/tools/qr-generator/logic.ts')
 
 const DEFAULT_OPTIONS = { errorCorrection: 'M', margin: '4', scale: '4' }
 const payload = 'https://example.com/qr?local=true'
@@ -31,6 +31,7 @@ test('returns local encoder SVG for payload at selected correction/options', asy
     errorCorrectionLevel: 'Q',
     margin: 2,
     scale: 3,
+    width: (QRCode.create(payload, { errorCorrectionLevel: 'Q' }).modules.size + 4) * 3,
   })
 
   assertValidSvg(result)
@@ -45,7 +46,22 @@ test('supports each exact correction level and defaults to M', async () => {
   }
   assert.equal(await run('local QR'), await QRCode.toString('local QR', {
     type: 'svg', errorCorrectionLevel: 'M', margin: 4, scale: 4,
+    width: (QRCode.create('local QR', { errorCorrectionLevel: 'M' }).modules.size + 8) * 4,
   }))
+})
+
+test('renders selected foreground and background colors and reports contrast', async () => {
+  const svg = await run('colored QR', {
+    errorCorrection: 'H',
+    foreground: '#347a58',
+    background: '#f5f5f5',
+  })
+  assert.match(svg, /stroke="#347a58"/)
+  assert.match(svg, /fill="#f5f5f5"/)
+  assert.equal(getContrastRatio('#000000', '#ffffff'), 21)
+  assert.ok(getContrastRatio('#347a58', '#f5f5f5') > 1)
+  await assert.rejects(run('colored QR', { foreground: 'rebeccapurple' }), /foreground must be a six-digit hex color/)
+  await assert.rejects(run('colored QR', { background: '#fff' }), /background must be a six-digit hex color/)
 })
 
 test('generation succeeds when network access is unavailable', async () => {
