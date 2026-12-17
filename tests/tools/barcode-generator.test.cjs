@@ -9,8 +9,12 @@ test('barcode-generator follows the per-tool contract and is implemented', () =>
   assert.equal(tool.id, 'barcode-generator')
   assert.equal(tool.href, '/barcode-generator')
   assert.equal(tool.status, 'implemented')
+  assert.equal(tool.defaultOptions.quietZone, '10')
   assert.equal(typeof implementation.run, 'function')
-  assert.match(require('node:fs').readFileSync('app/tools/barcode-generator/Tool.tsx', 'utf8'), /UniversalTool/)
+  const ui = require('node:fs').readFileSync('app/tools/barcode-generator/Tool.tsx', 'utf8')
+  assert.doesNotMatch(ui, /UniversalTool/)
+  assert.match(ui, /barcode-quiet-zone/)
+  assert.match(ui, /barcode-format/)
 })
 
 test('generates SVG barcodes in the supported formats', () => {
@@ -28,6 +32,17 @@ test('generates SVG barcodes in the supported formats', () => {
 test('supports scale, height and human-readable text options', () => {
   const svg = implementation.run('HELLO', { scale: '2', height: '20', includeText: 'false' })
   assert.match(svg, /^<svg/)
+})
+
+test('adds a default 10-module quiet zone on both sides and allows adjustment', () => {
+  const defaultMargin = implementation.run('HELLO', { scale: '3', includeText: 'false' })
+  const explicitTen = implementation.run('HELLO', { scale: '3', quietZone: '10', includeText: 'false' })
+  const noMargin = implementation.run('HELLO', { scale: '3', quietZone: '0', includeText: 'false' })
+  const svgWidth = svg => Number(svg.match(/viewBox="0 0 (\d+)/)[1])
+  assert.equal(defaultMargin, explicitTen)
+  assert.equal(svgWidth(defaultMargin) - svgWidth(noMargin), 60)
+  assert.throws(() => implementation.run('HELLO', { quietZone: '21' }), /quietZone must be a whole number from 0 to 20/)
+  assert.throws(() => implementation.run('HELLO', { quietZone: '-1' }), /quietZone must be a whole number from 0 to 20/)
 })
 
 test('rejects empty input, unsupported formats, malformed numeric data and unknown options', () => {

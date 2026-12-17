@@ -5,7 +5,7 @@ const test = require('node:test')
 const { webcrypto } = require('node:crypto')
 const fs = require('node:fs')
 const { tool } = require('../../app/tools/aes-encryptor/definition.ts')
-const { AES_ALGORITHM, AES_MODES, MAX_ENCRYPTIONS_PER_PAGE, MAX_PASSWORD_BYTES, MAX_PAYLOAD_CHARACTERS, MAX_PLAINTEXT_BYTES, PBKDF2_ITERATIONS, run } = require('../../app/tools/aes-encryptor/logic.ts')
+const { AES_ALGORITHM, AES_MODES, generatePassword, MAX_ENCRYPTIONS_PER_PAGE, MAX_PASSWORD_BYTES, MAX_PAYLOAD_CHARACTERS, MAX_PLAINTEXT_BYTES, PBKDF2_ITERATIONS, run } = require('../../app/tools/aes-encryptor/logic.ts')
 
 const password = 'correct horse battery staple'
 
@@ -117,6 +117,25 @@ test('supports empty plaintext while enforcing the encryption passphrase minimum
   await assert.rejects(run('text', options('encrypt', 'é'.repeat(MAX_PASSWORD_BYTES / 2 + 1))), /4 KiB UTF-8 limit/)
 })
 
+test('generates a URL-safe 128-bit passphrase using the browser cryptographic random source', async () => {
+  const generatedSizes = []
+  const controlledCrypto = {
+    subtle: webcrypto.subtle,
+    getRandomValues(array) {
+      generatedSizes.push(array.byteLength)
+      array.fill(255)
+      return array
+    },
+  }
+  await withWebCrypto(async () => {
+    const generated = generatePassword()
+    assert.match(generated, /^[A-Za-z0-9_-]{22}$/)
+    assert.equal(decodeBase64Url(generated).length, 16)
+    assert.deepEqual(generatedSizes, [16])
+    assert.ok(Array.from(generated).length >= 12)
+  }, controlledCrypto)
+})
+
 test('rejects unpaired UTF-16 surrogates instead of silently changing plaintext or passwords', async () => {
   await assert.rejects(run('\ud800', options()), /Plaintext must contain valid Unicode characters/)
   await assert.rejects(run('text', options('encrypt', `valid passphrase\udfff`)), /Password must contain valid Unicode characters/)
@@ -199,7 +218,10 @@ test('reports Web Crypto unavailability without falling back to a server or weak
 test('keeps passwords masked and empty by default, reports local processing, and documents key loss', () => {
   const source = fs.readFileSync('app/tools/aes-encryptor/Tool.tsx', 'utf8')
   const readme = fs.readFileSync('app/tools/aes-encryptor/README.md', 'utf8')
-  assert.match(source, /type="password"/)
+  assert.match(source, /useState\(false\)/)
+  assert.match(source, /type=\{passwordVisible \? 'text' : 'password'\}/)
+  assert.match(source, /aria-label=\{passwordVisible \? 'Hide password' : 'Show password'\}/)
+  assert.match(source, /Generate 128-bit password/)
   assert.match(source, /useState\(''\)/)
   assert.match(source, /Your text and password stay in this browser/)
   assert.match(source, /does not send or store your text, password, or payload/)

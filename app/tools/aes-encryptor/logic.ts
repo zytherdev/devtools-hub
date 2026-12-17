@@ -114,6 +114,11 @@ function getCrypto(): Crypto {
   return cryptoApi
 }
 
+/** Create a URL-safe, 128-bit random passphrase using the browser CSPRNG. */
+export function generatePassword(): string {
+  return encodeBase64Url(getCrypto().getRandomValues(new Uint8Array(16)))
+}
+
 function createUniqueIv(cryptoApi: Crypto): Uint8Array {
   if (generatedIvs.size >= MAX_ENCRYPTIONS_PER_PAGE) {
     throw new RangeError('This page reached its safe encryption limit. Reload before encrypting more data.')

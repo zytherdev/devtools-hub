@@ -16,7 +16,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   if (new TextEncoder().encode(input).length > 256) throw new Error('Barcode input must be no more than 256 UTF-8 bytes.')
   if (/\p{Cc}/u.test(input)) throw new Error('Barcode input cannot contain control characters or line breaks.')
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Options must be an object.')
-  const allowed = new Set(['format', 'scale', 'height', 'includeText'])
+  const allowed = new Set(['format', 'scale', 'height', 'includeText', 'quietZone'])
   const unknown = Object.keys(options).find(key => !allowed.has(key))
   if (unknown) throw new Error(`Unknown option: ${unknown}.`)
   for (const [key, value] of Object.entries(options)) if (typeof value !== 'string') throw new Error(`${key} must be a string.`)
@@ -25,6 +25,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   if (!FORMATS.has(format)) throw new Error('format must be one of code128, code39, ean13, ean8, upca, or itf14.')
   const scale = parseInteger(options.scale, 'scale', 3, 1, 8)
   const height = parseInteger(options.height, 'height', 12, 5, 40)
+  const quietZone = parseInteger(options.quietZone, 'quietZone', 10, 0, 20)
   const includeText = options.includeText ?? 'true'
   if (!['true', 'false'].includes(includeText)) throw new Error('includeText must be true or false.')
 
@@ -41,6 +42,7 @@ export function run(input: string, options: ToolOptions = {}): string {
       text: digits,
       scale,
       height,
+      paddingwidth: quietZone,
       includetext: includeText === 'true',
     })
     if (svg.length > 500_000 || !svg.startsWith('<svg') || !svg.trimEnd().endsWith('</svg>')) {

@@ -9,7 +9,7 @@ test('ascii-converter has an implemented catalog definition and explicit truthfu
   assert.equal(tool.id, 'ascii-converter')
   assert.equal(tool.href, '/ascii-converter')
   assert.equal(tool.status, 'implemented')
-  assert.deepEqual(tool.defaultOptions, { mode: 'text-to-codes', base: 'decimal' })
+  assert.deepEqual(tool.defaultOptions, { mode: 'text-to-codes', base: 'decimal', binaryWidth: '7' })
   assert.equal(run(tool.exampleInput, tool.defaultOptions), '65 83 67 73 73')
 })
 
@@ -18,12 +18,19 @@ test('converts text in decimal, hexadecimal, and binary, then decodes each base'
   for (const [base, encoded] of [
     ['decimal', '72 105 33'],
     ['hex', '48 69 21'],
-    ['binary', '1001000 1101001 100001'],
+    ['binary', '1001000 1101001 0100001'],
   ]) {
     assert.equal(run(text, { mode: 'text-to-codes', base }), encoded)
     assert.equal(run(encoded, { mode: 'codes-to-text', base }), text)
   }
   assert.equal(run('41 4a', { mode: 'codes-to-text', base: 'hex' }), 'AJ')
+})
+
+test('pads binary ASCII output to standard seven-bit groups or optional eight-bit byte groups', () => {
+  assert.equal(run('A\x01\x7f', { base: 'binary' }), '1000001 0000001 1111111')
+  assert.equal(run('A\x01\x7f', { base: 'binary', binaryWidth: '8' }), '01000001 00000001 01111111')
+  assert.equal(run('01000001 00000001 01111111', { mode: 'codes-to-text', base: 'binary' }), 'A\x01\x7f')
+  assert.throws(() => run('A', { base: 'binary', binaryWidth: '6' }), /Unsupported binary width.*7.*8/)
 })
 
 test('preserves the complete ASCII range including literal control characters and DEL', () => {
@@ -55,13 +62,16 @@ test('validates option shape, supported keys, mode, and base', () => {
   assert.throws(() => run('A', { direction: 'encode' }), /Unsupported option.*direction/)
   assert.throws(() => run('A', { mode: 'encode' }), /Unsupported mode/)
   assert.throws(() => run('A', { base: 'octal' }), /Unsupported base/)
+  assert.throws(() => run('A', { padding: 'left' }), /Supported options are mode, base, and binaryWidth/)
   assert.throws(() => run(null, {}), /Input must be a string/)
 })
 
 test('accepts maximum bounded text and rejects input immediately beyond the limit', () => {
   const largest = String.fromCharCode(127).repeat(MAX_INPUT_LENGTH)
   const output = run(largest, { mode: 'text-to-codes', base: 'binary' })
-  assert.equal(output.length, MAX_OUTPUT_LENGTH - 1)
+  assert.equal(output.length, 799_999)
+  const byteOutput = run(largest, { mode: 'text-to-codes', base: 'binary', binaryWidth: '8' })
+  assert.equal(byteOutput.length, MAX_OUTPUT_LENGTH - 1)
   assert.throws(() => run(`${largest}x`), /100,000 characters or fewer/)
   assert.equal(run(' \t\n ', { mode: 'codes-to-text' }), '')
   assert.equal(run('', { mode: 'codes-to-text' }), '')

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
 import { tool } from './definition'
-import { AES_MODES, MAX_PAYLOAD_CHARACTERS, MAX_PLAINTEXT_BYTES } from './logic'
+import { AES_MODES, generatePassword as createPassword, MAX_PAYLOAD_CHARACTERS, MAX_PLAINTEXT_BYTES } from './logic'
 import type { AesMode } from './logic'
 import { runTool } from '@/app/lib/tools/toolEngine'
 
@@ -14,6 +14,7 @@ export default function Tool() {
   const [mode, setMode] = useState<AesMode>('encrypt')
   const [input, setInput] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordVisible, setPasswordVisible] = useState(false)
   const [output, setOutput] = useState('')
   const [error, setError] = useState('')
   const [status, setStatus] = useState('Ready. Your text and password stay in this browser.')
@@ -67,10 +68,22 @@ export default function Tool() {
     setBusy(false)
     setInput('')
     setPassword('')
+    setPasswordVisible(false)
     setOutput('')
     setError('')
     setCopied(false)
     setStatus('Cleared. Your password and text were removed; any pending result will be discarded.')
+  }
+
+  function generatePassphrase() {
+    try {
+      setPassword(createPassword())
+      setPasswordVisible(false)
+      clearResult()
+      setStatus('Generated a random 128-bit passphrase locally. Save it separately; it cannot be recovered later.')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'A secure passphrase could not be generated in this browser.')
+    }
   }
 
   return (
@@ -114,7 +127,7 @@ export default function Tool() {
             <label htmlFor="aes-password" className="mb-2 block text-sm font-semibold text-primary">Password</label>
             <input
               id="aes-password"
-              type="password"
+              type={passwordVisible ? 'text' : 'password'}
               value={password}
               maxLength={MAX_PASSWORD_CHARACTERS}
               disabled={busy}
@@ -126,8 +139,29 @@ export default function Tool() {
               className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
               aria-describedby="aes-password-hint"
             />
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setPasswordVisible(visible => !visible)}
+                aria-pressed={passwordVisible}
+                aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                disabled={busy || password.length === 0}
+                className="btn btn-outline min-h-9 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <i className={`fa-solid ${passwordVisible ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden="true" />
+                {passwordVisible ? 'Hide password' : 'Show password'}
+              </button>
+              <button
+                type="button"
+                onClick={generatePassphrase}
+                disabled={busy}
+                className="btn btn-outline min-h-9 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <i className="fa-solid fa-key" aria-hidden="true" />Generate 128-bit password
+              </button>
+            </div>
             <p id="aes-password-hint" className="mt-2 text-xs leading-5 text-secondary">
-              {mode === 'encrypt' ? 'Use a strong passphrase of at least 12 characters. It is masked and is never included in the encrypted payload.' : 'Enter the exact passphrase used during encryption. It is masked and is never included in the payload.'}
+              {mode === 'encrypt' ? 'Use a strong passphrase of at least 12 characters or generate a random 128-bit one. It stays masked until revealed and is never included in the encrypted payload.' : 'Enter the exact passphrase used during encryption. It stays masked until revealed and is never included in the payload.'}
             </p>
             <div className="mt-5 rounded-lg border border-border bg-input-readonly p-3 text-xs leading-5 text-secondary">
               AES-256-GCM authentication detects changes to the payload. A new random 96-bit nonce is used for each encryption; duplicate nonces are rejected during this page session.

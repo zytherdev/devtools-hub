@@ -1,25 +1,28 @@
 import type { ToolOptions } from '@/app/tools/types'
 
 export const MAX_INPUT_LENGTH = 100_000
-export const MAX_OUTPUT_LENGTH = 800_000
+export const MAX_OUTPUT_LENGTH = 900_000
 export const DEFAULT_MODE = 'text-to-codes'
 export const DEFAULT_BASE = 'decimal'
+export const DEFAULT_BINARY_WIDTH = '7'
 
 const MODES = ['text-to-codes', 'codes-to-text'] as const
 const BASES = ['decimal', 'hex', 'binary'] as const
+const BINARY_WIDTHS = ['7', '8'] as const
 
 type Mode = typeof MODES[number]
 type Base = typeof BASES[number]
+type BinaryWidth = typeof BINARY_WIDTHS[number]
 
-function validateOptions(options: unknown): { mode: Mode; base: Base } {
+function validateOptions(options: unknown): { mode: Mode; base: Base; binaryWidth: BinaryWidth } {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('Options must be an object containing mode and base strings.')
   }
 
   const entries = options as Record<string, unknown>
   for (const key of Object.keys(entries)) {
-    if (key !== 'mode' && key !== 'base') {
-      throw new Error(`Unsupported option "${key}". Supported options are mode and base.`)
+    if (key !== 'mode' && key !== 'base' && key !== 'binaryWidth') {
+      throw new Error(`Unsupported option "${key}". Supported options are mode, base, and binaryWidth.`)
     }
   }
 
@@ -33,10 +36,15 @@ function validateOptions(options: unknown): { mode: Mode; base: Base } {
     throw new Error('Unsupported base. Choose "decimal", "hex", or "binary".')
   }
 
-  return { mode: mode as Mode, base: base as Base }
+  const binaryWidth = entries.binaryWidth === undefined ? DEFAULT_BINARY_WIDTH : entries.binaryWidth
+  if (typeof binaryWidth !== 'string' || !BINARY_WIDTHS.includes(binaryWidth as BinaryWidth)) {
+    throw new Error('Unsupported binary width. Choose "7" or "8" bits.')
+  }
+
+  return { mode: mode as Mode, base: base as Base, binaryWidth: binaryWidth as BinaryWidth }
 }
 
-function encodeText(input: string, base: Base): string {
+function encodeText(input: string, base: Base, binaryWidth: BinaryWidth): string {
   const codes: string[] = []
   let offset = 0
 
@@ -46,7 +54,8 @@ function encodeText(input: string, base: Base): string {
       const hex = codePoint.toString(16).toUpperCase().padStart(4, '0')
       throw new Error(`Character at position ${offset + 1} is U+${hex}; ASCII text must use code points 0–127.`)
     }
-    codes.push(codePoint.toString(base === 'hex' ? 16 : base === 'binary' ? 2 : 10))
+    const code = codePoint.toString(base === 'hex' ? 16 : base === 'binary' ? 2 : 10)
+    codes.push(base === 'binary' ? code.padStart(Number(binaryWidth), '0') : code)
     offset += character.length
   }
 
@@ -85,8 +94,8 @@ export function run(input: string, options: ToolOptions = {}): string {
     throw new Error(`Input must be ${MAX_INPUT_LENGTH.toLocaleString()} characters or fewer.`)
   }
 
-  const { mode, base } = validateOptions(options)
-  const output = mode === 'text-to-codes' ? encodeText(input, base) : decodeCodes(input, base)
+  const { mode, base, binaryWidth } = validateOptions(options)
+  const output = mode === 'text-to-codes' ? encodeText(input, base, binaryWidth) : decodeCodes(input, base)
   if (output.length > MAX_OUTPUT_LENGTH) {
     throw new Error(`Output exceeds the ${MAX_OUTPUT_LENGTH.toLocaleString()}-character limit.`)
   }

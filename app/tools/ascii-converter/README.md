@@ -6,12 +6,13 @@ Converts ASCII characters to space-separated numeric codes and back. Choose the 
 
 ## Usage and options
 
-The options object accepts exactly the following text values:
+The tool provides direct controls for conversion direction and numeric format. The options object accepts exactly the following text values:
 
 - `mode`: `text-to-codes` or `codes-to-text` (default: `text-to-codes`).
 - `base`: `decimal`, `hex`, or `binary` (default: `decimal`). Defines the numeric representation for both encoding and decoding.
+- `binaryWidth`: `7` or `8` (default: `7`). In text-to-codes mode with binary format, left-pads each code to the selected width. Seven bits is standard ASCII; eight bits is a byte-oriented display option and does not expand the supported ASCII range.
 
-For example, the input `ASCII` with the default options produces `65 83 67 73 73`. To decode, use `mode: "codes-to-text"`; the hexadecimal input `41 53 43 49 49` requires `base: "hex"`, and binary input requires `base: "binary"`.
+For example, the input `ASCII` with the default options produces `65 83 67 73 73`. To decode, use `mode: "codes-to-text"`; the hexadecimal input `41 53 43 49 49` requires `base: "hex"`, and binary input requires `base: "binary"`. The text `A` encodes as `1000001` with standard seven-bit binary or `01000001` with eight-bit display groups.
 
 Numeric input must contain a sequence of digits separated by one or more whitespace characters. Each item must use only digits valid for the chosen base, with no `0x`/`0b` prefixes, punctuation, or separators such as commas. Each value must be in the inclusive range 0 to 127. Leading zeros are accepted; hexadecimal digits are case-insensitive. Empty input or input consisting only of whitespace produces empty output.
 

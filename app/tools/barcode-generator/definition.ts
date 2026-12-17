@@ -11,6 +11,6 @@ export const tool: ToolDefinition = {
   categoryId: 'generator',
   status: 'implemented',
   exampleInput: 'DEMO-12345',
-  defaultOptions: { format: 'code128', scale: '3', height: '12', includeText: 'true' },
+  defaultOptions: { format: 'code128', scale: '3', height: '12', includeText: 'true', quietZone: '10' },
   outputExtension: 'svg',
 }
