@@ -2,7 +2,9 @@ import type { ToolOptions } from '@/app/tools/types'
 
 const MAX_INPUT_CHARACTERS = 1_000_000
 const MAX_LINES = 100_000
-const ORDERS = new Set(['alphabetical-asc', 'alphabetical-desc', 'numeric-asc', 'numeric-desc', 'reverse'])
+const ORDERS = new Set(['alphabetical-asc', 'alphabetical-desc', 'natural-asc', 'natural-desc', 'numeric-asc', 'numeric-desc', 'length-asc', 'length-desc', 'reverse'])
+const ALPHABETICAL_COLLATOR = new Intl.Collator(undefined, { numeric: false, sensitivity: 'base' })
+const NATURAL_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 type DecimalParts = { negative: boolean; integer: string; fraction: string }
 
@@ -48,7 +50,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   for (const [key, value] of Object.entries(options)) if (typeof value !== 'string') throw new Error(`${key} must be a string.`)
 
   const order = options.order ?? 'alphabetical-asc'
-  if (!ORDERS.has(order)) throw new Error('order must be alphabetical-asc, alphabetical-desc, numeric-asc, numeric-desc, or reverse.')
+  if (!ORDERS.has(order)) throw new Error('order must be alphabetical, natural, numeric, length (ascending or descending), or reverse.')
   const unique = flag(options.unique, 'unique', false)
   const trimWhitespace = flag(options.trimWhitespace, 'trimWhitespace', false)
   const ignoreEmpty = flag(options.ignoreEmpty, 'ignoreEmpty', false)
@@ -72,12 +74,25 @@ export function run(input: string, options: ToolOptions = {}): string {
   else {
     const direction = order.endsWith('desc') ? -1 : 1
     const numeric = order.startsWith('numeric')
-    result = result.map((line, index) => ({ line, index, decimal: numeric ? decimalParts(line) : null })).sort((left, right) => {
+    const natural = order.startsWith('natural')
+    const byLength = order.startsWith('length')
+    result = result.map((line, index) => ({
+      line,
+      index,
+      decimal: numeric ? decimalParts(line) : null,
+      length: byLength ? Array.from(line).length : 0,
+    })).sort((left, right) => {
       let comparison = 0
-      if (left.decimal && right.decimal) {
-        comparison = compareDecimals(left.decimal, right.decimal)
+      if (byLength) {
+        comparison = left.length - right.length
+      } else if (numeric) {
+        if (left.decimal && !right.decimal) return -1
+        if (!left.decimal && right.decimal) return 1
+        comparison = left.decimal && right.decimal
+          ? compareDecimals(left.decimal, right.decimal)
+          : NATURAL_COLLATOR.compare(left.line, right.line)
       } else {
-        comparison = left.line.localeCompare(right.line, undefined, { numeric: false, sensitivity: 'base' })
+        comparison = (natural ? NATURAL_COLLATOR : ALPHABETICAL_COLLATOR).compare(left.line, right.line)
       }
       return comparison === 0 ? left.index - right.index : comparison * direction
     }).map(item => item.line)

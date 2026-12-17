@@ -21,7 +21,7 @@ function validateSecretKey(key: string): void {
   }
 }
 
-function decodeBase64Utf8(value: string, key: string): string {
+function decodeBase64Utf8(value: string, key: string): string | undefined {
   if (!BASE64_PATTERN.test(value)) {
     throw new Error(`Invalid base64 value for key ${JSON.stringify(key)}.`)
   }
@@ -40,7 +40,8 @@ function decodeBase64Utf8(value: string, key: string): string {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
-    throw new Error(`Value for key ${JSON.stringify(key)} does not contain valid UTF-8 text.`)
+    // Kubernetes data accepts arbitrary bytes; keep binary values encoded rather than losing them.
+    return undefined
   }
 }
 
@@ -91,10 +92,16 @@ export function run(input: string, _options: ToolOptions = {}): string {
   }
 
   const decodedData: Record<string, string> = Object.create(null) as Record<string, string>
-  for (const [key, value] of Object.entries(data)) decodedData[key] = decodeBase64Utf8(value, key)
+  const binaryData: Record<string, string> = Object.create(null) as Record<string, string>
+  for (const [key, value] of Object.entries(data)) {
+    const decoded = decodeBase64Utf8(value, key)
+    if (decoded === undefined) binaryData[key] = value
+    else decodedData[key] = decoded
+  }
 
   const output: StringMap = { ...parsed }
-  delete output.data
+  if (Object.keys(binaryData).length) output.data = binaryData
+  else delete output.data
   if (hasData || hasStringData) {
     // Kubernetes stringData values override matching data keys.
     output.stringData = { ...decodedData, ...stringData }

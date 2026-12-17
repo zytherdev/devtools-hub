@@ -2,11 +2,11 @@
 
 **Status:** Implemented
 
-Decode one YAML document whose `kind` is exactly `Secret`. Values in `data` are strictly base64-decoded as UTF-8 text and moved to `stringData`; the original `stringData` values take precedence when a key appears in both fields. Other parsed top-level fields, including `metadata`, are retained in the reserialized output, and `data` is removed.
+Decode one YAML document whose `kind` is exactly `Secret`. Values in `data` are strictly validated as canonical base64. Values that decode as UTF-8 text are moved to `stringData`; values containing arbitrary binary bytes remain base64-encoded in `data`. The original `stringData` values take precedence when a key appears in both fields. Other parsed top-level fields, including `metadata`, are retained in the reserialized output.
 
 ## Usage and validation
 
-Paste a single YAML document with `kind: Secret` and a `metadata` mapping. `data` and `stringData` are optional mappings of valid Kubernetes Secret keys to strings. Data values must use canonical, correctly padded base64 and decode to valid UTF-8. Malformed YAML, multiple documents, a non-map `metadata`/`data`/`stringData`, non-string values in those maps, invalid Secret keys, and invalid base64/UTF-8 data are rejected.
+Paste a single YAML document with `kind: Secret` and a `metadata` mapping. `data` and `stringData` are optional mappings of valid Kubernetes Secret keys to strings. Data values must use canonical, correctly padded base64; UTF-8 values become readable `stringData` and non-UTF-8 values are retained in `data` without altering their bytes. Malformed YAML, multiple documents, a non-map `metadata`/`data`/`stringData`, non-string values in those maps, invalid Secret keys, and invalid base64 are rejected.
 
 This is a focused Secret-data decoder, **not a full Kubernetes schema or API-server validator**. It does not check `apiVersion`, required metadata members such as `name`, `type`, or unknown top-level fields; fields other than `data` are retained when supplied. A successful conversion therefore does not guarantee that Kubernetes will accept the resulting manifest.
 
@@ -20,5 +20,5 @@ Input is limited to 500,000 characters. A Secret may contain at most 10,000 tota
 
 - [definition.ts](definition.ts): tool metadata, safe example, and YAML output type.
 - [logic.ts](logic.ts): bounded YAML parsing and strict local decoding.
-- [Tool.tsx](Tool.tsx): visible secret-handling warning and UniversalTool interface.
+- [Tool.tsx](Tool.tsx): focused manifest input/output, decode, copy, download, keyboard shortcut, and secret-handling warning.
 - Focused tests: [tests/tools/kubernetes-decoder.test.cjs](../../../tests/tools/kubernetes-decoder.test.cjs).

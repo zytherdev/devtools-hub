@@ -15,7 +15,7 @@ function secretYaml(data = '  username: YWRtaW4=\n') {
   return `apiVersion: v1\nkind: Secret\nmetadata:\n  name: app-secret\n  namespace: staging\n${data ? `data:\n${data}` : ''}`
 }
 
-test('kubernetes-decoder is implemented, has an empty badge, and uses the UniversalTool UI', () => {
+test('kubernetes-decoder is implemented and offers a focused, accessible manifest UI', () => {
   assert.equal(tool.id, 'kubernetes-decoder')
   assert.equal(tool.href, '/kubernetes-decoder')
   assert.equal(tool.status, 'implemented')
@@ -25,10 +25,13 @@ test('kubernetes-decoder is implemented, has an empty badge, and uses the Univer
 
   const uiPath = path.join(__dirname, '../../app/tools/kubernetes-decoder/Tool.tsx')
   const ui = fs.readFileSync(uiPath, 'utf8')
-  assert.match(ui, /UniversalTool/)
-  assert.match(ui, /tool=\{tool\}\s+slug=\{tool\.id\}/)
-  assert.match(ui, /output contains secrets in clear text/i)
-  assert.match(ui, /processing occurs locally/i)
+  assert.doesNotMatch(ui, /UniversalTool|Options \(JSON\)/)
+  assert.match(ui, /Secret manifest \(YAML\)/)
+  assert.match(ui, /Decode Secret/)
+  assert.match(ui, /aria-label="Secret handling warning"/)
+  assert.match(ui, /output in clear text/i)
+  assert.match(ui, /Processing stays in your browser/i)
+  assert.match(ui, /Values that are not valid UTF-8 remain base64-encoded/i)
 
   const readme = fs.readFileSync(path.join(__dirname, '../../app/tools/kubernetes-decoder/README.md'), 'utf8')
   assert.match(readme, /output contains secrets in plain text/i)
@@ -80,9 +83,20 @@ test('rejects malformed and non-canonical base64 values', () => {
   }
 })
 
-test('rejects base64 bytes that are not valid UTF-8', () => {
-  assert.throws(() => run('kind: Secret\nmetadata: {}\ndata:\n  token: /w==\n'), /utf-8/i)
-  assert.throws(() => run('kind: Secret\nmetadata: {}\ndata:\n  token: 4oI=\n'), /utf-8/i)
+test('preserves valid binary Secret bytes in data while decoding UTF-8 values into stringData', () => {
+  const input = `kind: Secret
+metadata:
+  name: mixed-secret
+data:
+  binary: /w==
+  truncated: 4oI=
+  text: YWRtaW4=
+`
+  const output = parse(run(input))
+  assert.deepEqual(output.data, { binary: '/w==', truncated: '4oI=' })
+  assert.deepEqual(output.stringData, { text: 'admin' })
+  assert.deepEqual(parse(run(run(input))).data, output.data)
+  assert.deepEqual(parse(run(run(input))).stringData, output.stringData)
 })
 
 test('rejects Kubernetes objects whose kind is not Secret', () => {
