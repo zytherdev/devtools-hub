@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   "id": "xml-formatter",
   "name": "XML Formatter",
-  "description": "Format, validate, and minify XML data. Make your XML readable and debug with ease.",
+  "description": "Validate and pretty-print XML in your browser while preserving mixed text content. Whitespace between child elements may be normalized; minification is not available.",
   "icon": "fa-solid fa-code",
   "color": "#f97316",
   "badge": "",

@@ -2,40 +2,40 @@
 
 **Status:** Implemented
 
-Format, validate, and minify XML data. Make your XML readable and debug with ease.
+Validate well-formed XML and pretty-print it in the browser. The formatter preserves mixed content (text adjacent to elements), CDATA, comments, processing instructions, declarations, and markup containing `>` inside quoted attributes. It does not provide a minify mode.
 
 ## Availability
 
-Available at /xml-formatter. The connected processor downloads results as .xml.
+Available at /xml-formatter. The connected processor downloads results as `.xml`.
 
 ## Example input
 
-The catalog sample is stored in [definition.ts](definition.ts) and can be loaded from the tool page. Its JSON representation is:
+The catalog sample is stored in [definition.ts](definition.ts) and can be loaded from the tool page:
 
-~~~json
-"<?xml version=\"1.0\"?><catalog><item id=\"1\"><name>DevTools</name><active>true</active></item></catalog>"
+~~~xml
+<?xml version="1.0"?><catalog><item id="1"><name>DevTools</name><active>true</active></item></catalog>
 ~~~
+
+## Behavior and limits
+
+- Blank input is rejected; input is limited to 1,000,000 JavaScript characters before parsing.
+- XML well-formedness is checked with the browser's `DOMParser` (`application/xml`). Parser diagnostics vary by browser.
+- Indentation is inserted for element-only content. Whitespace-only text between child elements is treated as formatting and normalized; without a schema or DTD, the tool cannot determine whether such whitespace is significant. Mixed content and `xml:space="preserve"` subtrees are left unformatted to avoid changing their text.
+- This is formatting, not minification, canonicalization, schema validation, or external-entity resolution. No network request is made by the transformation itself.
 
 ## Default options
 
-The options panel starts with this JSON:
-
-~~~json
-{}
-~~~
-
-Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepted keys, aliases, validation, and input/output limits; focused tests show representative behavior.
+There are no formatting options; the defaults are `{}`.
 
 ## Processing and privacy
 
-The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
+The transformation and XML parsing run locally in the browser. Input is not intentionally uploaded by this tool. Standard site hosting and asset requests are described in the project privacy page. Avoid using the tool for sensitive data if your environment or browser extensions are not trusted.
 
 ## Contribution files
 
 - [definition.ts](definition.ts): metadata, category, status, sample input, defaults, and output extension.
-- [logic.ts](logic.ts): typed run(input, options) entry point and input validation.
-- [Tool.tsx](Tool.tsx): UI entry connected through [componentRegistry](../componentRegistry.ts).
-- lib/: helpers private to this tool, when needed.
+- [logic.ts](logic.ts): input limits, browser parsing, and formatting behavior.
+- [Tool.tsx](Tool.tsx): UI entry connected through [componentRegistry](../componentRegistry.ts) and the shared tool interface.
 - Focused tests: [tests/tools/xml-formatter.test.cjs](../../../tests/tools/xml-formatter.test.cjs).
 
-Before submitting changes, run npm run check. See [Adding a tool](../../../docs/adding-a-tool.md) and [Architecture](../../../docs/architecture.md).
+Before submitting changes, run `node --test tests/tools/xml-formatter.test.cjs`. See [Adding a tool](../../../docs/adding-a-tool.md) and [Architecture](../../../docs/architecture.md).

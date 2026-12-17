@@ -42,6 +42,19 @@ test('counts accented Unicode words and grapheme characters including a family e
   })
 })
 
+test('does not count an isolated combining mark as a word without Intl.Segmenter', () => {
+  const segmenter = Intl.Segmenter
+  try {
+    Intl.Segmenter = undefined
+    const result = parse('a \u0301 e\u0301')
+    assert.equal(result.words, 2)
+    assert.equal(result.characters, 6)
+    assert.equal(result.charactersWithoutWhitespace, 4)
+  } finally {
+    Intl.Segmenter = segmenter
+  }
+})
+
 test('counts sentence punctuation, CRLF/LF lines, and paragraphs separated by blank lines', () => {
   const result = parse('Ação, coração.\r\nPróxima frase? Sim!\n\nÚltimo parágrafo.')
   assert.equal(result.words, 7)

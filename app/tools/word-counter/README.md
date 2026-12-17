@@ -20,7 +20,7 @@ Paste the text into the tool’s input field. The result is JSON, with fields in
 }
 ~~~
 
-The numbers in the example are illustrative. Word counting uses `Intl.Segmenter` with word granularity and considers only `isWordLike` segments. Characters are Unicode grapheme clusters (with a fallback to code points in environments without support). Lines are separated by LF, CRLF, or CR; paragraphs are non-empty blocks separated by one or more blank lines. Sentences are segmented by `Intl.Segmenter` when available. The approximate time is calculated at 200 words per minute, in decimal minutes (`words / 200`). Empty input results in zero for all counts.
+The numbers in the example are illustrative. Word counting uses `Intl.Segmenter` with word granularity and considers only `isWordLike` segments. Without that API, the fallback groups letters, numbers, and attached combining marks (including internal apostrophes); it is not language-aware, so scripts that rely on dictionary segmentation may count differently. Characters are Unicode grapheme clusters (with a fallback to code points in environments without support). Lines are separated by LF, CRLF, or CR; paragraphs are non-empty blocks separated by one or more blank lines. Sentences are segmented by `Intl.Segmenter` when available; the fallback splits on sentence-ending punctuation and may differ for abbreviations or decimals. The approximate time is calculated at 200 words per minute, in decimal minutes (`words / 200`). Empty input results in zero for all counts.
 
 ## Options and limits
 

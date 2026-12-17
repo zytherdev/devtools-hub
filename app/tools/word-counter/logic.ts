@@ -42,8 +42,8 @@ function countWords(input: string): number {
     return count
   }
 
-  // Fallback for environments without Intl.Segmenter: letters, combining marks, and numbers.
-  const words = input.match(/[\p{L}\p{N}\p{M}]+(?:['’][\p{L}\p{N}\p{M}]+)*/gu)
+  // Start fallback tokens with a letter or number so a detached combining mark is not a word.
+  const words = input.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu)
   return words?.length ?? 0
 }
 
