@@ -81,7 +81,7 @@ export default function Tool() {
               </button>
             </div>
             <p id="password-strength-hint" className="mt-3 text-xs text-secondary">
-              The estimate is calculated in this browser. Your password is not included in the result.
+              The estimate is calculated in this browser. Length and predictable patterns matter most; mixing character types is optional. Your password is not included in the result.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <span id="password-strength-count" className="text-xs text-secondary" aria-live="polite">

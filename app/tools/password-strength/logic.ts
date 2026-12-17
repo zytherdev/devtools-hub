@@ -51,15 +51,6 @@ function validateOptions(options: unknown): void {
   if (keys.length > 0) throw new Error(`Unsupported option: ${keys[0]}`)
 }
 
-function countCharacterGroups(password: string): number {
-  let groups = 0
-  if (/\p{Ll}/u.test(password)) groups++
-  if (/\p{Lu}/u.test(password)) groups++
-  if (/\p{N}/u.test(password)) groups++
-  if (/[\p{P}\p{S}]/u.test(password)) groups++
-  return groups
-}
-
 function hasRepeatedCharacters(characters: string[]): boolean {
   if (characters.length < 4) return false
   const counts = new Map<string, number>()
@@ -93,7 +84,7 @@ function isCommonPassword(password: string): boolean {
   })
 }
 
-/** Estimate strength using bounded, transparent rules; this is not a password audit. */
+/** Estimate strength with a length-led heuristic and penalties for obvious guesses; this is not a password audit. */
 export function estimatePasswordStrength(password: string): PasswordStrengthEstimate {
   const characters = validatePassword(password)
   const normalized = password.toLowerCase()
@@ -102,12 +93,9 @@ export function estimatePasswordStrength(password: string): PasswordStrengthEsti
   const predictableSequence = PREDICTABLE_SEQUENCES.some(sequence => normalized.includes(sequence))
   const repeatedPattern = hasRepeatedCharacters(characters) || hasRepeatedShortPattern(characters)
 
-  let score = characterCount >= 20 ? 4 : characterCount >= 16 ? 3 : characterCount >= 12 ? 2 : characterCount >= 8 ? 1 : 0
-  const groups = countCharacterGroups(password)
-  if (groups >= 2) score++
-  if (groups >= 3) score++
-  if (groups === 4) score++
-  score = Math.min(4, score)
+  // Length is the primary signal. Character-class mixing does not raise the
+  // score: it is not a reliable substitute for a longer, less predictable secret.
+  let score = characterCount >= 20 ? 4 : characterCount >= 15 ? 3 : characterCount >= 12 ? 2 : characterCount >= 8 ? 1 : 0
 
   if (repeatedPattern) score--
   if (predictableSequence) score--
@@ -121,8 +109,8 @@ export function estimatePasswordStrength(password: string): PasswordStrengthEsti
     if (commonPassword) feedback.push('Avoid common passwords and predictable variations.')
     if (predictableSequence) feedback.push('Avoid keyboard patterns and consecutive letters or numbers.')
     if (repeatedPattern) feedback.push('Avoid repeating the same character or relying on short repeated patterns.')
-    if (characterCount < 12) feedback.push('Use a longer password or a memorable passphrase; aim for at least 12 characters.')
-    if (groups < 3) feedback.push('Use a broader mix of character types, or choose a longer set of unrelated words.')
+    if (characterCount < 15) feedback.push('Use a longer password or a memorable passphrase; 15+ characters is a useful target for single-factor use.')
+    if (characterCount < 20) feedback.push('A few unrelated words can make a memorable passphrase; mixing character types is optional.')
     if (feedback.length === 0) feedback.push('Use a unique password for every account and enable multi-factor authentication where available.')
   }
 

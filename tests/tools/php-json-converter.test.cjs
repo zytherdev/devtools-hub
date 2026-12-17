@@ -24,6 +24,16 @@ test('PHP array literals convert to JSON and repeated PHP keys retain PHP replac
   assert.deepEqual(JSON.parse(repeated), { name: 'last', other: 1 })
 })
 
+test('PHP JSON_FORCE_OBJECT converts numeric lists and empty arrays to objects recursively', () => {
+  const source = 'array(1, array(), array("child" => array(2, 3)))'
+  const output = run(source, { ...defaults, format: 'array', forceObject: 'true' })
+  assert.deepEqual(JSON.parse(output), { '0': 1, '1': {}, '2': { child: { '0': 2, '1': 3 } } })
+
+  // With the option disabled, retain the regular array/list representation.
+  assert.deepEqual(JSON.parse(run(source, { ...defaults, format: 'array' })), [1, [], { child: [2, 3] }])
+  assert.throws(() => run(source, { ...defaults, forceObject: 'yes' }), /Invalid option "forceObject"/)
+})
+
 test('PHP serialized scalar and array data convert with UTF-8 byte-count validation', () => {
   const serialized = 'a:2:{s:4:"name";s:6:"é🙂";s:5:"items";a:2:{i:0;b:1;i:1;N;}}'
   assert.deepEqual(JSON.parse(run(serialized, { ...defaults, format: 'serialized' })), { name: 'é🙂', items: [true, null] })

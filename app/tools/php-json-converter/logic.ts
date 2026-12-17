@@ -325,19 +325,19 @@ class LimitedParser {
   }
 }
 
-function normalizeForJson(value: unknown, path: string): unknown {
+function normalizeForJson(value: unknown, path: string, forceObject = false): unknown {
   if (typeof value !== 'object' || value === null) return value
   if (!('kind' in value) || (value as { kind?: unknown }).kind !== 'php-array') return value
   const entries = (value as PhpArray).entries
   const isList = entries.every(([key], index) => typeof key === 'number' && key === index)
-  if (isList) return entries.map(([, child], index) => normalizeForJson(child, `${path}[${index}]`))
+  if (isList && !forceObject) return entries.map(([, child], index) => normalizeForJson(child, `${path}[${index}]`, forceObject))
   const result: Record<string, unknown> = Object.create(null) as Record<string, unknown>
   for (const [key, child] of entries) {
     const jsonKey = String(key)
     if (Object.prototype.hasOwnProperty.call(result, jsonKey)) {
       throw new Error(`PHP array keys collide as JSON object key ${JSON.stringify(jsonKey)} at ${path}; conversion would lose data.`)
     }
-    result[jsonKey] = normalizeForJson(child, `${path}[${JSON.stringify(jsonKey)}]`)
+    result[jsonKey] = normalizeForJson(child, `${path}[${JSON.stringify(jsonKey)}]`, forceObject)
   }
   return result
 }
@@ -512,6 +512,10 @@ export function convertPhpJson(input: string, options: Record<string, string>): 
   if (format !== 'auto' && format !== 'array' && format !== 'serialized') {
     throw new Error('Invalid option "format": expected "auto", "array", or "serialized".')
   }
+  const forceObjectOption = safeOptions.forceObject ?? 'false'
+  if (forceObjectOption !== 'true' && forceObjectOption !== 'false') {
+    throw new Error('Invalid option "forceObject": expected "true" or "false".')
+  }
   assertSize(input, MAX_INPUT_LENGTH, 'Input')
   if (!input.trim()) {
     throw new Error(direction === 'json-to-php' ? 'Paste a JSON value to convert.' : 'Paste a PHP array or serialized value to convert.')
@@ -533,7 +537,7 @@ export function convertPhpJson(input: string, options: Record<string, string>): 
   }
 
   const parsed = new LimitedParser(input, mode).parse()
-  const output = JSON.stringify(normalizeForJson(parsed, '$'), null, indent)
+  const output = JSON.stringify(normalizeForJson(parsed, '$', forceObjectOption === 'true'), null, indent)
   assertSize(output, MAX_OUTPUT_LENGTH, 'Converted output')
   return output
 }

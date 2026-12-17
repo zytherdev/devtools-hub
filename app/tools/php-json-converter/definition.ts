@@ -14,7 +14,8 @@ export const tool: ToolDefinition = {
   "defaultOptions": {
     "direction": "php-to-json",
     "format": "auto",
-    "indent": "2"
+    "indent": "2",
+    "forceObject": "false"
   },
   "outputExtension": "json"
 }

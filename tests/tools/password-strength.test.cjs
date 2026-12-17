@@ -24,13 +24,29 @@ test('estimates give bounded scores and actionable feedback', () => {
   })
   const short = estimatePasswordStrength('abc')
   assert.equal(short.level, 'Very weak')
-  assert.ok(short.feedback.some(message => /at least 12 characters/.test(message)))
+  assert.ok(short.feedback.some(message => /15\+ characters/.test(message)))
 
   const stronger = estimatePasswordStrength('River!Cobalt7-Moon')
   assert.ok(stronger.score >= 3)
   assert.ok(stronger.score <= 4)
   assert.equal(stronger.level, ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'][stronger.score])
   assert.ok(stronger.feedback.length > 0)
+})
+
+test('length drives the estimate instead of character-class composition', () => {
+  const mixedShort = estimatePasswordStrength('Ab7!Cd8?')
+  const lowercaseShort = estimatePasswordStrength('mznxqvjl')
+  assert.equal(mixedShort.characterCount, lowercaseShort.characterCount)
+  assert.equal(mixedShort.score, 1)
+  assert.equal(mixedShort.score, lowercaseShort.score)
+
+  const longLowercase = estimatePasswordStrength('mznxqvjlqpmxwrt')
+  assert.equal(longLowercase.score, 3)
+  assert.equal(longLowercase.feedback.some(message => /15\+ characters/.test(message)), false)
+
+  const passphrase = estimatePasswordStrength('correct horse battery staple')
+  assert.equal(passphrase.score, 4)
+  assert.equal(passphrase.feedback.some(message => /mixing character types is optional/i.test(message)), false)
 })
 
 test('common, repeated, and predictable passwords receive explicit warnings', () => {

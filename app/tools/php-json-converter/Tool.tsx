@@ -15,6 +15,7 @@ export default function Tool() {
   const [direction, setDirection] = useState<Direction>('php-to-json')
   const [format, setFormat] = useState('auto')
   const [indent, setIndent] = useState('2')
+  const [forceObject, setForceObject] = useState(false)
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
   const [error, setError] = useState('')
@@ -31,7 +32,7 @@ export default function Tool() {
     setBusy(true)
     window.setTimeout(() => {
       try {
-        setOutput(run(input, { direction, format, indent }))
+        setOutput(run(input, { direction, format, indent, forceObject: forceObject ? 'true' : 'false' }))
       } catch (cause) {
         setOutput('')
         setError(cause instanceof Error ? cause.message : 'Could not convert this input.')
@@ -105,6 +106,21 @@ export default function Tool() {
               <option value="serialized">PHP serialized data</option>
             </select>
           </div>
+        )}
+        {direction === 'php-to-json' && (
+          <label htmlFor="php-json-force-object" className="sm:col-span-2 flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-input px-3 py-3 text-sm text-primary">
+            <input
+              id="php-json-force-object"
+              type="checkbox"
+              checked={forceObject}
+              onChange={event => setForceObject(event.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#595be7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#595be7]"
+            />
+            <span>
+              <span className="block font-semibold">Force JSON objects (PHP JSON_FORCE_OBJECT)</span>
+              <span className="mt-0.5 block text-xs text-secondary">Convert every PHP array to an object, including numeric lists and empty arrays.</span>
+            </span>
+          </label>
         )}
         <div className={direction === 'php-to-json' ? 'sm:col-span-2' : ''}>
           <label htmlFor="php-json-indent" className="mb-1.5 block text-sm font-semibold text-primary">Output indentation</label>

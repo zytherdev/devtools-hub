@@ -26,16 +26,35 @@ function fillWithZeroes() {
   }
 }
 
-test('password-generator follows the canonical tool contract and uses UniversalTool with an explicit privacy warning', () => {
+test('password-generator follows the canonical contract and provides a dedicated no-input generator UI', () => {
   assert.equal(tool.id, 'password-generator')
   assert.equal(tool.href, '/password-generator')
   assert.equal(tool.status, 'implemented')
   assert.equal(typeof implementation.run, 'function')
+  assert.equal(typeof implementation.estimateEntropyBits, 'function')
   const view = fs.readFileSync('app/tools/password-generator/Tool.tsx', 'utf8')
-  assert.match(view, /UniversalTool/)
+  assert.doesNotMatch(view, /UniversalTool|tool-input|<textarea/)
   assert.match(view, /not saved or sent/i)
+  assert.match(view, /Length per password/)
+  assert.match(view, /Number of passwords/)
+  assert.match(view, /Character types/)
+  assert.match(view, /Estimated search space/)
+  assert.match(view, /Copy all/)
+  assert.match(view, /aria-live/)
   assert.equal(tool.defaultOptions.length, '20')
   assert.equal(tool.defaultOptions.count, '1')
+})
+
+test('entropy estimate reflects the exact eligible password set and selected character classes', () => {
+  const lowerOnly = {
+    length: '8', uppercase: 'false', lowercase: 'true', numbers: 'false', symbols: 'false',
+  }
+  const fullAlphabet = implementation.estimateEntropyBits(lowerOnly)
+  const withoutAmbiguous = implementation.estimateEntropyBits({ ...lowerOnly, excludeAmbiguous: 'true' })
+  assert.ok(Math.abs(fullAlphabet - (8 * Math.log2(26))) < 1e-10)
+  assert.ok(Math.abs(withoutAmbiguous - (8 * Math.log2(25))) < 1e-10)
+  assert.ok(implementation.estimateEntropyBits({ ...lowerOnly, length: '16' }) > fullAlphabet)
+  assert.throws(() => implementation.estimateEntropyBits({ ...lowerOnly, lowercase: 'false' }), /at least one character class/)
 })
 
 test('generates configured count and length, one password per output line', () => {

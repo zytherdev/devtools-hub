@@ -106,6 +106,49 @@ function createWaysCounter(groups: CharacterGroup[]) {
   return ways
 }
 
+function createSettings(options: ToolOptions = {}) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error('Options must be a JSON object.')
+  }
+  for (const key of Object.keys(options)) {
+    if (!ALLOWED_OPTIONS.has(key)) throw new Error(`Unknown option "${key}".`)
+    if (typeof options[key] !== 'string') throw new Error(`Option "${key}" must be a string.`)
+  }
+
+  const length = parseBoundedInteger(options.length, 20, 'Length', MIN_LENGTH, MAX_LENGTH)
+  const count = parseBoundedInteger(options.count, 1, 'Count', 1, MAX_COUNT)
+  const excludeAmbiguous = parseBoolean(options.excludeAmbiguous, false, 'excludeAmbiguous')
+  const groups = CHARACTER_CLASSES.flatMap(({ option, bit, characters }) => {
+    if (!parseBoolean(options[option], true, option)) return []
+    const filtered = [...characters].filter(character => !excludeAmbiguous || !AMBIGUOUS_CHARACTERS.has(character))
+    return filtered.length ? [{ bit, characters: filtered }] : []
+  })
+  const requiredMask = groups.reduce((mask, group) => mask | group.bit, 0)
+  const alphabetSize = groups.reduce((total, group) => total + group.characters.length, 0)
+  if (alphabetSize === 0 || requiredMask === 0) {
+    throw new Error('Select at least one character class with a non-empty alphabet.')
+  }
+
+  const ways = createWaysCounter(groups)
+  if (ways(length, requiredMask) === BigInt(0)) {
+    throw new Error('The selected character classes cannot all be represented at this length.')
+  }
+  return { length, count, groups, requiredMask, ways }
+}
+
+function log2BigInt(value: bigint): number {
+  const bitLength = value.toString(2).length
+  if (bitLength <= 53) return Math.log2(Number(value))
+  const leadingBits = value >> BigInt(bitLength - 53)
+  return Math.log2(Number(leadingBits)) + bitLength - 53
+}
+
+/** Estimate per-password entropy from the exact set of strings this configuration can generate. */
+export function estimateEntropyBits(options: ToolOptions = {}): number {
+  const { length, requiredMask, ways } = createSettings(options)
+  return log2BigInt(ways(length, requiredMask))
+}
+
 function generatePassword(
   length: number,
   groups: CharacterGroup[],
@@ -143,32 +186,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string' || input !== '') {
     throw new Error('Password Generator does not accept input text; configure options and run it with an empty input.')
   }
-  if (!options || typeof options !== 'object' || Array.isArray(options)) {
-    throw new Error('Options must be a JSON object.')
-  }
-  for (const key of Object.keys(options)) {
-    if (!ALLOWED_OPTIONS.has(key)) throw new Error(`Unknown option "${key}".`)
-    if (typeof options[key] !== 'string') throw new Error(`Option "${key}" must be a string.`)
-  }
-
-  const length = parseBoundedInteger(options.length, 20, 'Length', MIN_LENGTH, MAX_LENGTH)
-  const count = parseBoundedInteger(options.count, 1, 'Count', 1, MAX_COUNT)
-  const excludeAmbiguous = parseBoolean(options.excludeAmbiguous, false, 'excludeAmbiguous')
-  const groups = CHARACTER_CLASSES.flatMap(({ option, bit, characters }) => {
-    if (!parseBoolean(options[option], true, option)) return []
-    const filtered = [...characters].filter(character => !excludeAmbiguous || !AMBIGUOUS_CHARACTERS.has(character))
-    return filtered.length ? [{ bit, characters: filtered }] : []
-  })
-  const requiredMask = groups.reduce((mask, group) => mask | group.bit, 0)
-  const alphabetSize = groups.reduce((total, group) => total + group.characters.length, 0)
-  if (alphabetSize === 0 || requiredMask === 0) {
-    throw new Error('Select at least one character class with a non-empty alphabet.')
-  }
-
-  const ways = createWaysCounter(groups)
-  if (ways(length, requiredMask) === BigInt(0)) {
-    throw new Error('The selected character classes cannot all be represented at this length.')
-  }
+  const { length, count, groups, requiredMask, ways } = createSettings(options)
   const provider = getCryptoProvider()
   return Array.from({ length: count }, () => generatePassword(length, groups, requiredMask, ways, provider)).join('\n')
 }
