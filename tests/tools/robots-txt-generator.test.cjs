@@ -10,7 +10,13 @@ test('robots-txt-generator follows the per-tool contract and is implemented', ()
   assert.equal(tool.href, '/robots-txt-generator')
   assert.equal(tool.status, 'implemented')
   assert.equal(typeof implementation.run, 'function')
-  assert.match(require('node:fs').readFileSync('app/tools/robots-txt-generator/Tool.tsx', 'utf8'), /UniversalTool/)
+  assert.equal(typeof implementation.generateRobotsTxt, 'function')
+  const ui = require('node:fs').readFileSync('app/tools/robots-txt-generator/Tool.tsx', 'utf8')
+  assert.doesNotMatch(ui, /UniversalTool/)
+  assert.match(ui, /Add crawler group/)
+  assert.match(ui, /Allowed paths/)
+  assert.match(ui, /Blocked paths/)
+  assert.match(ui, /aria-label="Generated robots\.txt file"/)
 })
 
 test('generates ordered rules, de-duplicates paths and validates sitemap URLs', () => {
@@ -40,9 +46,33 @@ test('rejects malformed paths, unsupported agents, bad delays, and unknown optio
   assert.throws(() => implementation.run('', { crawlDelay: '86401' }), /crawlDelay/)
   assert.throws(() => implementation.run('', { extra: 'no' }), /Unknown option/)
   assert.throws(() => implementation.run('', { sitemap: 'javascript:alert(1)' }), /HTTP\(S\) URLs/)
+  assert.throws(() => implementation.run('', { userAgent: 'Googlebot-2' }), /RFC 9309/)
+  assert.throws(() => implementation.run('', { userAgent: 'Google.bot' }), /RFC 9309/)
 })
 
 test('bounds input size and directive count', () => {
   assert.throws(() => implementation.run('x'.repeat(100_001), {}), /100,000/)
   assert.throws(() => implementation.run(Array(1_002).fill('/x').join('\n'), {}), /at most 1000/)
+})
+
+test('generates separate crawler groups with shared crawl delay and site-wide sitemap', () => {
+  const output = implementation.generateRobotsTxt([
+    { userAgent: '*', allow: ['/public/'], disallow: ['/admin/'] },
+    { userAgent: 'Googlebot', allow: ['/images/'], disallow: ['/private/'] },
+  ], { crawlDelay: '5', sitemap: 'https://example.com/sitemap.xml' })
+  assert.equal(output, 'User-agent: *\nAllow: /public/\nDisallow: /admin/\nCrawl-delay: 5\n\nUser-agent: Googlebot\nAllow: /images/\nDisallow: /private/\nCrawl-delay: 5\n\nSitemap: https://example.com/sitemap.xml\n')
+})
+
+test('merges duplicate agents case-insensitively and prefers Allow for an exact conflict', () => {
+  const output = implementation.generateRobotsTxt([
+    { userAgent: 'Googlebot', allow: ['/shared/'], disallow: ['/shared/'] },
+    { userAgent: 'googleBOT', allow: ['/images/'], disallow: ['/private/'] },
+  ])
+  assert.equal(output, 'User-agent: Googlebot\nAllow: /shared/\nAllow: /images/\nDisallow: /private/\n')
+})
+
+test('validates multiple-group product tokens and path rules against the protocol format', () => {
+  assert.throws(() => implementation.generateRobotsTxt([{ userAgent: 'bot.1', allow: [], disallow: [] }]), /RFC 9309/)
+  assert.throws(() => implementation.generateRobotsTxt([{ userAgent: 'Googlebot', allow: ['private'], disallow: [] }]), /beginning with/)
+  assert.throws(() => implementation.generateRobotsTxt([]), /between 1 and 100/)
 })

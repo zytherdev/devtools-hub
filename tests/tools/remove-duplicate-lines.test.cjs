@@ -4,13 +4,19 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const { tool } = require('../../app/tools/remove-duplicate-lines/definition.ts')
 const implementation = require('../../app/tools/remove-duplicate-lines/logic.ts')
+const ui = require('node:fs').readFileSync('app/tools/remove-duplicate-lines/Tool.tsx', 'utf8')
 
-test('remove-duplicate-lines follows the per-tool contract and uses UniversalTool', () => {
+test('remove-duplicate-lines follows the per-tool contract and exposes purpose-built controls', () => {
   assert.equal(tool.id, 'remove-duplicate-lines')
   assert.equal(tool.href, '/remove-duplicate-lines')
   assert.equal(tool.status, 'implemented')
   assert.equal(typeof implementation.run, 'function')
-  assert.match(require('node:fs').readFileSync('app/tools/remove-duplicate-lines/Tool.tsx', 'utf8'), /UniversalTool/)
+  assert.match(ui, /Case-sensitive matching/)
+  assert.match(ui, /Trim leading and trailing spaces/)
+  assert.match(ui, /Keep one empty line/)
+  assert.match(ui, /aria-labelledby/)
+  assert.doesNotMatch(ui, /UniversalTool/)
+  assert.doesNotMatch(ui, /Options \(JSON\)/)
 })
 
 test('keeps the first occurrence in original order and removes empty lines by default', () => {
@@ -24,6 +30,14 @@ test('supports case-insensitive comparison and trimming while preserving first n
 test('can keep one empty line and normalizes CRLF input', () => {
   assert.equal(implementation.run('a\r\na\r\n\r\nb', { keepEmpty: 'true' }), 'a\n\nb')
   assert.equal(implementation.run('', {}), '')
+})
+
+test('treats ECMAScript line and paragraph separators as line endings', () => {
+  assert.equal(implementation.run('alpha\u2028beta\u2029alpha\u2028'), 'alpha\nbeta')
+  assert.equal(implementation.run('one\r\ntwo\u2029three', { keepEmpty: 'true' }), 'one\ntwo\nthree')
+  assert.equal(implementation.countLines('one\u2028two\u2029'), 2)
+  assert.equal(implementation.countLines('\u2028'), 1)
+  assert.equal(implementation.countLines(''), 0)
 })
 
 test('serializes a retained final empty line so it is not confused with missing output', () => {

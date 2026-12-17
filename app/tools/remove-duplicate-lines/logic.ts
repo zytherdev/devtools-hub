@@ -9,6 +9,18 @@ function booleanOption(value: string | undefined, name: string, fallback: boolea
   return candidate === 'true'
 }
 
+function splitLines(input: string): string[] {
+  const normalized = input.replace(/\r\n?|\u2028|\u2029/g, '\n')
+  const lines = normalized.split('\n')
+  // Treat one final line terminator as the file ending, not another record.
+  if (normalized.endsWith('\n')) lines.pop()
+  return lines
+}
+
+export function countLines(input: string): number {
+  return input === '' ? 0 : splitLines(input).length
+}
+
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string') throw new Error('Input must be text.')
   if (input.length > MAX_INPUT_CHARACTERS) throw new Error('Input exceeds the 1,000,000-character limit.')
@@ -22,8 +34,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   const trimWhitespace = booleanOption(options.trimWhitespace, 'trimWhitespace', false)
   const keepEmpty = booleanOption(options.keepEmpty, 'keepEmpty', false)
   if (input === '') return ''
-  const lines = input.replace(/\r\n?/g, '\n').split('\n')
-  if (input.endsWith('\n') || input.endsWith('\r')) lines.pop()
+  const lines = splitLines(input)
   if (lines.length > MAX_LINES) throw new Error(`Input may contain at most ${MAX_LINES.toLocaleString('en-US')} lines.`)
 
   const seen = new Set<string>()
