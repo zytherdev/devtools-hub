@@ -3,6 +3,17 @@ import type { ToolOptions } from '@/app/tools/types'
 export const MAX_QUERY_LENGTH = 80
 export const MAX_RESULTS = 100
 
+export const SKIN_TONES = [
+  { id: 'default', label: 'Default', modifier: '' },
+  { id: 'light', label: 'Light', modifier: '🏻' },
+  { id: 'medium-light', label: 'Medium-light', modifier: '🏼' },
+  { id: 'medium', label: 'Medium', modifier: '🏽' },
+  { id: 'medium-dark', label: 'Medium-dark', modifier: '🏾' },
+  { id: 'dark', label: 'Dark', modifier: '🏿' },
+] as const
+
+export type SkinTone = (typeof SKIN_TONES)[number]['id']
+
 export const EMOJI_CATEGORIES = [
   { id: 'all', label: 'All' },
   { id: 'smileys', label: 'Smileys' },
@@ -127,6 +138,21 @@ export const EMOJI_CATALOG: readonly EmojiEntry[] = [
 ]
 
 const VALID_CATEGORIES = new Set<string>(EMOJI_CATEGORIES.map(({ id }) => id))
+const VALID_SKIN_TONES = new Map<string, (typeof SKIN_TONES)[number]>(SKIN_TONES.map(tone => [tone.id, tone]))
+// These catalog entries are Unicode emoji modifier bases; do not append a modifier to other emoji.
+const SKIN_TONE_BASES = new Set(['🙏', '👏', '🙌', '👋', '👍', '👎', '💪', '🤝', '🫶', '🤦', '🤷'])
+
+export function applySkinTone(emoji: unknown, skinTone: unknown = 'default'): string {
+  if (typeof emoji !== 'string') throw new Error('Emoji must be text.')
+  if (typeof skinTone !== 'string' || !VALID_SKIN_TONES.has(skinTone)) {
+    throw new Error('Skin tone must be one of the available skin tones.')
+  }
+
+  const tone = VALID_SKIN_TONES.get(skinTone)!
+  if (!tone.modifier) return emoji
+  const baseEmoji = emoji.replace(/[🏻-🏿]$/u, '')
+  return SKIN_TONE_BASES.has(baseEmoji) ? `${baseEmoji}${tone.modifier}` : emoji
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
@@ -170,16 +196,23 @@ export function filterEmojis(query: unknown = '', category: unknown = 'all', lim
 export function run(input: string, options: ToolOptions = {}): string {
   if (!isPlainObject(options)) throw new Error('Options must be a plain object.')
   const keys = Object.keys(options)
-  if (keys.some(key => key !== 'category' && key !== 'limit')) {
-    throw new Error(`Unsupported option: ${keys.find(key => key !== 'category' && key !== 'limit')}.`)
+  if (keys.some(key => key !== 'category' && key !== 'limit' && key !== 'skinTone')) {
+    throw new Error(`Unsupported option: ${keys.find(key => key !== 'category' && key !== 'limit' && key !== 'skinTone')}.`)
   }
 
   const category = options.category ?? 'all'
   const rawLimit = options.limit ?? String(MAX_RESULTS)
+  const skinTone = options.skinTone ?? 'default'
   if (typeof rawLimit !== 'string' || !/^[1-9]\d{0,2}$/.test(rawLimit)) {
     throw new Error(`Option "limit" must be a whole number from 1 to ${MAX_RESULTS}.`)
   }
   const limit = Number(rawLimit)
   if (limit > MAX_RESULTS) throw new Error(`Option "limit" must be a whole number from 1 to ${MAX_RESULTS}.`)
-  return JSON.stringify(filterEmojis(input, category, limit), null, 2)
+  // Validate the option even when the search has no matching results.
+  applySkinTone('👋', skinTone)
+  const results = filterEmojis(input, category, limit).map(entry => ({
+    ...entry,
+    emoji: applySkinTone(entry.emoji, skinTone),
+  }))
+  return JSON.stringify(results, null, 2)
 }

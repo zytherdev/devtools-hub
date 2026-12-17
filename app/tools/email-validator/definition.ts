@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'email-validator',
   name: 'Email Validator',
-  description: 'Validate one email address using local syntax and domain-label checks only; no DNS or deliverability checks are performed.',
+  description: 'Check one email address against practical ASCII SMTP syntax, including quoted local parts and address literals; no DNS or mailbox checks are performed.',
   icon: 'fa-solid fa-envelope',
   color: '#3b82f6',
   badge: '',

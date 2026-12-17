@@ -2,11 +2,12 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { EMOJI_CATEGORIES, EMOJI_CATALOG, filterEmojis, MAX_QUERY_LENGTH, type EmojiFilterCategory } from './logic'
+import { applySkinTone, EMOJI_CATEGORIES, EMOJI_CATALOG, filterEmojis, MAX_QUERY_LENGTH, SKIN_TONES, type EmojiFilterCategory, type SkinTone } from './logic'
 
 export default function Tool() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<EmojiFilterCategory>('all')
+  const [skinTone, setSkinTone] = useState<SkinTone>('default')
   const [feedback, setFeedback] = useState<{ kind: 'status' | 'error'; message: string } | null>(null)
   const [isCopying, setIsCopying] = useState(false)
   const copyInFlight = useRef(false)
@@ -54,7 +55,25 @@ export default function Tool() {
           aria-describedby="emoji-picker-search-hint"
         />
         <p id="emoji-picker-search-hint" className="mt-1 text-xs text-secondary">Search is limited to {MAX_QUERY_LENGTH} characters and runs entirely in this browser.</p>
-        <p className="mt-2 text-xs text-secondary">This curated catalog contains {EMOJI_CATALOG.length} common emoji, not the complete Unicode set; many skin-tone, family, profession, and regional-flag variants are not included.</p>
+        <div className="mt-4" role="group" aria-label="Choose skin tone">
+          <p className="mb-2 text-sm font-medium text-primary">Skin tone</p>
+          <div className="flex flex-wrap gap-2">
+            {SKIN_TONES.map(({ id, label, modifier }) => (
+              <button
+                key={id}
+                type="button"
+                aria-label={`${label} skin tone`}
+                aria-pressed={skinTone === id}
+                onClick={() => setSkinTone(id)}
+                className={`min-h-11 rounded-full border px-3 py-1.5 text-sm transition focus:outline-none focus:ring-2 focus:ring-border-focus ${skinTone === id ? 'border-primary bg-primary text-white' : 'border-border bg-input text-secondary hover:bg-hover hover:text-primary'}`}
+              >
+                {label} <span aria-hidden="true">{`👋${modifier}`}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-secondary">Applied only to people emoji that support Unicode skin-tone modifiers; other results stay unchanged.</p>
+        </div>
+        <p className="mt-2 text-xs text-secondary">This curated catalog contains {EMOJI_CATALOG.length} common emoji, not the complete Unicode set; it includes tone variants for selected modifier-compatible people emoji, but not every family, profession, or regional-flag sequence.</p>
 
         <div className="mt-4" role="group" aria-label="Filter emojis by category">
           <p className="mb-2 text-sm font-medium text-primary">Category</p>
@@ -84,19 +103,22 @@ export default function Tool() {
         </div>
         {matches.length > 0 ? (
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-10" aria-label="Matching emojis">
-            {matches.map(({ emoji, name }) => (
-              <button
-                key={`${emoji}-${name}`}
-                type="button"
-                aria-label={`Copy ${name} (${emoji})`}
-                title={`${name} — copy emoji`}
-                onClick={() => void copyEmoji(emoji, name)}
-                disabled={isCopying}
-                className="flex aspect-square min-h-12 items-center justify-center rounded-xl border border-border bg-input text-2xl transition hover:border-primary hover:bg-hover focus:outline-none focus:ring-2 focus:ring-border-focus disabled:cursor-wait disabled:opacity-60"
-              >
-                <span aria-hidden="true">{emoji}</span>
-              </button>
-            ))}
+            {matches.map(({ emoji, name }) => {
+              const displayedEmoji = applySkinTone(emoji, skinTone)
+              return (
+                <button
+                  key={`${emoji}-${name}`}
+                  type="button"
+                  aria-label={`Copy ${name} (${displayedEmoji})`}
+                  title={`${name} — copy emoji`}
+                  onClick={() => void copyEmoji(displayedEmoji, name)}
+                  disabled={isCopying}
+                  className="flex aspect-square min-h-12 items-center justify-center rounded-xl border border-border bg-input text-2xl transition hover:border-primary hover:bg-hover focus:outline-none focus:ring-2 focus:ring-border-focus disabled:cursor-wait disabled:opacity-60"
+                >
+                  <span aria-hidden="true">{displayedEmoji}</span>
+                </button>
+              )
+            })}
           </div>
         ) : (
           <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-secondary">No emojis match that search. Try another word or category.</p>

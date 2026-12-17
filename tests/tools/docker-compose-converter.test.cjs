@@ -44,6 +44,27 @@ test('converts publish, environment, env files and volumes while validating thei
   assert.throws(() => run('run -p 999.999.999.999:80:80 image'), /Invalid published IP address/i)
 })
 
+test('converts Docker --mount forms to Compose long syntax with type-aware validation', () => {
+  const service = serviceFor('run --mount type=bind,src=./data,dst=/srv/data,readonly,bind-propagation=rshared --mount type=volume,source=cache,target=/var/cache,volume-nocopy,volume-subpath=redis --mount type=tmpfs,target=/run,tmpfs-size=65536,tmpfs-mode=1777 alpine')
+  assert.deepEqual(service.volumes, [
+    {
+      type: 'bind', source: './data', target: '/srv/data', read_only: true,
+      bind: { create_host_path: false, propagation: 'rshared' },
+    },
+    {
+      type: 'volume', source: 'cache', target: '/var/cache',
+      volume: { nocopy: true, subpath: 'redis' },
+    },
+    { type: 'tmpfs', target: '/run', tmpfs: { size: 65536, mode: 1023 } },
+  ])
+  assert.deepEqual(serviceFor('run --mount type=bind,source=.,target=/workspace,bind-create-src alpine').volumes[0].bind,
+    { create_host_path: true })
+  assert.throws(() => run('run --mount type=bind,source=.,target=relative alpine'), /absolute path/i)
+  assert.throws(() => run('run --mount type=bind,source=.,target=/data,volume-nocopy alpine'), /not valid for type=bind/i)
+  assert.throws(() => run('run --mount type=tmpfs,target=/run,tmpfs-mode=0999 alpine'), /tmpfs mode/i)
+  assert.throws(() => run('run --mount type=bind,source=.,target=/data,readonly=true alpine'), /must not have a value/i)
+})
+
 test('maps the supported runtime, resource and metadata flags', () => {
   const service = serviceFor('run --name api-1 --restart unless-stopped --network host -w /srv --user 1000:1000 --hostname api --entrypoint /bin/sh --cpus 1.5 --memory 512m --label team=infra --platform linux/amd64 --read-only --privileged -i -t --detach busybox -c true')
   assert.equal(service.container_name, 'api-1')
@@ -78,7 +99,7 @@ test('rejects named Docker networks that cannot be represented by the services-o
 
 test('rejects --rm, unsupported flags, malformed valued and boolean options, and missing values', () => {
   assert.throws(() => run('run --rm alpine'), /--rm.*not supported/i)
-  assert.throws(() => run('run --mount type=bind alpine'), /unsupported option/i)
+  assert.throws(() => run('run --mount type=bind alpine'), /destination must be an absolute path/i)
   assert.throws(() => run('run --detach=true alpine'), /malformed option/i)
   assert.throws(() => run('run --name alpine'), /image/i)
   assert.throws(() => run('run --publish --detach alpine'), /requires a value/i)

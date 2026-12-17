@@ -2,15 +2,15 @@
 
 **Status:** Implemented
 
-Email Validator checks the local syntax of one email address. It validates a practical ASCII dot-atom local part and domain labels, then returns a JSON result. All processing is local and offline.
+Email Validator checks the local syntax of one email address. It validates practical ASCII SMTP address forms, then returns a JSON result. All processing is local and offline.
 
 ## Usage
 
-Enter one address, for example `alex.lee+updates@example.co.uk`. The validator accepts common local-part characters, including `+`, and permits dots between non-empty local-part atoms. The domain must have at least two labels; every label must follow hostname label rules. An `xn--` label is decoded as Punycode and checked by round-tripping it through the browser's URL/IDNA implementation, so malformed A-labels that merely look plausible are rejected. The final label must be a 2- to 63-letter suffix or a valid punycode label. Domain names are lowercased in the `normalized` field; the original input and local-part casing are preserved.
+Enter one address, for example `alex.lee+updates@example.co.uk`. The validator accepts dot-atom local parts and quoted local parts, including quoted spaces and escaped ASCII characters. It supports ASCII hostnames with valid labels, single-label domains, and bracketed IPv4, IPv6, or tagged address literals. An `xn--` hostname label is decoded as Punycode and checked by round-tripping it through the browser's URL/IDNA implementation, so malformed A-labels that merely look plausible are rejected. Domain names are lowercased in the `normalized` field; the original input and local-part casing are preserved.
 
 Valid results include `valid: true`, the parsed `localPart` and `domain`, a normalized address, and a syntax-only message. Invalid address syntax returns `valid: false`, a human-readable `reason`, and `normalized: null`. Empty input, input over 320 characters, and unsupported options produce an error. The `options` object must be empty; no options are currently supported.
 
-The validator intentionally accepts a single unquoted dot-atom address only. It does not parse display names, comments, quoted local parts, address lists, or domain literals. Internationalized domain names must be supplied as ASCII punycode. This is a practical syntax check, not a complete implementation of every email standard.
+The validator accepts one mailbox address only. It does not parse display names, comments, address lists, or internationalized local parts. Internationalized domain names must be supplied as ASCII punycode. Its hostname rules are syntactic and do not establish public DNS registration or mail routing; this is not a complete implementation of every email standard.
 
 ## Output
 

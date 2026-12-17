@@ -30,6 +30,28 @@ test('accepts practical dot-atom addresses and normalizes only the domain', () =
   assert.equal(parse(run('user@xn--bcher-kva.example')).valid, true)
 })
 
+test('accepts quoted local parts and SMTP domain literals without claiming deliverability', () => {
+  for (const address of ['"Alex Lee"@Example.COM', '"user@tag"@example.com', '"say\\"hi"@example.com']) {
+    const result = parse(run(address))
+    assert.equal(result.valid, true, address)
+    assert.equal(result.localPart, address.slice(0, address.lastIndexOf('@')), address)
+    assert.equal(result.normalized, `${result.localPart}@${result.domain.toLowerCase()}`, address)
+    assert.match(result.message, /DNS, mailbox existence, and deliverability were not checked/)
+  }
+
+  for (const address of ['user@[192.0.2.1]', 'user@[IPv6:2001:db8::1]', 'user@[tag:mail-host]']) {
+    assert.equal(parse(run(address)).valid, true, address)
+  }
+  assert.match(parse(run('user@[999.0.2.1]')).reason, /domain literal/)
+  assert.match(parse(run('user@[IPv6:not-an-ip]')).reason, /domain literal/)
+})
+
+test('accepts syntactically valid single-label, one-character, and numeric final domains', () => {
+  for (const address of ['user@localhost', 'user@example.c', 'user@example.123']) {
+    assert.equal(parse(run(address)).valid, true, address)
+  }
+})
+
 test('returns clear invalid results for malformed local parts and domains', () => {
   const invalidAddresses = [
     ['plain-address', /one @ separator/],
@@ -40,12 +62,10 @@ test('returns clear invalid results for malformed local parts and domains', () =
     ['user.@example.com', /dot-atom/],
     ['first..last@example.com', /dot-atom/],
     ['user name@example.com', /Whitespace/],
-    ['user@example', /at least two labels/],
     ['user@-example.com', /Domain labels/],
     ['user@example-.com', /Domain labels/],
     ['user@exa_mple.com', /Domain labels/],
     ['user@example..com', /labels must not be empty/],
-    ['user@example.c', /final domain label/],
     ['user@example.xn--a', /IDNA punycode labels/],
     ['user@xn--invalid-.com', /IDNA punycode labels/],
     ['user@例え.テスト', /ASCII characters/],

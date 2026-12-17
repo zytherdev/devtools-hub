@@ -137,6 +137,105 @@ function validateVolume(value: string): string {
   return value
 }
 
+type ComposeVolume = Record<string, unknown>
+
+function parseMount(value: string): ComposeVolume {
+  const values = new Map<string, string>()
+  const booleanOptions: Record<string, string> = {
+    ro: 'readonly', readonly: 'readonly',
+    'bind-create-src': 'bind-create-src',
+    'volume-nocopy': 'volume-nocopy',
+  }
+  const aliases: Record<string, string> = {
+    src: 'source', dst: 'target', destination: 'target',
+  }
+  const allowed = new Set([
+    'type', 'source', 'target', 'readonly', 'bind-propagation', 'bind-create-src',
+    'volume-nocopy', 'volume-subpath', 'tmpfs-size', 'tmpfs-mode',
+  ])
+  const flags = new Set<string>()
+
+  for (const part of value.split(',')) {
+    if (!part) throw new Error(`Invalid mount option in: ${value}.`)
+    const separator = part.indexOf('=')
+    const rawKey = separator < 0 ? part : part.slice(0, separator)
+    const rawValue = separator < 0 ? undefined : part.slice(separator + 1)
+    const key = aliases[rawKey] ?? rawKey
+    if (!allowed.has(key)) throw new Error(`Unsupported --mount option: ${rawKey}.`)
+    if (booleanOptions[rawKey]) {
+      if (rawValue !== undefined) throw new Error(`Boolean --mount option ${rawKey} must not have a value.`)
+      if (flags.has(key)) throw new Error(`Duplicate --mount option: ${rawKey}.`)
+      flags.add(key)
+      continue
+    }
+    if (rawValue === undefined || !rawValue || /[\0\n\r]/.test(rawValue)) {
+      throw new Error(`Mount option ${rawKey} requires a non-empty value.`)
+    }
+    if (values.has(key)) throw new Error(`Duplicate --mount option: ${rawKey}.`)
+    values.set(key, rawValue)
+  }
+
+  const type = values.get('type')
+  if (!type || !['bind', 'volume', 'tmpfs'].includes(type)) {
+    throw new Error('Mount type must be bind, volume, or tmpfs.')
+  }
+  const target = values.get('target')
+  if (!target || !target.startsWith('/') || /[\0\n\r]/.test(target)) {
+    throw new Error('--mount destination must be an absolute path.')
+  }
+  const source = values.get('source')
+  if (type === 'bind' && !source) throw new Error('A bind mount requires a source path.')
+  if (type === 'tmpfs' && source) throw new Error('A tmpfs mount cannot have a source.')
+
+  const typeSpecificOptions: Record<string, Set<string>> = {
+    bind: new Set(['bind-propagation', 'bind-create-src']),
+    volume: new Set(['volume-nocopy', 'volume-subpath']),
+    tmpfs: new Set(['tmpfs-size', 'tmpfs-mode']),
+  }
+  for (const option of [...values.keys(), ...flags]) {
+    if (['type', 'source', 'target', 'readonly'].includes(option)) continue
+    if (!typeSpecificOptions[type].has(option)) {
+      throw new Error(`Mount option ${option} is not valid for type=${type}.`)
+    }
+  }
+
+  const mount: ComposeVolume = { type, target }
+  if (source) mount.source = source
+  if (flags.has('readonly')) mount.read_only = true
+
+  if (type === 'bind') {
+    const bind: Record<string, unknown> = { create_host_path: flags.has('bind-create-src') }
+    const propagation = values.get('bind-propagation')
+    if (propagation) {
+      if (!['private', 'rprivate', 'shared', 'rshared', 'slave', 'rslave'].includes(propagation)) {
+        throw new Error(`Invalid bind propagation mode: ${propagation}.`)
+      }
+      bind.propagation = propagation
+    }
+    mount.bind = bind
+  } else if (type === 'volume') {
+    const volume: Record<string, unknown> = {}
+    if (flags.has('volume-nocopy')) volume.nocopy = true
+    const subpath = values.get('volume-subpath')
+    if (subpath) volume.subpath = subpath
+    if (Object.keys(volume).length) mount.volume = volume
+  } else {
+    const tmpfs: Record<string, number> = {}
+    const size = values.get('tmpfs-size')
+    if (size) {
+      if (!/^\d+$/.test(size) || !Number.isSafeInteger(Number(size))) throw new Error(`Invalid tmpfs size: ${size}.`)
+      tmpfs.size = Number(size)
+    }
+    const mode = values.get('tmpfs-mode')
+    if (mode) {
+      if (!/^0?[0-7]{3,4}$/.test(mode)) throw new Error(`Invalid tmpfs mode: ${mode}.`)
+      tmpfs.mode = Number.parseInt(mode, 8)
+    }
+    if (Object.keys(tmpfs).length) mount.tmpfs = tmpfs
+  }
+  return mount
+}
+
 function validateMemory(value: string): string {
   if (!/^\d+(?:\.\d+)?(?:b|k|m|g|kb|mb|gb)?$/i.test(value) || Number.parseFloat(value) <= 0) {
     throw new Error(`Invalid memory value: ${value}.`)
@@ -176,7 +275,7 @@ export function run(input: string, _options: ToolOptions = {}): string {
 
   const service: ComposeService = {}
   const ports: string[] = []
-  const volumes: string[] = []
+  const volumes: (string | ComposeVolume)[] = []
   const environment: string[] = []
   const envFiles: string[] = []
   const labels: string[] = []
@@ -214,6 +313,7 @@ export function run(input: string, _options: ToolOptions = {}): string {
       '-e': 'env', '--env': 'env', '--restart': 'restart', '--network': 'network', '-w': 'workdir',
       '--workdir': 'workdir', '--user': 'user', '--hostname': 'hostname', '--entrypoint': 'entrypoint',
       '--cpus': 'cpus', '--memory': 'memory', '--label': 'label', '--env-file': 'env-file', '--platform': 'platform',
+      '--mount': 'mount',
     }
     let option = aliases[flag]
     let parsedValue = inlineValue
@@ -229,6 +329,7 @@ export function run(input: string, _options: ToolOptions = {}): string {
       case 'name': validateName(value); service.container_name = value; break
       case 'publish': ports.push(validatePort(value)); break
       case 'volume': volumes.push(validateVolume(value)); break
+      case 'mount': volumes.push(parseMount(value)); break
       case 'env':
         if (!/^[A-Za-z_][A-Za-z0-9_]*(?:=.*)?$/.test(value)) throw new Error(`Invalid environment variable: ${value}.`)
         environment.push(value)

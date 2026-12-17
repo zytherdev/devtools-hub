@@ -8,7 +8,6 @@ const MAX_LABEL_LENGTH = 63
 const MAX_OUTPUT_LENGTH = 8192
 const ATEXT = /^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~]+$/
 const DOMAIN_LABEL = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/
-const DOMAIN_SUFFIX = /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9](?:[A-Za-z0-9-]{0,57}[A-Za-z0-9])?)$/i
 
 type ValidationResult = {
   input: string
@@ -86,6 +85,82 @@ function isValidDomainLabel(label: string): boolean {
   }
 }
 
+function findAddressSeparator(input: string): number {
+  let inQuotedString = false
+  let escaped = false
+  let separator = -1
+
+  for (let index = 0; index < input.length; index += 1) {
+    const character = input[index]
+    if (inQuotedString) {
+      if (escaped) escaped = false
+      else if (character === '\\') escaped = true
+      else if (character === '"') inQuotedString = false
+    } else if (character === '"') {
+      inQuotedString = true
+    } else if (character === '@') {
+      if (separator !== -1) return -2
+      separator = index
+    }
+  }
+
+  return inQuotedString ? -1 : separator
+}
+
+function isValidLocalPart(localPart: string): boolean {
+  if (!localPart.startsWith('"')) {
+    return localPart.split('.').every(atom => atom.length > 0 && ATEXT.test(atom))
+  }
+  if (localPart.length < 2 || !localPart.endsWith('"')) return false
+
+  for (let index = 1; index < localPart.length - 1; index += 1) {
+    const code = localPart.charCodeAt(index)
+    if (localPart[index] === '\\') {
+      index += 1
+      if (index >= localPart.length - 1) return false
+      const escapedCode = localPart.charCodeAt(index)
+      if (escapedCode < 32 || escapedCode > 126) return false
+    } else if (!(code === 32 || code === 33 || (code >= 35 && code <= 91) || (code >= 93 && code <= 126))) {
+      return false
+    }
+  }
+  return true
+}
+
+function isValidIpv4Address(address: string): boolean {
+  const groups = address.split('.')
+  return groups.length === 4 && groups.every(group => /^\d{1,3}$/.test(group) && Number(group) <= 255)
+}
+
+function isValidDomainLiteral(domain: string): boolean {
+  if (!domain.startsWith('[') || !domain.endsWith(']')) return false
+  const address = domain.slice(1, -1)
+  if (isValidIpv4Address(address)) return true
+
+  if (/^ipv6:/i.test(address)) {
+    const ipv6Address = address.slice(5)
+    if (!ipv6Address) return false
+    try {
+      new URL(`http://[${ipv6Address}]/`)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const colon = address.indexOf(':')
+  if (colon < 1) return false
+  const tag = address.slice(0, colon)
+  const content = address.slice(colon + 1)
+  return tag.toLowerCase() !== 'ipv6'
+    && /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(tag)
+    && content.length > 0
+    && [...content].every(character => {
+      const code = character.charCodeAt(0)
+      return code >= 33 && code <= 126 && code !== 91 && code !== 92 && code !== 93
+    })
+}
+
 function validateOptions(options: ToolOptions): void {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('Options must be a JSON object.')
@@ -100,15 +175,15 @@ function getInvalidReason(input: string): { reason: string; localPart: string | 
   if (input.length > MAX_ADDRESS_LENGTH) {
     return { reason: `An email address must be ${MAX_ADDRESS_LENGTH} characters or fewer.`, localPart: null, domain: null }
   }
-  if (/[\x00-\x20\x7f]/.test(input)) {
-    return { reason: 'Whitespace and control characters are not allowed.', localPart: null, domain: null }
+  if (/[\x00-\x08\x0b-\x1f\x7f]/.test(input)) {
+    return { reason: 'Control characters are not allowed.', localPart: null, domain: null }
   }
-  if (/[^\x21-\x7e]/.test(input)) {
+  if (/[\x80-\uffff]/.test(input)) {
     return { reason: 'Use ASCII characters only; convert internationalized domain names to punycode.', localPart: null, domain: null }
   }
 
-  const at = input.indexOf('@')
-  if (at < 0 || at !== input.lastIndexOf('@')) {
+  const at = findAddressSeparator(input)
+  if (at < 0) {
     return { reason: 'Enter exactly one email address with one @ separator.', localPart: null, domain: null }
   }
   const localPart = input.slice(0, at)
@@ -116,14 +191,16 @@ function getInvalidReason(input: string): { reason: string; localPart: string | 
 
   if (!localPart) return { reason: 'The local part before @ must not be empty.', localPart, domain }
   if (!domain) return { reason: 'The domain after @ must not be empty.', localPart, domain }
+  if (/\s/.test(input) && !isValidLocalPart(localPart)) {
+    return { reason: 'Whitespace is allowed only inside a quoted local part.', localPart, domain }
+  }
   if (localPart.length > MAX_LOCAL_PART_LENGTH) {
     return { reason: `The local part must be ${MAX_LOCAL_PART_LENGTH} characters or fewer.`, localPart, domain }
   }
 
-  const atoms = localPart.split('.')
-  if (atoms.some(atom => atom.length === 0 || !ATEXT.test(atom))) {
+  if (!isValidLocalPart(localPart)) {
     return {
-      reason: 'The local part must use dot-atom syntax; dots cannot be first, last, or consecutive.',
+      reason: 'The local part must use dot-atom or a properly quoted string.',
       localPart,
       domain,
     }
@@ -132,10 +209,12 @@ function getInvalidReason(input: string): { reason: string; localPart: string | 
   if (domain.length > MAX_DOMAIN_LENGTH) {
     return { reason: `The domain must be ${MAX_DOMAIN_LENGTH} characters or fewer.`, localPart, domain }
   }
-  const labels = domain.split('.')
-  if (labels.length < 2) {
-    return { reason: 'The domain must contain at least two labels, including a top-level domain.', localPart, domain }
+  if (domain.includes('[') || domain.includes(']')) {
+    return isValidDomainLiteral(domain)
+      ? null
+      : { reason: 'A domain literal must contain a valid IPv4, IPv6, or tagged address in brackets.', localPart, domain }
   }
+  const labels = domain.split('.')
   if (labels.some(label => label.length === 0)) {
     return { reason: 'Domain labels must not be empty.', localPart, domain }
   }
@@ -145,10 +224,6 @@ function getInvalidReason(input: string): { reason: string; localPart: string | 
   if (labels.some(label => !isValidDomainLabel(label))) {
     return { reason: 'Domain labels must be valid ASCII or IDNA punycode labels.', localPart, domain }
   }
-  if (!DOMAIN_SUFFIX.test(labels[labels.length - 1])) {
-    return { reason: 'The final domain label must be a 2- to 63-letter suffix or a punycode label.', localPart, domain }
-  }
-
   return null
 }
 
@@ -160,8 +235,9 @@ export function run(input: string, options: ToolOptions = {}): string {
 
   const invalid = getInvalidReason(input)
   const valid = invalid === null
-  const localPart = valid ? input.slice(0, input.indexOf('@')) : invalid.localPart
-  const domain = valid ? input.slice(input.indexOf('@') + 1) : invalid.domain
+  const separator = valid ? findAddressSeparator(input) : -1
+  const localPart = valid ? input.slice(0, separator) : invalid.localPart
+  const domain = valid ? input.slice(separator + 1) : invalid.domain
   const result: ValidationResult = {
     input,
     valid,

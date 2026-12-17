@@ -40,6 +40,18 @@ test('runner returns bounded JSON results and honors category and limit options'
   assert.deepEqual(JSON.parse(implementation.run('')), implementation.EMOJI_CATALOG)
 })
 
+test('skin tone selection modifies only supported emoji bases and runner output', () => {
+  assert.equal(implementation.applySkinTone('👋', 'medium'), '👋🏽')
+  assert.equal(implementation.applySkinTone('👍🏿', 'light'), '👍🏻')
+  assert.equal(implementation.applySkinTone('❤️', 'dark'), '❤️')
+  assert.equal(implementation.applySkinTone('👋', 'default'), '👋')
+  assert.throws(() => implementation.applySkinTone('👋', 'ultraviolet'), /available skin tones/)
+  assert.throws(() => implementation.applySkinTone(null, 'light'), /must be text/)
+  assert.equal(JSON.parse(implementation.run('thumbs up', { skinTone: 'medium' }))[0].emoji, '👍🏽')
+  assert.equal(JSON.parse(implementation.run('heart', { category: 'symbols', skinTone: 'dark' }))[0].emoji, '❤️')
+  assert.throws(() => implementation.run('no-match', { skinTone: 'ultraviolet' }), /available skin tones/)
+})
+
 test('query and runner option validation reject invalid, excessive, and unsupported values', () => {
   assert.throws(() => implementation.filterEmojis(null), /Search query must be text/)
   assert.throws(() => implementation.filterEmojis('x'.repeat(implementation.MAX_QUERY_LENGTH + 1)), /80 characters or fewer/)
@@ -66,10 +78,19 @@ test('picker UI exposes labeled search, selected category controls, result names
   assert.match(uiSource, /htmlFor="emoji-picker-search"/)
   assert.match(uiSource, /aria-label="Filter emojis by category"/)
   assert.match(uiSource, /aria-pressed=\{category === id\}/)
-  assert.match(uiSource, /aria-label=\{`Copy \$\{name\} \(\$\{emoji\}\)`\}/)
+  assert.match(uiSource, /aria-label=\{`Copy \$\{name\} \(\$\{displayedEmoji\}\)`\}/)
   assert.match(uiSource, /navigator\.clipboard\?\.writeText/)
   assert.match(uiSource, /role=\{feedback\?\.kind === 'error' \? 'alert' : 'status'\}/)
   assert.doesNotMatch(uiSource, /PlannedTool|fetch\s*\(/)
+})
+
+test('picker UI exposes accessible skin-tone controls and copies the displayed variant', () => {
+  assert.match(uiSource, /aria-label="Choose skin tone"/)
+  assert.match(uiSource, /aria-label=\{`\$\{label\} skin tone`\}/)
+  assert.match(uiSource, /aria-pressed=\{skinTone === id\}/)
+  assert.match(uiSource, /applySkinTone\(emoji, skinTone\)/)
+  assert.match(uiSource, /copyEmoji\(displayedEmoji, name\)/)
+  assert.match(uiSource, /other results stay unchanged/)
 })
 
 test('picker discloses catalog coverage and prevents concurrent clipboard writes accessibly', () => {
