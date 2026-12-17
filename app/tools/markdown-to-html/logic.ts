@@ -58,9 +58,22 @@ function markdownToHtml(markdown: string): string {
   let inCode = false
   let codeLanguage = ''
   let codeLines: string[] = []
+  let paragraphLines: string[] = []
+  const flushParagraph = () => {
+    if (!paragraphLines.length) return
+    const rendered = paragraphLines.map((paragraphLine, index) => {
+      const hardBreak = / {2,}$/.test(paragraphLine) || /\\$/.test(paragraphLine)
+      const content = hardBreak ? paragraphLine.replace(/ {2,}$/, '').replace(/\\$/, '') : paragraphLine
+      const separator = index === paragraphLines.length - 1 ? '' : hardBreak ? '<br>\n' : '\n'
+      return `${markdownInline(content)}${separator}`
+    }).join('')
+    out.push(`<p>${rendered}</p>`)
+    paragraphLines = []
+  }
   const closeList = () => { if (inList) { out.push(`</${inList}>`); inList = null } }
   for (const line of lines) {
     if (line.trim().startsWith('```')) {
+      flushParagraph()
       closeList()
       if (inCode) { out.push(`<pre><code${codeLanguage ? ` class="language-${escapeHtml(codeLanguage)}"` : ''}>${escapeHtml(codeLines.join('\n'))}</code></pre>`); inCode = false; codeLines = [] }
       else { inCode = true; codeLanguage = line.trim().slice(3).trim() }
@@ -68,15 +81,16 @@ function markdownToHtml(markdown: string): string {
     }
     if (inCode) { codeLines.push(line); continue }
     const heading = line.match(/^\s*(#{1,6})\s+(.+)$/)
-    if (heading) { closeList(); const level = heading[1].length; out.push(`<h${level}>${markdownInline(heading[2])}</h${level}>`); continue }
+    if (heading) { flushParagraph(); closeList(); const level = heading[1].length; out.push(`<h${level}>${markdownInline(heading[2])}</h${level}>`); continue }
     const item = line.match(/^\s*([-*+]\s+|\d+\.\s+)(.*)$/)
-    if (item) { const kind = /^\d/.test(item[1]) ? 'ol' : 'ul'; if (inList !== kind) { closeList(); inList = kind; out.push(`<${kind}>`) } out.push(`<li>${markdownInline(item[2])}</li>`); continue }
+    if (item) { flushParagraph(); const kind = /^\d/.test(item[1]) ? 'ol' : 'ul'; if (inList !== kind) { closeList(); inList = kind; out.push(`<${kind}>`) } out.push(`<li>${markdownInline(item[2])}</li>`); continue }
     closeList()
-    if (/^\s*>/.test(line)) { out.push(`<blockquote>${markdownInline(line.replace(/^\s*>\s?/, ''))}</blockquote>`); continue }
-    if (/^\s*([-*_]\s*){3,}$/.test(line)) { out.push('<hr>'); continue }
-    if (!line.trim()) continue
-    out.push(`<p>${markdownInline(line)}</p>`)
+    if (/^\s*>/.test(line)) { flushParagraph(); out.push(`<blockquote>${markdownInline(line.replace(/^\s*>\s?/, ''))}</blockquote>`); continue }
+    if (/^\s*([-*_]\s*){3,}$/.test(line)) { flushParagraph(); out.push('<hr>'); continue }
+    if (!line.trim()) { flushParagraph(); continue }
+    paragraphLines.push(line)
   }
+  flushParagraph()
   closeList()
   if (inCode) out.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`)
   return out.join('\n')

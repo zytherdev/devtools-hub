@@ -22,6 +22,12 @@ export interface MacLookupResult {
   vendor: string
 }
 
+export interface MacAddressFlags {
+  isFullAddress: boolean
+  addressKind: 'unicast' | 'multicast'
+  administration: 'universal' | 'local'
+}
+
 /** Normalize a complete 48-bit MAC address or a 24-bit OUI to six uppercase hex digits. */
 export function normalizeOui(input: string): string {
   if (typeof input !== 'string' || input.length > MAX_INPUT_CHARS) {
@@ -45,6 +51,22 @@ export function normalizeOui(input: string): string {
   }
 
   return value.replace(/[:.\-]/g, '').slice(0, 6).toUpperCase()
+}
+
+/** Read the IEEE I/G and U/L flags without making a network request. */
+export function classifyMacAddress(input: string): MacAddressFlags | null {
+  try {
+    const oui = normalizeOui(input)
+    const compact = input.trim().replace(/[:.\-]/g, '')
+    const firstOctet = Number.parseInt(oui.slice(0, 2), 16)
+    return {
+      isFullAddress: compact.length === 12,
+      addressKind: (firstOctet & 0x01) === 0 ? 'unicast' : 'multicast',
+      administration: (firstOctet & 0x02) === 0 ? 'universal' : 'local',
+    }
+  } catch {
+    return null
+  }
 }
 
 function errorFromStatus(status: number): MacLookupError {

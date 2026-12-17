@@ -71,6 +71,14 @@ for (const entry of MIME_ENTRIES) {
   }
 }
 const KNOWN_SUFFIXES = [...EXTENSION_TO_MIME.keys()].sort((a, b) => b.length - a.length)
+const EXTENSION_TO_MIMES = new Map<string, string[]>()
+for (const entry of MIME_ENTRIES) {
+  for (const extension of entry.extensions) {
+    const candidates = EXTENSION_TO_MIMES.get(extension) ?? []
+    if (!candidates.includes(entry.mime)) candidates.push(entry.mime)
+    EXTENSION_TO_MIMES.set(extension, candidates)
+  }
+}
 const MAX_INPUT_LENGTH = 512
 const MAX_OUTPUT_LENGTH = 8192
 const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
@@ -182,6 +190,64 @@ function serialize(result: Record<string, unknown>): string {
   return output
 }
 
+const ASCII = (bytes: Uint8Array, offset: number, value: string) =>
+  [...value].every((character, index) => bytes[offset + index] === character.charCodeAt(0))
+
+function detectSignature(bytes: Uint8Array): { mime: string; confidence: 'format' | 'container' } | null {
+  const startsWith = (...values: number[]) => values.every((value, index) => bytes[index] === value)
+  if (startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return { mime: 'image/png', confidence: 'format' }
+  if (ASCII(bytes, 0, 'GIF87a') || ASCII(bytes, 0, 'GIF89a')) return { mime: 'image/gif', confidence: 'format' }
+  if (startsWith(0xff, 0xd8, 0xff)) return { mime: 'image/jpeg', confidence: 'format' }
+  if (ASCII(bytes, 0, 'RIFF') && ASCII(bytes, 8, 'WEBP')) return { mime: 'image/webp', confidence: 'format' }
+  if (ASCII(bytes, 0, 'BM')) return { mime: 'image/bmp', confidence: 'format' }
+  if (startsWith(0x00, 0x00, 0x01, 0x00)) return { mime: 'image/x-icon', confidence: 'format' }
+  if (ASCII(bytes, 0, '%PDF-')) return { mime: 'application/pdf', confidence: 'format' }
+  if (startsWith(0x1f, 0x8b, 0x08)) return { mime: 'application/gzip', confidence: 'format' }
+  if (startsWith(0x50, 0x4b, 0x03, 0x04)) return { mime: 'application/zip', confidence: 'container' }
+  if (startsWith(0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00)) return { mime: 'application/vnd.rar', confidence: 'container' }
+  if (startsWith(0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c)) return { mime: 'application/x-7z-compressed', confidence: 'container' }
+  if (startsWith(0x00, 0x61, 0x73, 0x6d)) return { mime: 'application/wasm', confidence: 'format' }
+  if (ASCII(bytes, 0, 'OggS')) return { mime: 'audio/ogg', confidence: 'container' }
+  return null
+}
+
+const ZIP_BASED_TYPES = new Set([
+  'application/epub+zip',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+])
+
+/** Inspect a bounded file header locally; a signature is evidence, not a full security scan. */
+export function inspectBytes(fileName: string, browserMimeType: string, bytes: Uint8Array, fileSize = bytes.length) {
+  const parsed = getExtension(fileName)
+  const extensionMimeTypes = parsed ? EXTENSION_TO_MIMES.get(parsed.extension) ?? [] : []
+  const browserType = browserMimeType.trim().toLowerCase().split(';', 1)[0]
+  const signature = detectSignature(bytes)
+  const compatible = (candidate: string) => {
+    if (!signature) return null
+    if (signature.confidence === 'container' && signature.mime === 'application/zip' && ZIP_BASED_TYPES.has(candidate)) return true
+    return candidate === signature.mime
+  }
+
+  return {
+    fileName,
+    size: fileSize,
+    extension: parsed?.extension ?? null,
+    extensionMimeTypes,
+    browserMimeType: browserType || null,
+    signatureMimeType: signature?.mime ?? null,
+    signatureConfidence: signature?.confidence ?? null,
+    extensionMatchesSignature: signature ? extensionMimeTypes.some(type => compatible(type)) : null,
+    browserTypeMatchesSignature: signature && browserType ? compatible(browserType) : null,
+    message: signature
+      ? signature.confidence === 'container'
+        ? 'A recognized container signature was found; it does not identify the specific format inside the container.'
+        : 'A recognized file signature was found. This checks only the header bytes, not whether the entire file is safe or valid.'
+      : 'No supported signature was recognized. A missing signature does not mean the file is invalid; many formats cannot be identified from a short header alone.',
+  }
+}
+
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string') throw new Error('Input must be text.')
   if (input.length > MAX_INPUT_LENGTH) throw new Error(`Input must be ${MAX_INPUT_LENGTH} characters or fewer.`)
@@ -231,6 +297,8 @@ export function run(input: string, options: ToolOptions = {}): string {
       known: Boolean(mimeType),
       extension: parsedExtension.extension,
       mimeType: mimeType ?? null,
+      mimeTypes: EXTENSION_TO_MIMES.get(parsedExtension.extension) ?? [],
+      ambiguous: (EXTENSION_TO_MIMES.get(parsedExtension.extension)?.length ?? 0) > 1,
       message: mimeType ? 'Valid extension syntax; this extension is in the local reference map.' : 'Valid extension syntax; this extension is not in the curated local map.',
     })
   }
@@ -242,6 +310,8 @@ export function run(input: string, options: ToolOptions = {}): string {
     known: Boolean(mimeType),
     extension: parsedExtension.extension,
     mimeType: mimeType ?? null,
+    mimeTypes: EXTENSION_TO_MIMES.get(parsedExtension.extension) ?? [],
+    ambiguous: (EXTENSION_TO_MIMES.get(parsedExtension.extension)?.length ?? 0) > 1,
     message: mimeType ? 'Found in the curated local map.' : 'Valid extension, but absent from the curated local map.',
   })
 }

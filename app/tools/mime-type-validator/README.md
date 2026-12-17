@@ -2,42 +2,27 @@
 
 **Status:** Implemented
 
-Validates the syntax of a MIME type or looks up common MIME types from a file name or extension. Processing uses a local table included with the application and makes no network requests.
+Select a local file to inspect its header bytes and compare a recognized signature with the file extension and the MIME type reported by the browser. The UI reads at most the first 8 KiB using the browser File API; it does not upload or persist the file.
 
-## Usage
+## What the result means
 
-Enter a MIME value, such as `Application/JSON; Charset=utf-8`, an extension, such as `.jpg`, or a file name, such as `archive.tar.gz`. The output is formatted as JSON. Type/subtype and parameter names are case-insensitive; valid parameter values and quoted strings are checked and preserved. Compound suffixes included in the table are checked before shorter suffixes (for example, `archive.tar.gz` matches `application/gzip`).
+The local signature matcher recognizes common formats including PNG, GIF, JPEG, WebP, BMP, ICO, PDF, gzip, ZIP, RAR, 7z, WebAssembly, and Ogg. It distinguishes format signatures from container signatures: for example, a ZIP signature does not identify whether the container is an EPUB or an Office document. The extension reference is curated, not a complete IANA registry, and reports multiple associations when an extension is ambiguous (for example, `.xml`).
 
-The `mode` option accepts:
+A recognized header is only a hint. This tool does not parse the entire file, verify that it is well-formed, scan for malware, or establish that it is safe. A format not covered by the signature table is shown as unrecognized, not declared invalid. Browser-reported types and extensions can both be missing or misleading.
 
-- `lookup` (default): returns the local table result, when there is a match.
-- `validate`: reports separately whether the syntax is valid and whether the value is listed in the local table.
+## Local API
 
-The `target` option accepts:
+`logic.ts` exports `inspectBytes(fileName, browserMimeType, bytes, fileSize?)`, a pure helper that inspects already-read header bytes and returns the signature, extension candidates, browser-type comparison, and warning text. It reads no files and makes no network requests.
 
-- `auto` (default): identifies the input as MIME when it begins with `type/subtype`; otherwise, interprets it as an extension or file name.
-- `mime`: explicitly interprets a MIME type, with optional parameters.
-- `extension`: explicitly interprets an extension or file name.
+For existing callers, `run(input, options)` remains available for MIME syntax validation and curated local lookups. `lookup` and `validate` modes and the `auto`, `mime`, and `extension` targets are retained. Extension results now include `mimeTypes` and `ambiguous` in addition to the original preferred `mimeType` field.
 
-Example of JSON options:
+## Limits and privacy
 
-~~~json
-{"mode":"validate","target":"mime"}
-~~~
-
-A MIME type or extension with valid syntax but absent from the table returns `valid: true` and `known: false`; malformed syntax produces an error. MIME parameters are checked for syntax but are not used to select a table entry. Extension lookup uses the final suffix of the file name, giving precedence to known compound suffixes.
-
-## Local Reference Table
-
-The embedded table covers common JSON/XML/PDF/archive/document, web/source code, image, audio, video, and font formats. It is intentionally limited, is not a complete list or an official IANA registry. Some extensions have multiple conventions; this table chooses one association (for example, `.xml` matches `application/xml`). Results reflect only this local list, not operating system associations or server behavior. Unknown values are not looked up externally.
-
-## Limits and Privacy
-
-Input is limited to 512 characters and serialized output to 8 KiB. The tool only performs local string parsing and table lookup. No input is sent, and there is no network lookup or dependency on remote registries.
+Only the first 8 KiB are inspected by the UI regardless of the selected file's total size. File bytes remain in the browser and are not intentionally transmitted, logged, or saved. Normal site assets and hosting requests still occur.
 
 ## Contribution Files
 
-- [definition.ts](definition.ts): catalog metadata, options, and input example.
-- [logic.ts](logic.ts): limited parser and MIME/extension table.
-- [Tool.tsx](Tool.tsx): shared `UniversalTool` input.
+- [definition.ts](definition.ts): catalog metadata.
+- [logic.ts](logic.ts): local signature matcher, curated MIME associations, and compatibility API.
+- [Tool.tsx](Tool.tsx): file selection and inspection results UI.
 - Specific tests: [tests/tools/mime-type-validator.test.cjs](../../../tests/tools/mime-type-validator.test.cjs).

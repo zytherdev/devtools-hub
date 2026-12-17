@@ -23,6 +23,12 @@ test('Markdown converter renders structure while escaping raw HTML', () => {
   assert.doesNotMatch(output, /<script>/)
 })
 
+test('Markdown converter groups soft-wrapped prose and keeps explicit hard line breaks', () => {
+  const output = run('First line\nsecond line  \nthird line\\\nfourth line\n\nNext paragraph', {})
+  assert.equal(output, '<p>First line\nsecond line<br>\nthird line<br>\nfourth line</p>\n<p>Next paragraph</p>')
+  assert.equal((output.match(/<p>/g) || []).length, 2)
+})
+
 test('Markdown links allow supported destinations and neutralize ambiguous or unsafe URLs', () => {
   const output = run([
     '[web](https://example.com/path?a=1&b=2)',

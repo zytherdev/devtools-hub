@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { lookupVendor, MacLookupError, MacLookupResult, normalizeOui } from './logic'
+import { classifyMacAddress, lookupVendor, MacLookupError, MacLookupResult, normalizeOui } from './logic'
 
 const inputClass = 'w-full rounded-lg border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus'
 const buttonClass = 'rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-50'
@@ -17,6 +17,7 @@ export default function Tool() {
   const [result, setResult] = useState<MacLookupResult | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const addressFlags = classifyMacAddress(address)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -74,12 +75,22 @@ export default function Tool() {
             disabled={busy}
             onChange={event => { setAddress(event.target.value); setResult(null); setError('') }}
             placeholder="00:11:22:AA:BB:CC or 00:11:22"
-            aria-describedby="mac-lookup-help"
+            aria-describedby={addressFlags ? 'mac-lookup-help mac-lookup-address-flags' : 'mac-lookup-help'}
             className={`${inputClass} disabled:cursor-wait disabled:opacity-60`}
           />
           <p id="mac-lookup-help" className="mt-2 text-xs leading-5 text-secondary">
             Enter a 24-bit OUI or 48-bit MAC in hexadecimal, colon, dash, or Cisco dotted notation. Only its first three bytes are queried.
           </p>
+          {addressFlags && (
+            <p id="mac-lookup-address-flags" role="status" aria-live="polite" className="mt-2 rounded-lg border border-border bg-input-readonly px-3 py-2 text-xs leading-5 text-secondary">
+              <span className="font-semibold text-primary">Address-bit interpretation:</span>{' '}
+              {addressFlags.addressKind === 'unicast' ? 'individual (unicast)' : 'group (multicast)'},{' '}
+              {addressFlags.administration === 'universal' ? 'universally administered' : 'locally administered'}.
+              {!addressFlags.isFullAddress && ' These are the flags in the supplied OUI prefix; host-specific address assignment cannot be inferred.'}
+              {addressFlags.addressKind === 'multicast' && ' A group address does not identify one hardware interface, so a vendor match may not identify a device manufacturer.'}
+              {addressFlags.administration === 'local' && ' A locally administered address may be randomized or assigned within a network, so its prefix may not identify the device manufacturer.'}
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="submit" disabled={busy || !address.trim()} className={buttonClass}>{busy ? 'Looking up…' : 'Lookup'}</button>
             <button type="button" onClick={clear} disabled={busy} className="rounded-lg border border-border px-4 py-2 text-sm text-primary transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-50">Clear</button>

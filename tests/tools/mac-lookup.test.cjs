@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
 const { tool } = require('../../app/tools/mac-lookup/definition.ts')
-const { lookupVendor, normalizeOui, MacLookupError, MACVENDORS_ENDPOINT, MAX_RESPONSE_BYTES, REQUEST_TIMEOUT_MS } = require('../../app/tools/mac-lookup/logic.ts')
+const { classifyMacAddress, lookupVendor, normalizeOui, MacLookupError, MACVENDORS_ENDPOINT, MAX_RESPONSE_BYTES, REQUEST_TIMEOUT_MS } = require('../../app/tools/mac-lookup/logic.ts')
 
 function textResponse(body, status = 200, headers = {}) {
   const bytes = new TextEncoder().encode(body)
@@ -33,6 +33,22 @@ test('normalizes supported OUI and MAC notations to the first 24 bits', () => {
   assert.equal(normalizeOui('00-11-22'), '001122')
   assert.equal(normalizeOui('0011.2233.4455'), '001122')
   assert.equal(normalizeOui(' 001122 '), '001122')
+})
+
+test('classifies IEEE I/G and U/L flags locally for full MACs and OUI prefixes', () => {
+  assert.deepEqual(classifyMacAddress('00:11:22:AA:BB:CC'), {
+    isFullAddress: true, addressKind: 'unicast', administration: 'universal',
+  })
+  assert.deepEqual(classifyMacAddress('02-11-22-33-44-55'), {
+    isFullAddress: true, addressKind: 'unicast', administration: 'local',
+  })
+  assert.deepEqual(classifyMacAddress('01:00:5E'), {
+    isFullAddress: false, addressKind: 'multicast', administration: 'universal',
+  })
+  assert.deepEqual(classifyMacAddress('03:00:5E:00:00:01'), {
+    isFullAddress: true, addressKind: 'multicast', administration: 'local',
+  })
+  assert.equal(classifyMacAddress('not a MAC'), null)
 })
 
 test('sends only the normalized OUI prefix to the fixed HTTPS endpoint', async () => {
@@ -121,6 +137,8 @@ test('discloses the fixed provider, exact prefix-only data, and privacy implicat
   assert.ok(lookupControlIndex > privacyIndex)
   assert.match(component, /Nothing is sent while you type/)
   assert.match(component, /remaining device-specific MAC bytes are never sent/)
+  assert.match(component, /Address-bit interpretation:/)
+  assert.match(component, /aria-live="polite"/)
   assert.match(component, /privacy-policy/)
   assert.match(component, /onSubmit=\{event => void submit\(event\)\}/)
   assert.equal((component.match(/lookupVendor\(/g) || []).length, 1)
