@@ -17,7 +17,7 @@ function validField(value: string, field: Field): boolean {
     const match = /^(\*|\d+(?:-\d+)?)(?:\/(\d+))?$/.exec(token)
     if (!match) return false
     const [, range, stepText] = match
-    if (stepText && (Number(stepText) < 1 || Number(stepText) > field.maximum - field.minimum + 1)) return false
+    if (stepText && (!Number.isSafeInteger(Number(stepText)) || Number(stepText) < 1)) return false
     if (stepText && range !== '*' && !range.includes('-')) return false
     if (range === '*') return true
     const bounds = range.split('-').map(Number)

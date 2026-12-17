@@ -13,6 +13,7 @@ export default function CSSBeautifier() {
       <label htmlFor="css-end-with-newline" className="flex items-center gap-2 text-sm font-medium text-primary">
         <input
           id="css-end-with-newline"
+          aria-describedby="css-formatting-note"
           type="checkbox"
           checked={endWithNewline}
           onChange={event => setEndWithNewline(event.target.checked)}
@@ -20,7 +21,9 @@ export default function CSSBeautifier() {
         />
         End output with a newline
       </label>
-      <p className="text-xs text-secondary">Applied to the formatted CSS output.</p>
+      <p id="css-formatting-note" className="max-w-2xl text-xs leading-relaxed text-secondary">
+        Applied to the formatted CSS output. Formatting runs locally in your browser; input is limited to 100,000 JavaScript characters.
+      </p>
     </section>
     <CodeFormatter
       title={tool.name}

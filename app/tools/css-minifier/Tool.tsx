@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
 import { tool } from './definition'
-import { minifyCSS } from './logic'
+import { MAX_CSS_INPUT_LENGTH, minifyCSS } from './logic'
 
 export default function CSSMinifier() {
   const [input, setInput] = useState('')
@@ -72,8 +72,9 @@ export default function CSSMinifier() {
   function handleInputChange(value: string) {
     setInput(value)
     setOutput('')
-    setError('')
-    setStatus(value ? 'Input changed. Minify again to update the result.' : 'Ready')
+    const exceedsLimit = value.length > MAX_CSS_INPUT_LENGTH
+    setError(exceedsLimit ? `Input exceeds ${MAX_CSS_INPUT_LENGTH.toLocaleString()} characters. Remove some content before minifying.` : '')
+    setStatus(exceedsLimit ? '' : value ? 'Input changed. Minify again to update the result.' : 'Ready')
   }
 
   return (
@@ -82,10 +83,13 @@ export default function CSSMinifier() {
         <ToolPanel className="p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <label htmlFor="css-minifier-input" className="text-sm font-semibold text-primary">Input CSS</label>
-            <span className="text-xs text-secondary">{input.length.toLocaleString()} chars</span>
+            <span id="css-minifier-count" className={`text-xs ${input.length > MAX_CSS_INPUT_LENGTH ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>
+              {input.length.toLocaleString()} / {MAX_CSS_INPUT_LENGTH.toLocaleString()} chars
+            </span>
           </div>
           <textarea
             id="css-minifier-input"
+            aria-describedby="css-minifier-count"
             value={input}
             onChange={event => handleInputChange(event.target.value)}
             onKeyDown={event => {
@@ -99,7 +103,7 @@ export default function CSSMinifier() {
             className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
           />
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={minify} className="btn btn-primary text-sm"><i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />Minify</button>
+            <button type="button" onClick={minify} disabled={input.length > MAX_CSS_INPUT_LENGTH} className="btn btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />Minify</button>
             <button type="button" onClick={clear} className="btn btn-outline text-sm"><i className="fa-solid fa-eraser" aria-hidden="true" />Clear</button>
           </div>
         </ToolPanel>

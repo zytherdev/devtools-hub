@@ -65,6 +65,8 @@ test('the shared Line width preference is forwarded as Prettier printWidth', asy
   const wrapperSource = fs.readFileSync(path.join(__dirname, '../../app/tools/css-beautifier/Tool.tsx'), 'utf8')
   assert.match(wrapperSource, /formatCSSWithPreferences\(source, preferences, endWithNewline\)/)
   assert.match(wrapperSource, /id="css-end-with-newline"/)
+  assert.match(wrapperSource, /aria-describedby="css-formatting-note"/)
+  assert.match(wrapperSource, /runs locally in your browser; input is limited to 100,000 JavaScript characters/i)
 })
 
 test('rejects malformed CSS with a useful parser error', async () => {

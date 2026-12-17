@@ -1,6 +1,6 @@
 import type { ToolOptions } from '@/app/tools/types'
 
-const MAX_INPUT_LENGTH = 1_000_000
+export const MAX_CSS_INPUT_LENGTH = 1_000_000
 const NAME_CHAR = /[A-Za-z0-9_\u0080-\uFFFF.#%\\-]/
 const DECLARATION_PUNCTUATION = /[{}:;,()]/
 const SELECTOR_COMBINATOR = /[>+~|,{}]/
@@ -23,7 +23,7 @@ function needsSpace(previous: string, next: string, selectorContext: boolean): b
 
 function minifyCSSSafely(code: string): string {
   if (typeof code !== 'string') throw new Error('CSS input must be a string.')
-  if (code.length > MAX_INPUT_LENGTH) throw new Error(`CSS input must be ${MAX_INPUT_LENGTH.toLocaleString()} characters or fewer.`)
+  if (code.length > MAX_CSS_INPUT_LENGTH) throw new Error(`CSS input must be ${MAX_CSS_INPUT_LENGTH.toLocaleString()} characters or fewer.`)
   if (!code) return ''
 
   let output = ''

@@ -18,7 +18,7 @@ The catalog example is available from the page's **Load sample** button and in [
 
 ## Processing, validation, and limits
 
-Processing is local in the browser; the CSS input is not uploaded. Input is limited to 1,000,000 characters. The lightweight lexical scanner reports unterminated comments or strings and unmatched/unclosed braces, brackets, or parentheses. It is not a full CSS parser or optimizer: it does not rewrite colors, remove units, reorder declarations, or validate every CSS grammar rule. Custom-property values are kept verbatim (including comments and whitespace inside the value) while surrounding declarations can still be minified.
+Processing is local in the browser; the CSS input is not uploaded. Input is limited to 1,000,000 characters; the input counter shows this limit and the Minify button is disabled while the input exceeds it. The logic API independently enforces the same limit. The lightweight lexical scanner reports unterminated comments or strings and unmatched/unclosed braces, brackets, or parentheses. It is not a full CSS parser or optimizer: it does not rewrite colors, remove units, reorder declarations, or validate every CSS grammar rule. Custom-property values are kept verbatim (including comments and whitespace inside the value) while surrounding declarations can still be minified.
 
 ## Contribution files
 

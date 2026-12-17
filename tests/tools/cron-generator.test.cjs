@@ -26,6 +26,12 @@ test('accepts standard lists, ranges, wildcards and steps', () => {
   assert.ok(output.includes('Cron expression: */15 9-17/2 1,15 1-12 1-5'))
 })
 
+test('accepts positive steps larger than the field span but rejects unsafe step integers', () => {
+  const output = implementation.run('', { minute: '*/61', hour: '*/24', dayOfMonth: '1-31/32', month: '*', dayOfWeek: '*' })
+  assert.ok(output.includes('Cron expression: */61 */24 1-31/32 * *'))
+  assert.throws(() => implementation.run('', { minute: '*/9007199254740992' }), /valid cron syntax/)
+})
+
 test('rejects malformed fields, values outside bounds, and invalid options', () => {
   const cases = [
     { minute: '60' }, { hour: '24' }, { dayOfMonth: '0' }, { month: '13' }, { dayOfWeek: '8' },
