@@ -26,6 +26,13 @@ test('can keep one empty line and normalizes CRLF input', () => {
   assert.equal(implementation.run('', {}), '')
 })
 
+test('serializes a retained final empty line so it is not confused with missing output', () => {
+  assert.equal(implementation.run('\n', { keepEmpty: 'true' }), '\n')
+  assert.equal(implementation.run('a\n\n', { keepEmpty: 'true' }), 'a\n\n')
+  assert.equal(implementation.run('a\n\n', { keepEmpty: 'true' }), implementation.run(implementation.run('a\n\n', { keepEmpty: 'true' }), { keepEmpty: 'true' }))
+  assert.equal(implementation.run('', { keepEmpty: 'true' }), '')
+})
+
 test('rejects malformed flags, unknown options, and oversized input/line sets', () => {
   assert.throws(() => implementation.run('a', { caseSensitive: 'yes' }), /caseSensitive/)
   assert.throws(() => implementation.run('a', { extra: 'x' }), /Unknown option/)

@@ -36,5 +36,8 @@ export function run(input: string, options: ToolOptions = {}): string {
     seen.add(key)
     unique.push(line)
   }
-  return unique.join('\n')
+  const output = unique.join('\n')
+  // A separator is required to represent a final empty record; without it,
+  // a trailing empty line (or a single empty line) collapses to no output.
+  return keepEmpty && unique.at(-1) === '' ? `${output}\n` : output
 }

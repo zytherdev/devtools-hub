@@ -196,6 +196,7 @@ function processRegexRequest(data: RegexRequest): RegexResult {
     }
 
     const matches: RegexMatch[] = []
+    let matchDetailCharacters = 0
     let match: RegExpExecArray | null
     while ((match = regex.exec(text)) !== null) {
       const groups: Record<string, string> = Object.create(null) as Record<string, string>
@@ -204,6 +205,8 @@ function processRegexRequest(data: RegexRequest): RegexResult {
         const key = String(i)
         if (match[i] !== undefined && !Object.hasOwn(groups, key)) groups[key] = match[i]
       }
+      matchDetailCharacters += match[0].length + Object.values(groups).reduce((total, value) => total + value.length, 0)
+      if (matchDetailCharacters > MAX_OUTPUT_CHARS) throw new Error('Match details exceed 500,000 characters.')
       matches.push({
         match: match[0],
         index: match.index,

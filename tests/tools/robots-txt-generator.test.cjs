@@ -24,6 +24,15 @@ test('generates a minimal default policy and allows a blank disallow list', () =
   assert.equal(implementation.run('', {}), 'User-agent: *\n')
 })
 
+test('rejects whitespace that would otherwise be silently stripped and supports common line endings', () => {
+  assert.throws(() => implementation.run(' /private/', {}), /no spaces/)
+  assert.throws(() => implementation.run('/private/ ', {}), /no spaces/)
+  assert.equal(
+    implementation.run('/admin/\r\n/private/\r/admin/', {}),
+    'User-agent: *\nDisallow: /admin/\nDisallow: /private/\n',
+  )
+})
+
 test('rejects malformed paths, unsupported agents, bad delays, and unknown options', () => {
   assert.throws(() => implementation.run('admin', {}), /paths beginning with/)
   assert.throws(() => implementation.run('/private path', {}), /no spaces/)

@@ -14,7 +14,8 @@ function ensureOptions(options: ToolOptions): void {
 }
 
 function parsePaths(value: string, name: string): string[] {
-  const paths = value.split(/\r?\n/).map(path => path.trim()).filter(Boolean)
+  // Do not trim non-empty entries: that would silently change the requested rule.
+  const paths = value.split(/\r\n|\n|\r/).filter(path => path.length > 0)
   if (paths.length > MAX_DIRECTIVES) throw new Error(`${name} may contain at most ${MAX_DIRECTIVES} paths.`)
   for (const path of paths) {
     if (path.length > 2_048 || !path.startsWith('/') || /[\s\u0000-\u001f\u007f#]/.test(path)) {
@@ -25,7 +26,7 @@ function parsePaths(value: string, name: string): string[] {
 }
 
 function parseSitemaps(value: string): string[] {
-  const urls = value.split(/\r?\n/).map(item => item.trim()).filter(Boolean)
+  const urls = value.split(/\r\n|\n|\r/).map(item => item.trim()).filter(Boolean)
   if (urls.length > 50) throw new Error('sitemap may contain at most 50 URLs.')
   return [...new Set(urls.map(item => {
     let url: URL

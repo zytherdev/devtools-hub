@@ -35,6 +35,17 @@ test('test mode counts matches and safely advances zero-width Unicode matches', 
   assert.equal(testRegex('(', 'g', 'text').error?.length > 0, true)
 })
 
+test('test mode caps aggregate match and capture text, including duplicated lookahead captures', () => {
+  const text = 'x'.repeat(200_000)
+  const pattern = '(?=(.{200000}))(?=(.{200000}))(?=(.{200000}))'
+  const result = testRegex(pattern, 'g', text)
+  assert.match(result.error, /Match details exceed 500,000 characters/)
+  assert.deepEqual(result.matches, [])
+
+  const worker = workerResult({ pattern, flags: 'g', text, mode: 'test', replacement: '' })
+  assert.match(worker.error, /Match details exceed 500,000 characters/)
+})
+
 test('replace reports actual matches, expands JavaScript replacement tokens, and limits match volume', () => {
   const result = executeRegex({ pattern: '(a)(?<letter>b)?', flags: 'g', text: 'ab a', mode: 'replace', replacement: '$1-$2-$<letter>-$&-$$' })
   assert.equal(result.count, 2)

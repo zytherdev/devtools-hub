@@ -6,7 +6,7 @@ Generates a local `robots.txt` file with agent directives, allowed and blocked p
 
 ## Usage and options
 
-Enter one path per line in the input to create `Disallow` directives. Paths must start with `/`; spaces, fragments, and control characters are not accepted. Duplicate paths are removed.
+Enter one path per line in the input to create `Disallow` directives. LF, CRLF, and CR line endings are accepted. Paths must start with `/`; spaces (including leading or trailing spaces), fragments, and control characters are not accepted, and entries are not silently trimmed. Duplicate paths are removed.
 
 Default options:
 

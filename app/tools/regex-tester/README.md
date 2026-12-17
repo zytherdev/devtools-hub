@@ -13,7 +13,7 @@ Test, replace, and split JavaScript regular expressions. Select a mode and press
 
 ## Limits
 
-Processing runs locally in a disposable browser Web Worker. A run is stopped after 500 ms; catastrophic backtracking can therefore time out without blocking the page. Patterns are limited to 500 characters, test text to 200,000 characters, replacement text to 200,000 characters, and result text to 500,000 characters. Test/replace results are capped at 5,000 matches; split output is capped at 10,001 parts. Replacement and split limits are checked as output is assembled, before oversized output is materialized.
+Processing runs locally in a disposable browser Web Worker. A run is stopped after 500 ms; catastrophic backtracking can therefore time out without blocking the page. Patterns are limited to 500 characters, test text to 200,000 characters, replacement text to 200,000 characters, and result text to 500,000 characters. Test/replace results are capped at 5,000 matches; Test also caps the combined matched text and exposed capture-group values at 500,000 characters, including when lookaheads capture the same text repeatedly. Split output is capped at 10,001 parts. Replacement, split, and Test-detail limits are checked while results are assembled, before an oversized result object/string is returned.
 
 ## Example input and defaults
 
