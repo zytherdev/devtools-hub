@@ -35,6 +35,11 @@ test('preserves whitespace-sensitive style, textarea, and pre contents', () => {
   assert.equal(minifyHTML(input), input)
 })
 
+test('preserves additional raw-text and preformatted elements, and treats plaintext as EOF text', () => {
+  const input = '<title>  A   title </title><xmp>\n  <b>  A   B  </b><!-- keep -->\n</xmp><listing>\n  A   B\n</listing><iframe>\n  fallback   text\n</iframe><plaintext>  A   B <!-- keep --> <div>  x  </div>'
+  assert.equal(minifyHTML(input), input)
+})
+
 test('preserves conditional, SSI, license, and directive comments but removes ordinary comments', () => {
   const input = '<!-- ordinary --><!--[if IE]>legacy<![endif]--><!--#include virtual="/x" --><!--! keep --><!-- @license MIT --><!-- @preserve keep --><!--googleoff: all--><div><!-- gone --></div>'
   const expected = '<!--[if IE]>legacy<![endif]--><!--#include virtual="/x" --><!--! keep --><!-- @license MIT --><!-- @preserve keep --><!--googleoff: all--><div></div>'

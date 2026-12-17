@@ -12,13 +12,13 @@ Descriptions are concise reference summaries, not normative protocol guidance. C
 
 ## Lookup contract
 
-- `input` must be a non-empty string of at most 100 characters and may not contain control characters.
+- `input` must be a non-empty string no longer than 100 JavaScript string units (including surrounding whitespace) and may not contain control characters anywhere, including at its edges. Leading/trailing whitespace is trimmed only after these checks.
 - A three-digit numeric query must be between 100 and 599. A valid numeric query performs an exact lookup; a code not in the curated list returns no matches.
 - Other queries search case-insensitively across code, title, description, category label, and category key.
 - The only supported option is `category`, with one of `all`, `1xx`, `2xx`, `3xx`, `4xx`, or `5xx`. It defaults to `all`; unknown options and values are rejected.
 - Results are returned as JSON containing the normalized query, selected category, total count, and matching entries. Search is bounded by the 100-character query limit and the fixed local catalog.
 
-The page supports the same code/text search and category filter. An empty search displays the selected category; invalid numeric input is explained inline.
+The page supports the same code/text search and category filter. An empty search displays the selected category; invalid input is explained inline and the error is associated with the search field for assistive technology.
 
 ## Example input and defaults
 

@@ -52,10 +52,11 @@ test('the curated catalog is bounded, sorted, unique, and has consistent categor
 })
 
 test('lookup validation rejects empty, non-text, overlong, control, and out-of-range numeric inputs', () => {
-  for (const query of ['', '   ', null, 404, 'x'.repeat(MAX_QUERY_LENGTH + 1), 'not\nvalid', '99', '099', '600', '1000']) {
+  for (const query of ['', '   ', null, 404, 'x'.repeat(MAX_QUERY_LENGTH + 1), ' '.repeat(MAX_QUERY_LENGTH - 2) + '404', 'not\nvalid', '\n404', '404\t', '99', '099', '600', '1000']) {
     assert.throws(() => searchStatusCodes(query), Error)
   }
   assert.equal(searchStatusCodes('x'.repeat(MAX_QUERY_LENGTH)).length, 0)
+  assert.equal(searchStatusCodes(` ${'x'.repeat(MAX_QUERY_LENGTH - 2)} `).length, 0)
   assert.equal(searchStatusCodes('100')[0].code, 100)
   assert.equal(searchStatusCodes('599').length, 0)
 })
@@ -73,6 +74,8 @@ test('tool UI exposes an accessible local search and category filter using the s
   assert.match(source, /type="search"/)
   assert.match(source, /htmlFor="http-status-search"/)
   assert.match(source, /aria-invalid=\{Boolean\(error\)\}/)
+  assert.match(source, /http-status-search-help http-status-search-error/)
+  assert.match(source, /id=\{error \? 'http-status-search-error' : undefined\}/)
   assert.match(source, /http-status-category/)
   assert.match(source, /searchStatusCodes\(query, \{ category \}\)/)
   assert.match(source, /No matching status codes in this curated reference/)

@@ -13,6 +13,7 @@ export interface AttributeOptions {
 const URL_ATTRIBUTES = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'xlinkhref'])
 const ACTIVE_SCHEMES = /^\s*(?:javascript|vbscript):/i
 const DATA_HTML_SCHEME = /^\s*data\s*:\s*text\/html/i
+const JSX_ATTRIBUTE_NAME = /^[\p{ID_Start}_$][\p{ID_Continue}$-]*(?::[\p{ID_Start}_$][\p{ID_Continue}$-]*)?$/u
 
 export function generateAttributes(attributes: HTMLAttribute[], options: AttributeOptions): string {
   const result: string[] = []
@@ -20,6 +21,10 @@ export function generateAttributes(attributes: HTMLAttribute[], options: Attribu
   for (const attribute of attributes) {
     const { name, value } = attribute
     const normalizedName = name.toLowerCase()
+
+    if (!JSX_ATTRIBUTE_NAME.test(name)) {
+      throw new Error(`HTML attribute name ${JSON.stringify(name)} cannot be represented as a JSX attribute.`)
+    }
 
     // This targeted output filter is not a general-purpose HTML sanitizer.
     if (/^on[a-z]/i.test(name) || normalizedName === 'srcdoc') continue
@@ -29,7 +34,7 @@ export function generateAttributes(attributes: HTMLAttribute[], options: Attribu
       if (!options.convertStyle || !options.inlineStyle) {
         throw new Error('JSX style props must be objects. Enable inline style conversion or remove the style attribute.')
       }
-      result.push(`style=${cssToObject(value)}`)
+      result.push(`style={${cssToObject(value)}}`)
       continue
     }
 

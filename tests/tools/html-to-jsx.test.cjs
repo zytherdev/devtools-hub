@@ -64,7 +64,7 @@ test('round-trips normal attribute/style/text content through the conversion out
   const source = '<div class="card"><p style="margin-top: 0; color: red">A &amp; B</p><input disabled></div>'
   const output = implementation.run(source)
   assert.match(output, /className="card"/)
-  assert.match(output, /style=\{ marginTop: "0", color: "red" \}/)
+  assert.match(output, /style=\{\{ marginTop: "0", color: "red" \}\}/)
   assert.match(output, /"A & B"/)
   assert.ok(output.includes('<input disabled />'))
 })
@@ -81,6 +81,16 @@ test('rejects invalid markup and invalid conversion options with useful errors',
   assert.throws(() => implementation.run('<div></span>'), /Unexpected closing tag/i)
   assert.throws(() => implementation.run('<p>ok</p>', { preserveWhitespace: 'yes' }), /must be a boolean/i)
   assert.throws(() => implementation.run('<p>ok</p>', { unsupported: true }), /Unknown conversion option/i)
+})
+
+test('rejects HTML attribute names that would produce invalid JSX syntax', () => {
+  for (const name of ['foo.bar', 'foo}', 'a[b]', 'foo@bar']) {
+    assert.throws(() => implementation.run(`<div ${name}="value" />`), /cannot be represented as a JSX attribute/i)
+  }
+  assert.equal(
+    implementation.run('<div data-id="1" aria-label="item" xml:lang="en" />'),
+    '<div data-id="1" aria-label="item" xml:lang="en" />',
+  )
 })
 
 test('checks size and depth bounds before building the AST or JSX', () => {

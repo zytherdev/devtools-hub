@@ -179,7 +179,7 @@ export default function HTMLMinifier() {
         <ul className="space-y-1 text-sm text-secondary">
           <li>Processing is local; no HTML is sent to a provider.</li>
           <li>Ordinary comments and safe whitespace are compressed; conditional, SSI, and license comments are kept.</li>
-          <li>Script, style, textarea, and pre contents are preserved, including whitespace and comment-like text.</li>
+          <li>Script, style, title, textarea, preformatted, and legacy raw-text contents are preserved, including whitespace and comment-like text. Plaintext preserves everything after its start tag.</li>
           <li>Input is limited to {MAX_INPUT_LENGTH.toLocaleString()} characters. The scanner does not repair or validate HTML.</li>
         </ul>
       </div>

@@ -120,10 +120,10 @@ function validateOptions(options: ToolOptions | SearchOptions = {}): StatusCateg
 
 export function validateQuery(query: unknown): string {
   if (typeof query !== 'string') throw new Error('Search query must be text.')
+  if (query.length > MAX_QUERY_LENGTH) throw new Error(`Search query must be ${MAX_QUERY_LENGTH} characters or fewer.`)
+  if (/[\u0000-\u001f\u007f-\u009f]/u.test(query)) throw new Error('Search query cannot contain control characters.')
   const normalized = query.trim()
   if (normalized.length === 0) throw new Error('Enter a status code or search term.')
-  if (normalized.length > MAX_QUERY_LENGTH) throw new Error(`Search query must be ${MAX_QUERY_LENGTH} characters or fewer.`)
-  if (/[\u0000-\u001f\u007f-\u009f]/u.test(normalized)) throw new Error('Search query cannot contain control characters.')
   if (/^\d+$/u.test(normalized) && !/^[1-5]\d{2}$/u.test(normalized)) {
     throw new Error('Numeric status code queries must be between 100 and 599.')
   }

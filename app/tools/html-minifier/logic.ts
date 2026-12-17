@@ -4,7 +4,10 @@ export const MAX_INPUT_LENGTH = 1_000_000
 
 const HTML_WHITESPACE = /[\t\n\f\r ]+/
 const HTML_WHITESPACE_RUN = /[\t\n\f\r ]+/g
-const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'pre'])
+const PRESERVED_TEXT_TAGS = new Set([
+  'script', 'style', 'textarea', 'pre', 'title', 'xmp', 'listing',
+  'iframe', 'noembed', 'noframes', 'noscript',
+])
 const PRESERVED_COMMENT = /^<!--\s*(?:\[if\b|#|!|@(?:license|preserve)\b|license\b|spdx-license-identifier\b|google(?:off|on)\s*:|noindex\b|endnoindex\b)/i
 
 function normalizeTag(raw: string): string {
@@ -165,8 +168,14 @@ export function minifyHTML(code: string): string {
       flushText()
       output.push(normalizedTag)
 
-      const rawMatch = rawTag.match(/^<(script|style|textarea|pre)(?=[\t\n\f\r />])/i)
-      if (rawMatch && RAW_TEXT_TAGS.has(rawMatch[1].toLowerCase())) {
+      const rawMatch = rawTag.match(/^<(script|style|textarea|pre|title|xmp|listing|iframe|noembed|noframes|noscript|plaintext)(?=[\t\n\f\r />])/i)
+      if (rawMatch && rawMatch[1].toLowerCase() === 'plaintext') {
+        // The HTML plaintext state has no closing tag: everything after the
+        // start tag is literal text, even strings that look like markup.
+        output.push(code.slice(end + 1))
+        break
+      }
+      if (rawMatch && PRESERVED_TEXT_TAGS.has(rawMatch[1].toLowerCase())) {
         rawTextTag = rawMatch[1].toLowerCase()
       }
 

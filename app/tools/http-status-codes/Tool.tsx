@@ -53,7 +53,7 @@ export default function Tool() {
               placeholder="Try 404, redirect, or authentication"
               autoComplete="off"
               className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]"
-              aria-describedby="http-status-search-help"
+              aria-describedby={error ? 'http-status-search-help http-status-search-error' : 'http-status-search-help'}
               aria-invalid={Boolean(error)}
             />
             <p id="http-status-search-help" className="mt-2 text-xs text-secondary">Search by exact three-digit code, name, description, or category.</p>
@@ -70,7 +70,7 @@ export default function Tool() {
             </select>
           </div>
         </div>
-        <p role={error ? 'alert' : 'status'} aria-live={error ? 'assertive' : 'polite'} className={`mt-3 min-h-5 text-sm ${error ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>
+        <p id={error ? 'http-status-search-error' : undefined} role={error ? 'alert' : 'status'} aria-live={error ? 'assertive' : 'polite'} className={`mt-3 min-h-5 text-sm ${error ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>
           {error || `${results.length} ${results.length === 1 ? 'status code' : 'status codes'} shown.`}
         </p>
       </ToolPanel>
