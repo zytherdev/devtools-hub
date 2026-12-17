@@ -15,6 +15,25 @@ export interface RsaKeyPairOutput {
   privateKey: string
 }
 
+export interface RsaKeyDownload {
+  filename: string
+  contents: string
+  mimeType: string
+}
+
+/** Build a format-aware file payload for one key; callers must guard private-key downloads. */
+export function createRsaKeyDownload(
+  pair: RsaKeyPairOutput,
+  keyType: 'public' | 'private',
+): RsaKeyDownload {
+  const extension = pair.format === 'pem' ? 'pem' : 'jwk'
+  return {
+    filename: `${pair.algorithm.toLowerCase()}-${pair.modulusLength}-${keyType}.${extension}`,
+    contents: keyType === 'public' ? pair.publicKey : pair.privateKey,
+    mimeType: pair.format === 'jwk' ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8',
+  }
+}
+
 const ALLOWED_OPTIONS = new Set(['modulusLength', 'algorithm', 'format'])
 
 function parseOptions(options: ToolOptions = {}): {

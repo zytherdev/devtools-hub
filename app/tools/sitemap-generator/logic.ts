@@ -35,12 +35,16 @@ export function run(input: string, options: ToolOptions = {}): string {
 
   const entries = input.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
   if (!entries.length) throw new Error('Enter at least one absolute website URL.')
-  if (entries.length > MAX_URLS) throw new Error(`A sitemap may contain at most ${MAX_URLS.toLocaleString('en-US')} URLs.`)
+  let sitemapHost = ''
   const locations = [...new Set(entries.map(entry => {
     let url: URL
     try { url = new URL(entry) } catch { throw new Error(`Invalid absolute URL: ${entry}`) }
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {
       throw new Error('Sitemap URLs must use HTTP(S) and must not contain credentials or fragments.')
+    }
+    if (!sitemapHost) sitemapHost = url.host.toLowerCase()
+    else if (url.host.toLowerCase() !== sitemapHost) {
+      throw new Error(`All sitemap URLs must use the same host (${sitemapHost}).`)
     }
     const location = url.href
     if (location.length > MAX_LOCATION_CHARACTERS) {
@@ -48,6 +52,7 @@ export function run(input: string, options: ToolOptions = {}): string {
     }
     return location
   }))]
+  if (locations.length > MAX_URLS) throw new Error(`A sitemap may contain at most ${MAX_URLS.toLocaleString('en-US')} unique URLs.`)
 
   const records = locations.map(location => {
     const fields = [`    <loc>${escapeXml(location)}</loc>`]

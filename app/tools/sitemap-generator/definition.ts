@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'sitemap-generator',
   name: 'Sitemap Generator',
-  description: 'Generate a validated XML sitemap from a list of absolute website URLs.',
+  description: 'Generate a validated XML sitemap from absolute URLs on a single host.',
   icon: 'fa-solid fa-sitemap',
   color: '#3b82f6',
   badge: '',
@@ -11,6 +11,6 @@ export const tool: ToolDefinition = {
   categoryId: 'generator',
   status: 'implemented',
   exampleInput: 'https://example.com/\nhttps://example.com/about',
-  defaultOptions: { changeFrequency: 'weekly', priority: '0.5', lastModified: '' },
+  defaultOptions: { changeFrequency: '', priority: '', lastModified: '' },
   outputExtension: 'xml',
 }

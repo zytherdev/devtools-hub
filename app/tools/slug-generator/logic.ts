@@ -1,6 +1,15 @@
 import type { ToolOptions } from '@/app/tools/types'
 
 const MAX_INPUT_CHARACTERS = 100_000
+const CURRENCY_WORDS: Record<string, string> = {
+  '$': 'dollar',
+  '€': 'euro',
+  '£': 'pound',
+  '¥': 'yen',
+  '₹': 'rupee',
+  '₩': 'won',
+  '₽': 'ruble',
+}
 
 function parseMaximum(value: string | undefined): number {
   if (value === undefined) return 80
@@ -13,8 +22,8 @@ function parseMaximum(value: string | undefined): number {
 function exceedsInputLimit(input: string): boolean {
   if (input.length <= MAX_INPUT_CHARACTERS) return false
   let characters = 0
-  for (const _character of input) {
-    characters += 1
+  for (const character of input) {
+    characters += Number(character.length > 0)
     if (characters > MAX_INPUT_CHARACTERS) return true
   }
   return false
@@ -35,7 +44,11 @@ export function run(input: string, options: ToolOptions = {}): string {
   const lowercase = options.lowercase ?? 'true'
   if (lowercase !== 'true' && lowercase !== 'false') throw new Error('lowercase must be true or false.')
 
-  const decomposed = input.normalize('NFD')
+  // Preserve common currency symbols as searchable words instead of erasing them.
+  const withCurrencyWords = input.replace(/[$€£¥₹₩₽]/gu, symbol => CURRENCY_WORDS[symbol] ?? symbol)
+  // Treat commas between a number and a three-digit group as thousands separators.
+  const withoutGroupingCommas = withCurrencyWords.replace(/(?<=\p{N}),(?=\p{N}{3}(?:\P{N}|$))/gu, '')
+  const decomposed = withoutGroupingCommas.normalize('NFD')
   // Strip accent marks from Latin letters without deleting meaningful vowel
   // signs and diacritics used by other writing systems (for example Devanagari
   // and Arabic). Marks not attached to a letter or number are discarded below.

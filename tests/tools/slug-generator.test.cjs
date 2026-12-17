@@ -17,6 +17,13 @@ test('normalizes accented text and punctuation into a lowercase URL slug', () =>
   assert.equal(implementation.run('Café, World! Page number 2', {}), 'cafe-world-page-number-2')
 })
 
+test('preserves common currency meaning and removes numeric thousands separators', () => {
+  assert.equal(implementation.run('Fintech startups raised $34B in 2019', {}), 'fintech-startups-raised-dollar34b-in-2019')
+  assert.equal(implementation.run('Bitcoin soars past $33,000, its highest ever', {}), 'bitcoin-soars-past-dollar33000-its-highest-ever')
+  assert.equal(implementation.run('€1,200 and ₹25,000', {}), 'euro1200-and-rupee25000')
+  assert.equal(implementation.run('value 1,23', {}), 'value-1-23')
+})
+
 test('preserves meaningful marks in non-Latin scripts while removing unattached marks', () => {
   assert.equal(implementation.run('किताब', {}), 'किताब')
   assert.equal(implementation.run('مُحَمَّد', {}), 'مُحَمَّد')

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { generateRsaKeyPair, type RsaKeyPairOutput } from './logic'
+import { createRsaKeyDownload, generateRsaKeyPair, type RsaKeyPairOutput } from './logic'
 
 export default function Tool() {
   const [modulusLength, setModulusLength] = useState('2048')
@@ -47,6 +47,31 @@ export default function Tool() {
     setPrivateKeyVisible(false)
     setError('')
     setNotice('Key output cleared from the page. This does not guarantee secure memory erasure.')
+  }
+
+  function downloadKey(keyType: 'public' | 'private') {
+    if (!result || (keyType === 'private' && !privateKeyVisible)) return
+    const { filename, contents, mimeType } = createRsaKeyDownload(result, keyType)
+    let objectUrl = ''
+    try {
+      objectUrl = URL.createObjectURL(new Blob([contents], { type: mimeType }))
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = filename
+      link.hidden = true
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setError('')
+      setNotice(keyType === 'private'
+        ? `Private key downloaded as ${filename}. The file is unencrypted; store it securely.`
+        : `Public key downloaded as ${filename}.`)
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    } catch {
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+      setNotice('')
+      setError('Could not download the key file in this browser.')
+    }
   }
 
   return (
@@ -101,16 +126,19 @@ export default function Tool() {
               <span className="text-xs text-secondary">{result.modulusLength}-bit · {result.algorithm}</span>
             </div>
             <textarea id="rsa-public-key" readOnly value={result.publicKey} spellCheck={false} className="min-h-64 w-full resize-y rounded-xl border border-border bg-input-readonly p-3 font-mono text-xs leading-5 text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]" />
-            <button type="button" onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(result.publicKey)
-                setError('')
-                setNotice('Public key copied.')
-              } catch {
-                setNotice('')
-                setError('Clipboard access was denied by this browser.')
-              }
-            }} className="btn btn-outline mt-3 min-h-10 px-4 text-sm"><i className="fa-solid fa-copy" aria-hidden="true" />Copy public key</button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(result.publicKey)
+                  setError('')
+                  setNotice('Public key copied.')
+                } catch {
+                  setNotice('')
+                  setError('Clipboard access was denied by this browser.')
+                }
+              }} className="btn btn-outline min-h-10 px-4 text-sm"><i className="fa-solid fa-copy" aria-hidden="true" />Copy public key</button>
+              <button type="button" onClick={() => downloadKey('public')} className="btn btn-outline min-h-10 px-4 text-sm"><i className="fa-solid fa-download" aria-hidden="true" />Download public key</button>
+            </div>
           </ToolPanel>
 
           <ToolPanel className="p-4 sm:p-5">
@@ -123,7 +151,10 @@ export default function Tool() {
               )}
             </div>
             <textarea id="rsa-private-key" readOnly value={privateKeyVisible ? result.privateKey : ''} placeholder={privateKeyVisible ? '' : 'Hidden by default. Select “Reveal private key” to display this sensitive value.'} spellCheck={false} autoComplete="off" className="min-h-64 w-full resize-y rounded-xl border border-border bg-input-readonly p-3 font-mono text-xs leading-5 text-primary placeholder:font-sans placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]" />
-            <button type="button" onClick={copyPrivateKey} disabled={!privateKeyVisible} className="btn btn-outline mt-3 min-h-10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-copy" aria-hidden="true" />Copy private key</button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={copyPrivateKey} disabled={!privateKeyVisible} className="btn btn-outline min-h-10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-copy" aria-hidden="true" />Copy private key</button>
+              <button type="button" onClick={() => downloadKey('private')} disabled={!privateKeyVisible} className="btn btn-outline min-h-10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-download" aria-hidden="true" />Download private key</button>
+            </div>
             <p className="mt-3 text-xs leading-5 text-secondary">The private PEM is unencrypted PKCS#8. A private JWK includes secret RSA parameters. Anyone who obtains it may act as the key holder.</p>
           </ToolPanel>
         </div>

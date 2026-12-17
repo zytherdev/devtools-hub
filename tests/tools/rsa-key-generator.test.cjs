@@ -79,6 +79,38 @@ test('exports JWK keys with matching public/private modulus and usable RSA-PSS s
   assert.equal(await webcrypto.subtle.verify({ name: 'RSA-PSS', saltLength: 32 }, publicKey, signature, changedMessage), false)
 })
 
+test('builds format-aware downloadable files for each generated key', () => {
+  const pemPair = {
+    algorithm: 'RSA-OAEP',
+    modulusLength: 3072,
+    format: 'pem',
+    publicKey: 'public PEM value',
+    privateKey: 'private PEM value',
+  }
+  assert.deepEqual(implementation.createRsaKeyDownload(pemPair, 'public'), {
+    filename: 'rsa-oaep-3072-public.pem',
+    contents: pemPair.publicKey,
+    mimeType: 'text/plain;charset=utf-8',
+  })
+  assert.deepEqual(implementation.createRsaKeyDownload(pemPair, 'private'), {
+    filename: 'rsa-oaep-3072-private.pem',
+    contents: pemPair.privateKey,
+    mimeType: 'text/plain;charset=utf-8',
+  })
+
+  const jwkPair = { ...pemPair, algorithm: 'RSA-PSS', format: 'jwk' }
+  const jwkDownload = implementation.createRsaKeyDownload(jwkPair, 'private')
+  assert.equal(jwkDownload.filename, 'rsa-pss-3072-private.jwk')
+  assert.equal(jwkDownload.contents, jwkPair.privateKey)
+  assert.equal(jwkDownload.mimeType, 'application/json;charset=utf-8')
+})
+
+test('keeps private-key downloads disabled until the private output is revealed', () => {
+  assert.match(uiSource, /if \(!result \|\| \(keyType === 'private' && !privateKeyVisible\)\) return/)
+  assert.match(uiSource, /onClick=\{\(\) => downloadKey\('private'\)\} disabled=\{!privateKeyVisible\}/)
+  assert.match(uiSource, /Private key downloaded as \$\{filename\}\. The file is unencrypted/)
+})
+
 test('keeps private output blank and hidden by default and avoids logging key material', () => {
   assert.match(uiSource, /const \[privateKeyVisible, setPrivateKeyVisible\] = useState\(false\)/)
   assert.match(uiSource, /value=\{privateKeyVisible\s*\?\s*result\.privateKey\s*:\s*''\}/)

@@ -10,7 +10,8 @@ test('sitemap-generator follows the per-tool contract and is implemented', () =>
   assert.equal(tool.href, '/sitemap-generator')
   assert.equal(tool.status, 'implemented')
   assert.equal(typeof implementation.run, 'function')
-  assert.match(require('node:fs').readFileSync('app/tools/sitemap-generator/Tool.tsx', 'utf8'), /UniversalTool/)
+  assert.match(require('node:fs').readFileSync('app/tools/sitemap-generator/Tool.tsx', 'utf8'), /sitemap-urls/)
+  assert.deepEqual(tool.defaultOptions, { changeFrequency: '', priority: '', lastModified: '' })
 })
 
 test('creates an XML sitemap with escaped locations, optional metadata, and duplicate removal', () => {
@@ -31,6 +32,13 @@ test('omits optional tags when their option values are empty', () => {
   assert.doesNotMatch(output, /<lastmod>|<changefreq>|<priority>/)
 })
 
+test('requires a single host and counts the limit after duplicate removal', () => {
+  assert.throws(() => implementation.run('https://example.com/\nhttps://www.example.com/about', {}), /same host/)
+  const repeated = Array(50_001).fill('https://example.com/').join('\n')
+  const output = implementation.run(repeated, {})
+  assert.equal((output.match(/<url>/g) ?? []).length, 1)
+})
+
 test('rejects invalid protocols, credentials, fragments, option values, and dates', () => {
   for (const url of ['ftp://example.com/', 'https://user:pass@example.com/', 'https://example.com/#part', 'not a URL']) {
     assert.throws(() => implementation.run(url, {}), /Invalid absolute URL|HTTP\(S\)/)
@@ -43,7 +51,7 @@ test('rejects invalid protocols, credentials, fragments, option values, and date
 
 test('rejects empty input and excessive URL counts', () => {
   assert.throws(() => implementation.run('  \n ', {}), /at least one/)
-  assert.throws(() => implementation.run(Array(50_001).fill('https://example.com').join('\n'), {}), /at most 50,000/)
+  assert.throws(() => implementation.run(Array.from({ length: 50_001 }, (_, index) => `https://example.com/${index}`).join('\n'), {}), /at most 50,000 unique URLs/)
 })
 
 test('enforces the sitemap location length limit on normalized URLs', () => {
