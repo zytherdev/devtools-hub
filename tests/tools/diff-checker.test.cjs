@@ -4,13 +4,13 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const test = require('node:test')
 const { tool } = require('../../app/tools/diff-checker/definition.ts')
-const { MAX_INPUT_LENGTH, MAX_LINES_PER_SIDE, run } = require('../../app/tools/diff-checker/logic.ts')
+const { MAX_INPUT_LENGTH, MAX_LINES_PER_SIDE, compareTexts, run } = require('../../app/tools/diff-checker/logic.ts')
 
 const SEPARATOR = '---8<---'
 const input = (original, updated, separator = SEPARATOR) => `${original}\n${separator}\n${updated}`
 const HEADERS = '--- Original\n+++ Updated'
 
-test('diff-checker is implemented and connected to UniversalTool', () => {
+test('diff-checker is implemented with a dedicated responsive comparison interface', () => {
   assert.equal(tool.id, 'diff-checker')
   assert.equal(tool.href, '/diff-checker')
   assert.equal(tool.status, 'implemented')
@@ -18,7 +18,59 @@ test('diff-checker is implemented and connected to UniversalTool', () => {
   assert.deepEqual(tool.defaultOptions, {})
   assert.match(tool.exampleInput, /\n---8<---\n/)
   const component = fs.readFileSync(require.resolve('../../app/tools/diff-checker/Tool.tsx'), 'utf8')
-  assert.match(component, /<UniversalTool\s+tool=\{tool\}\s+slug=\{tool\.id\}\s*\/>/)
+  assert.doesNotMatch(component, /UniversalTool/)
+  assert.match(component, /id="diff-original"/)
+  assert.match(component, /id="diff-updated"/)
+  assert.match(component, /hidden lg:block/)
+  assert.match(component, /grid grid-cols-2/)
+  assert.match(component, /Unified diff with line numbers/)
+  assert.match(component, /Removed/)
+  assert.match(component, /Added/)
+})
+
+test('structured comparison aligns additions, removals, context, and both line numbers', () => {
+  const result = compareTexts('first\nold value\nlast', 'first\nnew value\nlast')
+  assert.deepEqual(result, {
+    rows: [
+      { kind: 'context', text: 'first', originalLine: 1, updatedLine: 1 },
+      { kind: 'removed', text: 'old value', originalLine: 2, updatedLine: null },
+      { kind: 'added', text: 'new value', originalLine: null, updatedLine: 2 },
+      { kind: 'context', text: 'last', originalLine: 3, updatedLine: 3 },
+    ],
+    added: 1,
+    removed: 1,
+    unchanged: false,
+  })
+})
+
+test('structured comparison numbers insertions and deletions on the correct side', () => {
+  assert.deepEqual(compareTexts('one\nthree', 'one\ntwo\nthree'), {
+    rows: [
+      { kind: 'context', text: 'one', originalLine: 1, updatedLine: 1 },
+      { kind: 'added', text: 'two', originalLine: null, updatedLine: 2 },
+      { kind: 'context', text: 'three', originalLine: 2, updatedLine: 3 },
+    ],
+    added: 1,
+    removed: 0,
+    unchanged: false,
+  })
+  assert.deepEqual(compareTexts('one\ntwo\nthree', 'one\nthree').rows[1], {
+    kind: 'removed', text: 'two', originalLine: 2, updatedLine: null,
+  })
+})
+
+test('structured comparison handles unchanged and empty inputs without fake diff rows', () => {
+  assert.deepEqual(compareTexts('same\ntext\n', 'same\ntext'), {
+    rows: [
+      { kind: 'context', text: 'same', originalLine: 1, updatedLine: 1 },
+      { kind: 'context', text: 'text', originalLine: 2, updatedLine: 2 },
+    ],
+    added: 0,
+    removed: 0,
+    unchanged: true,
+  })
+  assert.deepEqual(compareTexts('', ''), { rows: [], added: 0, removed: 0, unchanged: true })
+  assert.equal(compareTexts('old', 'new').unchanged, false)
 })
 
 test('emits only headers for identical text and ignores a final newline difference', () => {

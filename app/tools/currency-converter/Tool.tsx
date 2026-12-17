@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import { convertCurrency, fetchReferenceRate, parseSafeNumber } from './logic'
+import { convertCurrency, fetchReferenceRate, fetchSupportedCurrencies, parseSafeNumber } from './logic'
 
 type RateMode = 'reference' | 'manual'
 type ConversionResult = {
@@ -45,6 +45,21 @@ export default function Tool() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [currencyOptions, setCurrencyOptions] = useState<{ code: string; name: string }[]>([])
+  const [loadingCurrencies, setLoadingCurrencies] = useState(false)
+  const [currencyListError, setCurrencyListError] = useState('')
+
+  async function loadCurrencies() {
+    setCurrencyListError('')
+    setLoadingCurrencies(true)
+    try {
+      setCurrencyOptions(await fetchSupportedCurrencies())
+    } catch (cause) {
+      setCurrencyListError(cause instanceof Error ? cause.message : 'Could not load supported currencies.')
+    } finally {
+      setLoadingCurrencies(false)
+    }
+  }
 
   async function convert(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -137,14 +152,26 @@ export default function Tool() {
           <div className="grid grid-cols-[1fr_1fr] gap-3">
             <label className="block">
               <span className="mb-2 block text-xs font-semibold uppercase tracking-[.12em] text-secondary">From</span>
-              <input value={from} onChange={event => { setFrom(event.target.value.toUpperCase().slice(0, 3)); setResult(null) }} maxLength={3} autoCapitalize="characters" autoComplete="off" spellCheck={false} className="w-full rounded-xl border border-border bg-input px-3 py-3 text-sm font-semibold uppercase tracking-[.08em] text-primary outline-none focus:border-accent focus:ring-4 focus:ring-accent/10" aria-label="Source currency code" />
+              <input value={from} onChange={event => { setFrom(event.target.value.toUpperCase().slice(0, 3)); setResult(null) }} maxLength={3} list="supported-currencies" autoCapitalize="characters" autoComplete="off" spellCheck={false} className="w-full rounded-xl border border-border bg-input px-3 py-3 text-sm font-semibold uppercase tracking-[.08em] text-primary outline-none focus:border-accent focus:ring-4 focus:ring-accent/10" aria-label="Source currency code" />
             </label>
             <label className="block">
               <span className="mb-2 block text-xs font-semibold uppercase tracking-[.12em] text-secondary">To</span>
-              <input value={to} onChange={event => { setTo(event.target.value.toUpperCase().slice(0, 3)); setResult(null) }} maxLength={3} autoCapitalize="characters" autoComplete="off" spellCheck={false} className="w-full rounded-xl border border-border bg-input px-3 py-3 text-sm font-semibold uppercase tracking-[.08em] text-primary outline-none focus:border-accent focus:ring-4 focus:ring-accent/10" aria-label="Target currency code" />
+              <input value={to} onChange={event => { setTo(event.target.value.toUpperCase().slice(0, 3)); setResult(null) }} maxLength={3} list="supported-currencies" autoCapitalize="characters" autoComplete="off" spellCheck={false} className="w-full rounded-xl border border-border bg-input px-3 py-3 text-sm font-semibold uppercase tracking-[.08em] text-primary outline-none focus:border-accent focus:ring-4 focus:ring-accent/10" aria-label="Target currency code" />
             </label>
           </div>
         </div>
+
+        <datalist id="supported-currencies">
+          {currencyOptions.map(currency => <option key={currency.code} value={currency.code} label={currency.name} />)}
+        </datalist>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary">
+          <button type="button" onClick={loadCurrencies} disabled={loadingCurrencies} className="font-semibold text-accent hover:underline disabled:cursor-wait disabled:opacity-60" aria-describedby="currency-list-help">
+            <i className={`fa-solid ${loadingCurrencies ? 'fa-spinner fa-spin' : 'fa-magnifying-glass-dollar'} mr-1.5`} aria-hidden="true" />
+            {loadingCurrencies ? 'Loading currencies…' : currencyOptions.length ? 'Refresh currency suggestions' : 'Browse supported currencies'}
+          </button>
+          <span id="currency-list-help" aria-live="polite">Fetches names from Frankfurter only when clicked; your amount and pair stay here. You can still enter any three-letter code.</span>
+        </div>
+        {currencyListError && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{currencyListError}</p>}
 
         <fieldset>
           <legend className="mb-2 text-xs font-semibold uppercase tracking-[.12em] text-secondary">Exchange rate</legend>
@@ -169,7 +196,7 @@ export default function Tool() {
 
         {mode === 'reference' && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-secondary">
           <i className="fa-solid fa-circle-info text-accent" aria-hidden="true" />
-          <span>Only the currency pair is sent to <a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Frankfurter</a>; your amount stays in this browser. Reference rates are not live market quotes.</span>
+          <span>Only the currency pair is sent to <a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">Frankfurter</a> for a rate. Your amount stays in this browser. Reference rates are not live market quotes.</span>
         </div>}
 
         <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">

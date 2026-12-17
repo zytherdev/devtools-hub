@@ -5,6 +5,22 @@ export const MAX_INPUT_LENGTH = 200_000
 export const MAX_LINES_PER_SIDE = 2_000
 export const MAX_OUTPUT_LENGTH = 500_000
 
+export type DiffRowKind = 'context' | 'removed' | 'added'
+
+export type DiffRow = {
+  kind: DiffRowKind
+  text: string
+  originalLine: number | null
+  updatedLine: number | null
+}
+
+export type DiffResult = {
+  rows: DiffRow[]
+  added: number
+  removed: number
+  unchanged: boolean
+}
+
 const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F-\u009F]/u
 
 function getSeparator(options: ToolOptions): string {
@@ -51,7 +67,20 @@ function linesFromRecords(records: string[]): string[] {
   return lines
 }
 
-function buildDiff(original: string[], updated: string[]): string[] {
+function linesFromText(text: string): string[] {
+  return linesFromRecords(text.replace(/\r\n?/g, '\n').split('\n'))
+}
+
+function validateSideLengths(original: string[], updated: string[]): void {
+  if (original.length > MAX_LINES_PER_SIDE) {
+    throw new Error('Original text must contain no more than 2,000 lines.')
+  }
+  if (updated.length > MAX_LINES_PER_SIDE) {
+    throw new Error('Updated text must contain no more than 2,000 lines.')
+  }
+}
+
+function buildDiffRows(original: string[], updated: string[]): DiffRow[] {
   const originalCount = original.length
   const updatedCount = updated.length
   const lcs = Array.from(
@@ -69,35 +98,57 @@ function buildDiff(original: string[], updated: string[]): string[] {
     }
   }
 
-  const diff: string[] = []
+  const diff: DiffRow[] = []
   let i = 0
   let j = 0
 
   while (i < originalCount && j < updatedCount) {
     if (original[i] === updated[j]) {
-      diff.push(` ${original[i]}`)
+      diff.push({ kind: 'context', text: original[i], originalLine: i + 1, updatedLine: j + 1 })
       i++
       j++
     } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
       // On ties, emitting removals before additions keeps the result stable.
-      diff.push(`-${original[i]}`)
+      diff.push({ kind: 'removed', text: original[i], originalLine: i + 1, updatedLine: null })
       i++
     } else {
-      diff.push(`+${updated[j]}`)
+      diff.push({ kind: 'added', text: updated[j], originalLine: null, updatedLine: j + 1 })
       j++
     }
   }
 
   while (i < originalCount) {
-    diff.push(`-${original[i]}`)
+    diff.push({ kind: 'removed', text: original[i], originalLine: i + 1, updatedLine: null })
     i++
   }
   while (j < updatedCount) {
-    diff.push(`+${updated[j]}`)
+    diff.push({ kind: 'added', text: updated[j], originalLine: null, updatedLine: j + 1 })
     j++
   }
 
   return diff
+}
+
+export function compareTexts(originalText: string, updatedText: string): DiffResult {
+  if (typeof originalText !== 'string' || typeof updatedText !== 'string') {
+    throw new Error('Original and updated texts must be strings.')
+  }
+  if (originalText.length + updatedText.length > MAX_INPUT_LENGTH) {
+    throw new Error('Combined texts must be no more than 200,000 characters.')
+  }
+
+  const original = linesFromText(originalText)
+  const updated = linesFromText(updatedText)
+  validateSideLengths(original, updated)
+  const rows = buildDiffRows(original, updated)
+  const added = rows.filter(row => row.kind === 'added').length
+  const removed = rows.filter(row => row.kind === 'removed').length
+  const renderedLength = 25 + rows.reduce((length, row) => length + row.text.length + 1, 0)
+  if (renderedLength > MAX_OUTPUT_LENGTH) {
+    throw new Error('Output exceeds the 500,000-character limit.')
+  }
+
+  return { rows, added, removed, unchanged: added === 0 && removed === 0 }
 }
 
 export function run(input: string, options: ToolOptions = {}): string {
@@ -126,15 +177,13 @@ export function run(input: string, options: ToolOptions = {}): string {
   const separatorIndex = separatorIndexes[0]
   const original = linesFromRecords(records.slice(0, separatorIndex))
   const updated = linesFromRecords(records.slice(separatorIndex + 1))
+  validateSideLengths(original, updated)
 
-  if (original.length > MAX_LINES_PER_SIDE) {
-    throw new Error('Original text must contain no more than 2,000 lines.')
-  }
-  if (updated.length > MAX_LINES_PER_SIDE) {
-    throw new Error('Updated text must contain no more than 2,000 lines.')
-  }
-
-  const output = ['--- Original', '+++ Updated', ...buildDiff(original, updated)].join('\n')
+  const rows = buildDiffRows(original, updated)
+  const output = ['--- Original', '+++ Updated', ...rows.map(row => {
+    const prefix = row.kind === 'context' ? ' ' : row.kind === 'removed' ? '-' : '+'
+    return `${prefix}${row.text}`
+  })].join('\n')
   if (output.length > MAX_OUTPUT_LENGTH) {
     throw new Error('Output exceeds the 500,000-character limit.')
   }

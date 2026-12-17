@@ -127,9 +127,15 @@ export function run(input: string, options: ToolOptions = {}): string {
     throw new Error(`Input must be a JSON object no longer than ${MAX_INPUT_LENGTH} characters.`)
   }
   if (!input.trim()) throw new Error('Input must be a JSON object with "start" and "end" date strings.')
-  if (!options || typeof options !== 'object' || Array.isArray(options) || Object.keys(options).length > 0) {
-    throw new Error('Date difference does not accept options.')
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error('Date difference options must be an object.')
   }
+  const optionKeys = Object.keys(options)
+  const includeEndDateValue = options.includeEndDate ?? 'false'
+  if (optionKeys.some(key => key !== 'includeEndDate') || !['true', 'false'].includes(includeEndDateValue)) {
+    throw new Error('Date difference only accepts the string boolean "includeEndDate" option.')
+  }
+  const includeEndDate = includeEndDateValue === 'true'
 
   let parsed: unknown
   try {
@@ -155,6 +161,18 @@ export function run(input: string, options: ToolOptions = {}): string {
     throw new Error('The difference must not exceed 100 years (36,600 days).')
   }
 
+  const firstCalendarDay = new Date(earlier)
+  firstCalendarDay.setUTCHours(0, 0, 0, 0)
+  const lastCalendarDay = new Date(later)
+  lastCalendarDay.setUTCHours(0, 0, 0, 0)
+  const daySpan = Math.round((lastCalendarDay.getTime() - firstCalendarDay.getTime()) / DAY_MS)
+  const countedCalendarDays = daySpan + (includeEndDate ? 1 : 0)
+  let weekdays = 0
+  for (let day = 0; day < countedCalendarDays; day += 1) {
+    const weekday = new Date(firstCalendarDay.getTime() + day * DAY_MS).getUTCDay()
+    if (weekday !== 0 && weekday !== 6) weekdays += 1
+  }
+
   return JSON.stringify({
     start: start.utc,
     end: end.utc,
@@ -162,5 +180,11 @@ export function run(input: string, options: ToolOptions = {}): string {
     calendarDifference: decomposeDifference(earlier, later),
     elapsedMilliseconds,
     elapsedDays: Number((elapsedMilliseconds / DAY_MS).toFixed(6)),
+    dayCount: {
+      includesEndDate: includeEndDate,
+      calendarDays: countedCalendarDays,
+      weekdays,
+      weekendDays: countedCalendarDays - weekdays,
+    },
   }, null, 2)
 }

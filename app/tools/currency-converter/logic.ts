@@ -6,6 +6,9 @@ const MAX_DECIMAL_SCALE = 100
 const ALLOWED_OPTIONS = new Set(['from', 'to', 'rate', 'precision'])
 const DECIMAL_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/
 export const REFERENCE_RATE_ENDPOINT = 'https://api.frankfurter.dev/v2/rate'
+export const SUPPORTED_CURRENCIES_ENDPOINT = 'https://api.frankfurter.dev/v2/currencies'
+
+export type SupportedCurrency = { code: string; name: string }
 
 export type ReferenceRate = {
   date: string
@@ -196,4 +199,44 @@ export async function fetchReferenceRate(fromInput: string, toInput: string, sig
     throw new Error('Frankfurter returned a rate response with unexpected fields.')
   }
   return { date: value.date, base: from, quote: to, rate: value.rate }
+}
+
+/** Fetch fiat currency names only when requested; amounts and rates are never sent. */
+export async function fetchSupportedCurrencies(signal?: AbortSignal): Promise<SupportedCurrency[]> {
+  let response: Response
+  try {
+    response = await fetch(SUPPORTED_CURRENCIES_ENDPOINT, {
+      method: 'GET',
+      mode: 'cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      signal,
+      headers: { Accept: 'application/json' },
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') throw error
+    throw new Error('Could not load supported currencies from Frankfurter. Check your connection and try again.')
+  }
+
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch {
+    throw new Error('Frankfurter returned an unreadable currency list. Try again later.')
+  }
+  if (!response.ok) throw new Error(`Frankfurter could not load supported currencies: HTTP ${response.status}`)
+  if (!Array.isArray(body)) throw new Error('Frankfurter returned an invalid currency list.')
+
+  const currencies: SupportedCurrency[] = []
+  for (const item of body) {
+    if (!item || typeof item !== 'object') throw new Error('Frankfurter returned an invalid currency list.')
+    const value = item as Record<string, unknown>
+    if (typeof value.iso_code !== 'string' || !/^[A-Z]{3}$/.test(value.iso_code) ||
+        typeof value.name !== 'string' || value.name.trim().length === 0 || typeof value.type !== 'string') {
+      throw new Error('Frankfurter returned an invalid currency list.')
+    }
+    if (value.type === 'currency') currencies.push({ code: value.iso_code, name: value.name })
+  }
+  return currencies.sort((left, right) => left.name.localeCompare(right.name))
 }

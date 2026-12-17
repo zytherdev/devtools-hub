@@ -17,12 +17,14 @@ test('date-difference is implemented and exposes the dynamic route metadata', ()
   assert.equal(tool.href, '/date-difference')
   assert.equal(tool.status, 'implemented')
   assert.equal(tool.badge, '')
-  assert.equal(Object.keys(tool.defaultOptions).length, 0)
+  assert.deepEqual(tool.defaultOptions, { includeEndDate: 'false' })
 })
 
 test('the UI supports keyboard submission and clears stale results when either date changes', () => {
   assert.match(toolSource, /<form[\s\S]*?onSubmit=\{event => \{\s*event\.preventDefault\(\)\s*calculate\(\)/)
   assert.match(toolSource, /<button type="submit"/)
+  assert.match(toolSource, /id="date-difference-include-end"[\s\S]*?type="checkbox"[\s\S]*?checked=\{includeEndDate\}/)
+  assert.match(toolSource, /run\(JSON\.stringify\(\{ start, end \}\), \{ includeEndDate: String\(includeEndDate\) \}\)/)
   assert.match(toolSource, /function updateStart\(value: string\) \{\s*setStart\(value\)\s*setOutput\(''\)\s*setError\(''\)\s*\}/)
   assert.match(toolSource, /function updateEnd\(value: string\) \{\s*setEnd\(value\)\s*setOutput\(''\)\s*setError\(''\)\s*\}/)
   assert.match(toolSource, /aria-invalid=\{startInvalid \|\| undefined\}/)
@@ -40,6 +42,16 @@ test('date-only inputs mean UTC midnight and produce calendar plus elapsed units
     years: 0, months: 1, days: 1, hours: 0, minutes: 0, seconds: 0, milliseconds: 0,
   })
   assert.equal(result.elapsedMilliseconds, 30 * 24 * 60 * 60 * 1000)
+  assert.deepEqual(result.dayCount, { includesEndDate: false, calendarDays: 30, weekdays: 22, weekendDays: 8 })
+})
+
+test('inclusive day counting adds the end calendar date to calendar, weekday, and weekend totals', () => {
+  const exclusive = calculate('2024-03-01', '2024-03-05')
+  const inclusive = calculate('2024-03-01', '2024-03-05', { includeEndDate: 'true' })
+  assert.deepEqual(exclusive.dayCount, { includesEndDate: false, calendarDays: 4, weekdays: 2, weekendDays: 2 })
+  assert.deepEqual(inclusive.dayCount, { includesEndDate: true, calendarDays: 5, weekdays: 3, weekendDays: 2 })
+  assert.deepEqual(inclusive.calendarDifference, exclusive.calendarDifference)
+  assert.throws(() => calculate('2024-03-01', '2024-03-05', { includeEndDate: 'yes' }), /boolean/i)
 })
 
 test('offset date-times are normalized to UTC before comparison', () => {
@@ -82,7 +94,7 @@ test('invalid JSON shapes, dates, times, offsets, and unsupported options are re
   assert.throws(() => calculate('2024-01-01T00:00:00', '2024-01-02'), /YYYY-MM-DD/i)
   assert.throws(() => calculate('2024-01-01T00:00:00+14:01', '2024-01-02'), /invalid UTC offset/i)
   assert.throws(() => calculate('January 1, 2024', '2024-01-02'), /YYYY-MM-DD/i)
-  assert.throws(() => run('{"start":"2024-01-01","end":"2024-01-02"}', { format: 'text' }), /does not accept options/i)
+  assert.throws(() => run('{"start":"2024-01-01","end":"2024-01-02"}', { format: 'text' }), /only accepts/i)
 })
 
 test('input size and maximum date span are bounded', () => {

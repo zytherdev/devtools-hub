@@ -16,6 +16,9 @@ test('currency-converter has implemented metadata and a dedicated reference/manu
   assert.match(ui, /Reference rate/)
   assert.match(ui, /Custom rate/)
   assert.match(ui, /Only the currency pair is sent/)
+  assert.match(ui, /Browse supported currencies/)
+  assert.match(ui, /datalist id="supported-currencies"/)
+  assert.match(ui, /aria-label="Source currency code"/)
   assert.doesNotMatch(ui, /UniversalTool/)
 })
 
@@ -99,4 +102,27 @@ test('rejects impossible calendar dates in reference-rate responses', async t =>
     headers: { 'Content-Type': 'application/json' },
   }))
   await assert.rejects(() => implementation.fetchReferenceRate('USD', 'EUR'), /unexpected fields/)
+})
+
+test('loads named supported fiat currencies only on request and validates the provider response', async t => {
+  const fake = t.mock.method(global, 'fetch', async (url, options) => {
+    assert.equal(String(url), 'https://api.frankfurter.dev/v2/currencies')
+    assert.equal(options.credentials, 'omit')
+    assert.equal(options.referrerPolicy, 'no-referrer')
+    return new Response(JSON.stringify([
+      { iso_code: 'EUR', name: 'Euro', type: 'currency' },
+      { iso_code: 'BTC', name: 'Bitcoin', type: 'crypto' },
+      { iso_code: 'USD', name: 'US Dollar', type: 'currency' },
+    ]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  })
+  assert.deepEqual(await implementation.fetchSupportedCurrencies(), [
+    { code: 'EUR', name: 'Euro' },
+    { code: 'USD', name: 'US Dollar' },
+  ])
+  assert.equal(fake.mock.callCount(), 1)
+
+  t.mock.method(global, 'fetch', async () => new Response(JSON.stringify([
+    { iso_code: 'US$', name: 'Invalid', type: 'currency' },
+  ]), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+  await assert.rejects(() => implementation.fetchSupportedCurrencies(), /invalid currency list/)
 })
