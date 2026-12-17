@@ -50,7 +50,6 @@ export function run(input: string, options: Record<string, string>): string {
   const indent = getIndent(options)
   const document = YAML.parseDocument(input, {
     intAsBigInt: true,
-    maxAliasCount: MAX_ALIAS_COUNT,
   })
   if (document.errors.length > 0) throw document.errors[0]
 

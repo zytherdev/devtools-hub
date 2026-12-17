@@ -10,6 +10,7 @@ const UNITS: Record<string, Unit> = {
   ms: { dimension: 'time', factor: 0.001 }, s: { dimension: 'time', factor: 1 }, min: { dimension: 'time', factor: 60 }, h: { dimension: 'time', factor: 3600 }, day: { dimension: 'time', factor: 86400 },
 }
 const TEMPERATURES = new Set(['C', 'F', 'K'])
+const BIGINT_TEN = BigInt(10)
 
 function precisionOption(value: string | undefined): number {
   if (value === undefined) return 4
@@ -30,12 +31,12 @@ function roundToPrecision(value: number, precision: number): number {
 
   let roundedUnits: bigint
   if (shift >= 0) {
-    roundedUnits = coefficient * 10n ** BigInt(shift)
+    roundedUnits = coefficient * BIGINT_TEN ** BigInt(shift)
   } else {
-    const divisor = 10n ** BigInt(-shift)
+    const divisor = BIGINT_TEN ** BigInt(-shift)
     const quotient = coefficient / divisor
     const remainder = coefficient % divisor
-    roundedUnits = quotient + (remainder * 2n >= divisor ? 1n : 0n)
+    roundedUnits = quotient + (remainder * BigInt(2) >= divisor ? BigInt(1) : BigInt(0))
   }
 
   const digits = roundedUnits.toString().padStart(precision + 1, '0')

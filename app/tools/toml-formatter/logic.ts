@@ -1,8 +1,8 @@
 import * as TOML from '@iarna/toml'
 
 const MAX_INPUT_BYTES = 1024 * 1024
-const MIN_TOML_INTEGER = -(2n ** 63n)
-const MAX_TOML_INTEGER = 2n ** 63n - 1n
+const MIN_TOML_INTEGER = BigInt('-9223372036854775808')
+const MAX_TOML_INTEGER = BigInt('9223372036854775807')
 
 /** Hide string and comment contents while retaining positions and line breaks for lexical checks. */
 function maskStringsAndComments(input: string): string {
