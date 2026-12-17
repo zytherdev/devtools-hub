@@ -40,15 +40,27 @@ function shellTokens(input: string): string[] | null {
       active = true
       continue
     }
-    if (char === '\\' && i + 1 < input.length) {
-      const next = input[++i]
-      if (next !== '\n' && next !== '\r') token += next
+    if (quote === '"') {
+      if (char === '\\' && i + 1 < input.length) {
+        const next = input[i + 1]
+        if (next === '\n' || next === '\r') {
+          i++
+          if (next === '\r' && input[i + 1] === '\n') i++
+        } else if (next === '"' || next === '\\' || next === '$' || next === '`') {
+          token += next
+          i++
+        } else token += char
+        active = true
+        continue
+      }
+      if (char === '"') quote = null
+      else token += char
       active = true
       continue
     }
-    if (quote === '"') {
-      if (char === '"') quote = null
-      else token += char
+    if (char === '\\' && i + 1 < input.length) {
+      const next = input[++i]
+      if (next !== '\n' && next !== '\r') token += next
       active = true
       continue
     }
@@ -112,8 +124,9 @@ export function parseCurl(curlCommand: string): CurlToCodeOptions | null {
       const colon = value.indexOf(':')
       if (colon < 1) return null
       const key = value.slice(0, colon).trim()
-      const headerValue = value.slice(colon + 1).trim()
-      if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(key) || /[\r\n]/.test(headerValue)) return null
+      const rawHeaderValue = value.slice(colon + 1)
+      if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(key) || /[\u0000-\u0008\u000A-\u001F\u007F]/.test(rawHeaderValue)) return null
+      const headerValue = rawHeaderValue.trim()
       if (Object.keys(result.headers).some(existing => existing.toLowerCase() === key.toLowerCase())) return null
       result.headers[key] = headerValue
       i = next; continue
@@ -215,6 +228,16 @@ export function run(input: string, options: { language?: Language } = {}): strin
   const language = options.language ?? 'javascript'
   if (!LANGUAGES.has(language)) throw new Error('Unsupported target language')
   return generateCode({ ...parsed, language })
+}
+
+export function hasCredentials(options: Pick<CurlToCodeOptions, 'auth' | 'bearerToken' | 'headers' | 'url'>): boolean {
+  if (options.auth || options.bearerToken || Object.keys(options.headers).some(key => key.toLowerCase() === 'authorization')) return true
+  try {
+    const url = new URL(options.url)
+    return Boolean(url.username || url.password)
+  } catch {
+    return false
+  }
 }
 
 function bodyValue(options: CurlToCodeOptions): string | undefined { return options.data }

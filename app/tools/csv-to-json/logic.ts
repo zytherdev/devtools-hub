@@ -56,6 +56,7 @@ function parseCsv(input: string, delimiter: string, limits: ParserLimits): CsvRe
   let state: 'start' | 'unquoted' | 'quoted' | 'afterQuote' = 'start';
   let rowHasSyntax = false;
   let recordStarted = false;
+  const firstCharacter = input.charCodeAt(0) === 0xfeff ? 1 : 0;
 
   const append = (text: string): void => {
     field += text;
@@ -84,7 +85,7 @@ function parseCsv(input: string, delimiter: string, limits: ParserLimits): CsvRe
     recordStarted = false;
   };
 
-  for (let index = 0; index < input.length; index += 1) {
+  for (let index = firstCharacter; index < input.length; index += 1) {
     const character = input[index];
 
     if (state === 'quoted') {

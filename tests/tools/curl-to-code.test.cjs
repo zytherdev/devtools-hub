@@ -3,7 +3,7 @@ require('../register-ts.cjs')
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const { tool } = require('../../app/tools/curl-to-code/definition.ts')
-const { generateCode, parseCurl, run } = require('../../app/tools/curl-to-code/logic.ts')
+const { generateCode, hasCredentials, parseCurl, run } = require('../../app/tools/curl-to-code/logic.ts')
 
 const command = 'curl -X POST https://api.example.com/items -H "Content-Type: application/json" -d \'{"name":"Ada"}\''
 
@@ -24,6 +24,11 @@ test('parses a representative request, quoting and headers', () => {
   assert.equal(parsed.headers['Content-Type'], 'application/json')
   assert.equal(parsed.data, '{"name":"Ada"}')
   assert.equal(parseCurl('curl --url=https://api.example.com/a -A "Agent Test"')?.headers['User-Agent'], 'Agent Test')
+})
+
+test('preserves shell backslashes inside double quotes except for shell-special escapes', () => {
+  assert.equal(parseCurl('curl https://api.example.com -d "path=C:\\temp"')?.data, 'path=C:\\temp')
+  assert.equal(parseCurl('curl https://api.example.com -d "{\\"name\\":\\"Ada\\"}"')?.data, '{"name":"Ada"}')
 })
 
 test('preserves an explicitly requested method even when a body is present', () => {
@@ -121,4 +126,15 @@ test('rejects file-backed data and duplicate headers instead of silently changin
     'curl https://api.example.com -u user:pass -H "Authorization: Basic other"',
   ]) assert.equal(parseCurl(command), null, command)
   assert.equal(parseCurl('curl https://api.example.com --data-raw @literal')?.data, '@literal')
+})
+
+test('rejects control characters in headers and detects URL-embedded credentials', () => {
+  for (const control of ['\\u0000', '\\u0008', '\\u000B', '\\u001F', '\\u007F']) {
+    const value = JSON.parse(`"${control}"`)
+    assert.equal(parseCurl(`curl https://api.example.com -H "X-Test: ${value}"`), null)
+  }
+  const parsed = parseCurl('curl https://user:secret@api.example.com/private')
+  assert.ok(parsed)
+  assert.equal(hasCredentials(parsed), true)
+  assert.equal(hasCredentials(parseCurl('curl https://api.example.com/public')), false)
 })

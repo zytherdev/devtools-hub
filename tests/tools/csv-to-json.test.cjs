@@ -20,6 +20,11 @@ test('CSV to JSON parses quoted delimiters and infers requested types', () => {
   assert.deepEqual(result, [{ name: 'Ada, Lovelace', score: 42, active: true }, { name: 'Grace', score: 36, active: false }])
 })
 
+test('CSV to JSON strips a UTF-8 BOM before the first header only', () => {
+  const result = JSON.parse(run('\uFEFFname,score\nAda,42', { headers: 'true', infer: 'true', indent: '0' }))
+  assert.deepEqual(result, [{ name: 'Ada', score: 42 }])
+})
+
 test('CSV to JSON reports malformed quoted fields with row context', () => {
   assert.throws(() => run('name\n"unfinished', {}), /Unterminated quoted field.*row 2/)
 })

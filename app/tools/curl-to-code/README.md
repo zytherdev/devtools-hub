@@ -8,11 +8,13 @@ Converts a supported cURL command into JavaScript (`fetch`), Python (`requests`)
 
 Common `curl` commands using an HTTP(S) URL, `-X`/`--request`, `-I`/`--head`, `-H`/`--header`, `-A`/`--user-agent`, `-d`/`--data`/`--data-raw`/`--data-binary`, `-F`/`--form`, `-u`/`--user`, and `--bearer` are supported. Repeated multipart fields are retained in their original order. File-backed form/data fields (`@file` or `<file`) and duplicate headers (including different casing) are rejected rather than silently overwritten; `--data-raw @literal` remains ordinary literal text.
 
+The parser handles common shell quoting and backslash escapes but does not run a shell, expand environment variables, or evaluate command substitutions. Review dynamic-looking text (such as `$TOKEN`) before treating the generated snippet as equivalent to a command that depended on shell expansion. Invalid HTTP control characters in header values are rejected.
+
 The parser rejects unknown options and options whose behavior the generators cannot faithfully express, including redirects (`-L`/`--location`), fail-on-HTTP-error (`-f`/`--fail`), timeouts, retries, and `--compressed`. Other unsupported cURL features (for example, proxy configuration, cookies, output files, and URL-encoded query mode) are rejected rather than silently omitted. Input is limited to 100,000 characters.
 
 An explicit `-X` method is preserved when data is present; a body changes the method to POST only when cURL did not explicitly select a method. JavaScript `fetch` does not allow a GET or HEAD body, so selecting JavaScript for such a request produces an explanatory error; other generators retain the explicit method and body.
 
-Generated examples use each target language's HTTP client. Client defaults and runtime behavior can differ from curl; inspect the result and test it in the target environment before use. The generated request contains any credentials present in the input. The page warns when it detects authorization credentials, and downloaded files contain those values too—remove secrets before sharing or committing generated code.
+Generated examples use each target language's HTTP client. Client defaults and runtime behavior can differ from curl; inspect the result and test it in the target environment before use. The generated request contains any credentials present in the input, including credentials embedded in the URL. The page warns when it detects authorization credentials, and downloaded files contain those values too—remove secrets before sharing or committing generated code.
 
 ## Interface and downloads
 

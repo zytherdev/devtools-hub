@@ -5,6 +5,7 @@ import { ToolPanel } from '@/app/components/ToolPanel'
 import {
   parseCurl,
   generateCode,
+  hasCredentials,
   sampleCurlCommands,
   type CurlToCodeOptions,
 } from '@/app/tools/curl-to-code/logic'
@@ -126,8 +127,7 @@ export default function CurlToCode() {
     setFeedback({ kind: 'status', message: `Downloaded curl-request.${LANGUAGE_EXTENSIONS[language]}.` })
   }
 
-  const hasCredentials = Boolean(parsedOptions?.auth || parsedOptions?.bearerToken ||
-    Object.keys(parsedOptions?.headers ?? {}).some(key => key.toLowerCase() === 'authorization'))
+  const requestHasCredentials = parsedOptions ? hasCredentials(parsedOptions) : false
 
   return (
     <div>
@@ -264,7 +264,7 @@ export default function CurlToCode() {
             </button>
           </div>
 
-          {hasCredentials && (
+          {requestHasCredentials && (
             <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-primary" role="note">
               This request contains credentials. They are included in the generated code and downloaded file; review and remove secrets before sharing or committing it.
             </p>
@@ -282,7 +282,7 @@ export default function CurlToCode() {
             <div><dt className="text-secondary">Method</dt><dd className="font-semibold text-primary">{parsedOptions.method}</dd></div>
             <div><dt className="text-secondary">URL</dt><dd className="truncate font-mono text-xs text-primary" title={parsedOptions.url}>{parsedOptions.url}</dd></div>
             <div><dt className="text-secondary">Headers</dt><dd className="font-semibold text-primary">{Object.keys(parsedOptions.headers).length}</dd></div>
-            <div><dt className="text-secondary">Authentication</dt><dd className="font-semibold text-primary">{hasCredentials ? 'Credentials present' : 'None'}</dd></div>
+              <div><dt className="text-secondary">Authentication</dt><dd className="font-semibold text-primary">{requestHasCredentials ? 'Credentials present' : 'None'}</dd></div>
           </dl>
         </section>
       )}

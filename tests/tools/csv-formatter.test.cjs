@@ -15,8 +15,38 @@ test('csv-formatter follows the per-tool contract', () => {
 
 const { run } = require('../../app/tools/csv-formatter/logic.ts')
 
-test('CSV Formatter preserves significant whitespace and escapes delimiters', () => {
-  const output = run('name,value\nAda,"x,y"\n', { delimiter: ',' })
-  assert.match(output, /"x,y"/)
-  assert.match(output, /Ada/)
+test('normalizes record and quoted line endings, BOM, whitespace, and escaped quotes', () => {
+  const input = '\uFEFFname;value\r\nAda;"line 1\r\nline 2"\r\n"say ""hi"""; x '
+  assert.equal(run(input, { delimiter: 'semicolon' }), 'name;value\nAda;"line 1\nline 2"\n"say ""hi""";" x "')
+})
+
+test('supports comma defaults, tab aliases, custom one-character delimiters, and empty cells', () => {
+  assert.equal(run('name,value\r\nAda,"x,y"\r\n', {}), 'name,value\nAda,"x,y"')
+  assert.equal(run('a\tb\nc\td', { delimiter: 'tab' }), 'a\tb\nc\td')
+  assert.equal(run('a|b\nc|d', { delimiter: '|' }), 'a|b\nc|d')
+  assert.equal(run('a,,b\n""', {}), 'a,"",b\n""')
+  assert.equal(run('short\nlong,row', {}), 'short\nlong,row')
+})
+
+test('rejects malformed quoting rather than silently accepting it', () => {
+  assert.throws(() => run('a"b,c', {}), /quoted field must start/i)
+  assert.throws(() => run('"a"x,b', {}), /after a closing quote/i)
+  assert.throws(() => run('"a" ,b', {}), /after a closing quote/i)
+  assert.throws(() => run('"unfinished', {}), /unterminated quoted field/i)
+})
+
+test('validates delimiter options and input before parsing', () => {
+  assert.throws(() => run('', {}), /paste data/i)
+  assert.throws(() => run('\uFEFF', {}), /paste data/i)
+  assert.throws(() => run('a,b', { delimiter: '::' }), /delimiter must be one character/i)
+  assert.throws(() => run('a,b', { delimiter: '"' }), /cannot be a quote/i)
+  assert.throws(() => run('a,b', { typo: ',' }), /unknown option/i)
+  assert.throws(() => run('a,b', null), /options must be a JSON object/i)
+})
+
+test('enforces input, field, column, and row limits', () => {
+  assert.throws(() => run('x'.repeat(5 * 1024 * 1024 + 1), {}), /input exceeds.*character limit/i)
+  assert.throws(() => run('x'.repeat(1_000_001), {}), /field exceeds.*character limit/i)
+  assert.throws(() => run(Array(1_002).fill('x').join(','), {}), /row exceeds.*column limit/i)
+  assert.throws(() => run('x\n'.repeat(100_001), {}), /exceeds.*row limit/i)
 })
