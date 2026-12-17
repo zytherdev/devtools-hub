@@ -18,7 +18,7 @@ const square = (value) => value * value;
 export default square;
 ```
 
-The module export is intentionally not at the start of a line; the parser selection tries script syntax, then module syntax when script parsing fails.
+The module export is intentionally not at the start of a line; the parser selection tries script syntax, then module syntax when script parsing fails. If both modes reject the input, the tool reports whichever parser error points farther into the source, which can make malformed module syntax errors more useful; this is a parser diagnostic, not a full syntax explanation.
 
 ## Supported syntax and limitations
 

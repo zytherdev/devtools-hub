@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { beautifyJS, type JSSyntax } from '@/app/tools/js-beautifier/logic'
+import { beautifyJS, MAX_SOURCE_LENGTH, type JSSyntax } from '@/app/tools/js-beautifier/logic'
 
 const sample = `type ApiResponse<T> = { data: T; ok: boolean };
 const Greeting = <T,>({ name, value }: { name: string; value: T }) => (
@@ -26,6 +26,7 @@ export default function JSBeautifier() {
   const [status, setStatus] = useState('Ready')
   const [busy, setBusy] = useState(false)
   const runId = useRef(0)
+  const inputTooLong = input.length > MAX_SOURCE_LENGTH
 
   function invalidateResult() {
     runId.current += 1
@@ -76,6 +77,7 @@ export default function JSBeautifier() {
     anchor.download = `formatted.${extension}`
     anchor.click()
     URL.revokeObjectURL(url)
+    setError('')
     setStatus(`Downloaded formatted.${extension}.`)
   }
 
@@ -87,8 +89,8 @@ export default function JSBeautifier() {
           <label htmlFor="js-beautifier-input" className="text-sm font-semibold text-primary">Input</label>
           <button type="button" onClick={() => { setSyntax('tsx'); setInput(sample); invalidateResult(); setStatus('Example loaded as TSX.') }} className="text-xs font-medium text-secondary hover:text-primary">Load sample</button>
         </div>
-        <textarea id="js-beautifier-input" value={input} onChange={event => { setInput(event.target.value); invalidateResult() }} spellCheck={false} placeholder="Paste JavaScript, JSX, TypeScript, or TSX code…" className="min-h-80 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
-        <p className="mt-2 text-right text-xs text-secondary">{input.length.toLocaleString()} / 100,000 characters</p>
+        <textarea id="js-beautifier-input" value={input} onChange={event => { setInput(event.target.value); invalidateResult() }} aria-describedby="js-beautifier-input-count" aria-invalid={inputTooLong} spellCheck={false} placeholder="Paste JavaScript, JSX, TypeScript, or TSX code…" className={`min-h-80 w-full resize-y rounded-xl border ${inputTooLong ? 'border-red-500' : 'border-border'} bg-input p-4 font-mono text-sm leading-6 text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]`} />
+        <p id="js-beautifier-input-count" className={`mt-2 text-right text-xs ${inputTooLong ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>{input.length.toLocaleString()} / {MAX_SOURCE_LENGTH.toLocaleString()} characters{inputTooLong ? ' — over the limit; reduce the input before formatting.' : ''}</p>
       </section>
       <section className="tool-panel p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between"><label htmlFor="js-beautifier-output" className="text-sm font-semibold text-primary">Formatted output</label><span className="text-xs text-secondary">{output.length.toLocaleString()} chars</span></div>
@@ -105,7 +107,7 @@ export default function JSBeautifier() {
       <div><label htmlFor="js-beautifier-width" className="mb-1 block text-xs font-medium text-secondary">Line width</label><input id="js-beautifier-width" type="number" min={40} max={160} step={1} value={wrapLineLength} onChange={event => { setWrapLineLength(Number(event.target.value)); invalidateResult() }} className="w-24 rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary" /></div>
       <button type="button" onClick={() => { setIndentChar(' '); invalidateResult() }} aria-pressed={indentChar === ' '} className="btn btn-outline text-sm">Spaces</button>
       <button type="button" onClick={() => { setIndentChar('\t'); invalidateResult() }} aria-pressed={indentChar === '\t'} className="btn btn-outline text-sm">Use tabs</button>
-      <button type="button" onClick={() => void format()} disabled={busy} className="btn btn-primary ml-auto min-h-10 px-5 text-sm disabled:opacity-60"><i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'}`} aria-hidden="true" />{busy ? 'Formatting…' : 'Format code'}</button>
+      <button type="button" onClick={() => void format()} disabled={busy || inputTooLong} className="btn btn-primary ml-auto min-h-10 px-5 text-sm disabled:opacity-60"><i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'}`} aria-hidden="true" />{busy ? 'Formatting…' : 'Format code'}</button>
     </section>
     <p role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm ${error ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>{error || status}</p>
   </div>

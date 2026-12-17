@@ -18,6 +18,7 @@ export default function Tool() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (loading) return
     setResult(null)
     setError('')
     const validation = validatePublicIp(address)
@@ -39,7 +40,7 @@ export default function Tool() {
   return (
     <div className="min-w-0">
       <ToolPanel>
-        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate aria-busy={loading}>
           <div>
             <label htmlFor="ip-address" className="mb-2 block font-medium text-primary">Public IPv4 or IPv6 address</label>
             <input
@@ -50,6 +51,7 @@ export default function Tool() {
               autoComplete="off"
               spellCheck={false}
               maxLength={45}
+              disabled={loading}
               value={address}
               onChange={event => {
                 setAddress(event.target.value)

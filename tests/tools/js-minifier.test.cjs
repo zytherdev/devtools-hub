@@ -30,6 +30,13 @@ test('detects module syntax by parsing even when import/export is not at line st
   assert.equal(minifyJS('const first = 1; import { second } from "./second.js";'), "const first=1;import{second}from'./second.js';")
 })
 
+test('reports the furthest parser diagnostic for malformed module syntax', () => {
+  assert.throws(
+    () => minifyJS('const x = 1; export const y = ;'),
+    /Unable to safely minify JavaScript: Line 1: Unexpected token ;/,
+  )
+})
+
 test('removes ordinary comments and preserves /*! license */ comments', () => {
   const output = minifyJS('/* ordinary */ const value = 1; /*! Copyright 2026 Example */ value++; // trailing')
   assert.doesNotMatch(output, /ordinary|trailing/)

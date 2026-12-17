@@ -13,6 +13,12 @@ type ParsedProgram = esprima.Program & {
   comments?: EsprimaComment[]
 }
 
+function errorIndex(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null || !('index' in error)) return undefined
+  const index = (error as { index?: unknown }).index
+  return typeof index === 'number' ? index : undefined
+}
+
 function parseJavaScript(code: string): ParsedProgram {
   const parserOptions = { comment: true, range: true, tokens: true }
 
@@ -21,8 +27,12 @@ function parseJavaScript(code: string): ParsedProgram {
   } catch (scriptError) {
     try {
       return esprima.parseModule(code, parserOptions) as ParsedProgram
-    } catch {
-      throw scriptError
+    } catch (moduleError) {
+      const scriptIndex = errorIndex(scriptError)
+      const moduleIndex = errorIndex(moduleError)
+      throw moduleIndex !== undefined && (scriptIndex === undefined || moduleIndex > scriptIndex)
+        ? moduleError
+        : scriptError
     }
   }
 }

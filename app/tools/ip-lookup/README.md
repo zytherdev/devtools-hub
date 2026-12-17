@@ -18,7 +18,7 @@ IP geolocation is approximate and may be incomplete or inaccurate. Provider avai
 
 ## Validation and response fields
 
-Input must be one complete IPv4 or IPv6 address with no whitespace, URL syntax, port, bracket, or IPv6 zone identifier. Address syntax and non-global ranges are checked locally. The response is accepted only as JSON within the byte limit and is reduced to known location, connection, and time-zone fields. Provider errors, network failures, timeouts, oversized responses, and malformed data are reported without persisting query data.
+Input must be one complete IPv4 or IPv6 address with no whitespace, URL syntax, port, bracket, or IPv6 zone identifier. Address syntax and non-global ranges are checked locally. The response is accepted only as JSON within the byte limit; its IP must identify the submitted address (equivalent IPv6 spellings are accepted), and coordinates outside latitude/longitude bounds are omitted. The response is reduced to known location, connection, and time-zone fields. Provider errors, network failures, timeouts, oversized responses, and malformed or mismatched data are reported without persisting query data.
 
 ## Example input and options
 

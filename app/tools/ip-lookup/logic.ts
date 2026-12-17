@@ -163,7 +163,23 @@ function safeNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
-function toLookupResult(value: unknown, expectedType: 'IPv4' | 'IPv6'): LookupResult {
+function sameAddress(left: ParsedAddress, right: ParsedAddress): boolean {
+  if (left.version !== right.version) return false
+  if (left.version === 4 && right.version === 4) {
+    return left.octets.every((octet, index) => octet === right.octets[index])
+  }
+  if (left.version === 6 && right.version === 6) {
+    return left.groups.every((group, index) => group === right.groups[index])
+  }
+  return false
+}
+
+function safeCoordinate(value: unknown, min: number, max: number): number | null {
+  const coordinate = safeNumber(value)
+  return coordinate !== null && coordinate >= min && coordinate <= max ? coordinate : null
+}
+
+function toLookupResult(value: unknown, expectedType: 'IPv4' | 'IPv6', expectedAddress: ParsedAddress): LookupResult {
   const data = record(value)
   if (!data || data.success !== true || (data.type !== 'IPv4' && data.type !== 'IPv6') || data.type !== expectedType) {
     const message = data ? safeString(data.message) : null
@@ -173,7 +189,10 @@ function toLookupResult(value: unknown, expectedType: 'IPv4' | 'IPv6'): LookupRe
   const connection = record(data.connection)
   const timezone = record(data.timezone)
   const ip = safeString(data.ip)
-  if (!ip) throw new Error('The provider returned an invalid lookup response.')
+  const returnedAddress = ip ? parseAddress(ip) : null
+  if (!ip || !returnedAddress || !sameAddress(returnedAddress, expectedAddress)) {
+    throw new Error('The provider returned a response for a different or invalid IP address.')
+  }
 
   return {
     ip,
@@ -184,8 +203,8 @@ function toLookupResult(value: unknown, expectedType: 'IPv4' | 'IPv6'): LookupRe
     region: safeString(data.region),
     city: safeString(data.city),
     postal: safeString(data.postal),
-    latitude: safeNumber(data.latitude),
-    longitude: safeNumber(data.longitude),
+    latitude: safeCoordinate(data.latitude, -90, 90),
+    longitude: safeCoordinate(data.longitude, -180, 180),
     connection: {
       asn: safeNumber(connection?.asn),
       org: safeString(connection?.org),
@@ -239,6 +258,8 @@ export async function lookupIpAddress(input: string): Promise<LookupResult> {
   const validation = validatePublicIp(input)
   if (!validation.valid) throw new Error(validation.reason)
   const type = validation.version === 4 ? 'IPv4' : 'IPv6'
+  const expectedAddress = parseAddress(input)
+  if (!expectedAddress) throw new Error('Enter one complete IPv4 or IPv6 address using only its address text.')
   const url = `${PROVIDER_ORIGIN}/${input}`
   const controller = new AbortController()
   let rejectTimeout: ((reason?: unknown) => void) | undefined
@@ -270,7 +291,7 @@ export async function lookupIpAddress(input: string): Promise<LookupResult> {
       throw new Error(`The lookup provider returned HTTP ${response.status}. Please try again later.`)
     }
     const body = await readBoundedJson(response)
-    return toLookupResult(body, type)
+    return toLookupResult(body, type, expectedAddress)
   })()
 
   try {

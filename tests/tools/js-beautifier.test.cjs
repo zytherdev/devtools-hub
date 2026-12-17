@@ -21,6 +21,20 @@ test('loading the TSX sample selects the matching syntax parser', () => {
   assert.match(component, /setSyntax\('tsx'\); setInput\(sample\)/)
 })
 
+test('surfaces the source limit accessibly and prevents formatting oversized input', () => {
+  const component = fs.readFileSync(path.join(__dirname, '../../app/tools/js-beautifier/Tool.tsx'), 'utf8')
+  assert.match(component, /aria-describedby="js-beautifier-input-count" aria-invalid=\{inputTooLong\}/)
+  assert.match(component, /id="js-beautifier-input-count"[^\n]*MAX_SOURCE_LENGTH/)
+  assert.match(component, /disabled=\{busy \|\| inputTooLong\}/)
+})
+
+test('clears a previous error after starting a successful download', () => {
+  const component = fs.readFileSync(path.join(__dirname, '../../app/tools/js-beautifier/Tool.tsx'), 'utf8')
+  const downloadHandler = component.match(/function download\(\) \{[\s\S]*?\n  \}/)?.[0]
+  assert.ok(downloadHandler, 'download handler should exist')
+  assert.match(downloadHandler, /anchor\.click\(\)[\s\S]*setError\(''\)[\s\S]*setStatus\(`Downloaded formatted\./)
+})
+
 test('formats JavaScript and preserves string contents', async () => {
   const result = await beautifyJS('const message="Keep  spaces and \\\"quotes\\\"";')
   assert.match(result, /const message = 'Keep  spaces and "quotes"';/)

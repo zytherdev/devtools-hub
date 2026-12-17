@@ -158,6 +158,26 @@ test('failed provider data is rejected and tool options cannot alter the request
   await assert.rejects(implementation.run('8.8.8.8', { url: 'https://attacker.invalid' }), /does not accept options/)
 })
 
+test('provider response must identify the queried IP and out-of-range coordinates are discarded', async () => {
+  global.fetch = async () => jsonResponse(fixture({ ip: '1.1.1.1' }))
+  await assert.rejects(implementation.lookupIpAddress('8.8.8.8'), /different or invalid IP address/)
+
+  global.fetch = async () => jsonResponse(fixture({ latitude: 91, longitude: -181 }))
+  const result = await implementation.lookupIpAddress('8.8.8.8')
+  assert.equal(result.latitude, null)
+  assert.equal(result.longitude, null)
+})
+
+test('provider may return an equivalent expanded IPv6 spelling for the requested address', async () => {
+  global.fetch = async () => jsonResponse({
+    ...fixture(),
+    ip: '2001:4860:4860:0:0:0:0:8888',
+    type: 'IPv6',
+  })
+  const result = await implementation.lookupIpAddress('2001:4860:4860::8888')
+  assert.equal(result.ip, '2001:4860:4860:0:0:0:0:8888')
+})
+
 test('privacy notice and form validation precede the explicit lookup action', () => {
   const source = fs.readFileSync(path.join(__dirname, '../../app/tools/ip-lookup/Tool.tsx'), 'utf8')
   assert.match(source, /submitting a valid public IP sends that address to/)
@@ -166,6 +186,9 @@ test('privacy notice and form validation precede the explicit lookup action', ()
   assert.match(source, /const validation = validatePublicIp\(address\)/)
   assert.match(source, /if \(!validation\.valid\) \{\s*setError\(validation\.reason\)/)
   assert.match(source, /onSubmit=\{handleSubmit\}/)
+  assert.match(source, /if \(loading\) return/)
+  assert.match(source, /disabled=\{loading\}/)
+  assert.match(source, /aria-busy=\{loading\}/)
   assert.match(source, /Look up IP/)
   assert.doesNotMatch(source, /localStorage|sessionStorage|console\.(log|info|debug)/)
 })
