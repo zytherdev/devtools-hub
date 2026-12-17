@@ -48,3 +48,29 @@ test('sorts cyclic aliases without recursion overflow and preserves the YAML gra
   assert.equal(value.loop[0], value.loop)
   assert.ok(output.indexOf('loop:') < output.indexOf('z:'))
 })
+
+test('preserves YAML comments and anchor aliases while sorting nested mappings safely', () => {
+  const source = '# service settings\nz: &shared\n  nested:\n    zed: 1\n    alpha: 2\na: *shared\n'
+  const output = run(source, { indent: '2', sortKeys: 'true' })
+  const formatted = YAML.parseDocument(output)
+  assert.deepEqual(formatted.errors, [])
+  assert.match(output, /# service settings/)
+  assert.match(output, /z: &shared/)
+  assert.match(output, /a: \*shared/)
+  assert.ok(output.indexOf('z: &shared') < output.indexOf('a: *shared'), 'anchor declaration stays before its alias')
+  assert.ok(output.indexOf('alpha: 2') < output.indexOf('zed: 1'), 'nested mapping keys are sorted')
+  const value = YAML.parse(output)
+  assert.equal(value.a, value.z)
+})
+
+test('uses a dedicated YAML interface with labeled formatter controls instead of generic options JSON', () => {
+  const fs = require('node:fs')
+  const ui = fs.readFileSync('app/tools/yaml-formatter/Tool.tsx', 'utf8')
+  const dedicatedUi = fs.readFileSync('app/tools/yaml-formatter/YamlFormatter.tsx', 'utf8')
+  assert.doesNotMatch(ui, /UniversalTool/)
+  assert.match(dedicatedUi, /htmlFor="yaml-indent"/)
+  assert.match(dedicatedUi, /htmlFor="yaml-sort-keys"/)
+  assert.match(dedicatedUi, /htmlFor="yaml-input"/)
+  assert.match(dedicatedUi, /htmlFor="yaml-output"/)
+  assert.doesNotMatch(dedicatedUi, /Options \(JSON\)/)
+})

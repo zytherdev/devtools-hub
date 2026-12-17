@@ -42,3 +42,9 @@ test('input and indentation limits are validated before conversion', () => {
   assert.throws(() => run('a: 1', { indent: '2.5' }), /indent must be a whole number from 1 to 8/i)
   assert.throws(() => run(`a: ${'x'.repeat(1_000_000)}`, {}), /input exceeds the 1,000,000 character limit/i)
 })
+
+test('YAML mapping keys must be strings instead of being silently coerced into JSON keys', () => {
+  assert.throws(() => run('settings:\n  7: numeric key', {}), /mapping keys must be strings.*quote non-string keys/i)
+  assert.throws(() => run('? [region, code]\n: complex key', {}), /mapping keys must be strings.*quote non-string keys/i)
+  assert.deepEqual(JSON.parse(run('settings:\n  "7": quoted key', {})), { settings: { 7: 'quoted key' } })
+})

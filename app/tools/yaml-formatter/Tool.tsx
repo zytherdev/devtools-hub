@@ -1,8 +1,7 @@
 'use client'
 
-import { UniversalTool } from '@/app/components/UniversalTool'
-import { tool } from './definition'
+import YamlFormatter from './YamlFormatter'
 
 export default function Tool() {
-  return <UniversalTool tool={tool} slug={tool.id} />
+  return <YamlFormatter />
 }

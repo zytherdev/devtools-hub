@@ -16,6 +16,43 @@ function getIndent(options: Record<string, string>): number {
   return Number(value)
 }
 
+function jsonCompatibleMappings(value: unknown, ancestors = new WeakSet<object>(), depth = 0): unknown {
+  if (value === null || typeof value !== 'object') return value
+  if (depth >= MAX_NESTING_DEPTH) {
+    throw new Error(`YAML nesting exceeds the supported limit of ${MAX_NESTING_DEPTH} levels.`)
+  }
+  if (ancestors.has(value)) {
+    throw new Error('YAML contains a recursive alias, which cannot be represented in JSON.')
+  }
+
+  if (Array.isArray(value)) {
+    ancestors.add(value)
+    try {
+      return value.map(item => jsonCompatibleMappings(item, ancestors, depth + 1))
+    } finally {
+      ancestors.delete(value)
+    }
+  }
+
+  if (value instanceof Map) {
+    ancestors.add(value)
+    try {
+      const result: Record<string, unknown> = Object.create(null) as Record<string, unknown>
+      for (const [key, item] of value) {
+        if (typeof key !== 'string') {
+          throw new Error('YAML mapping keys must be strings to be represented in JSON; quote non-string keys.')
+        }
+        result[key] = jsonCompatibleMappings(item, ancestors, depth + 1)
+      }
+      return result
+    } finally {
+      ancestors.delete(value)
+    }
+  }
+
+  return value
+}
+
 function validateJsonValues(value: unknown, ancestors = new WeakSet<object>(), depth = 0): void {
   if (typeof value === 'number' && !Number.isFinite(value)) {
     throw new Error('YAML contains a non-finite number, which JSON cannot represent; replace it with a finite number or quote it as text.')
@@ -57,6 +94,7 @@ export function run(input: string, options: Record<string, string>): string {
   try {
     value = document.toJS({
       intAsBigInt: true,
+      mapAsMap: true,
       maxAliasCount: MAX_ALIAS_COUNT,
     })
   } catch (cause) {
@@ -65,6 +103,7 @@ export function run(input: string, options: Record<string, string>): string {
     }
     throw cause
   }
+  value = jsonCompatibleMappings(value)
   validateJsonValues(value)
 
   const output = JSON.stringify(value, (_key, item: unknown) => {

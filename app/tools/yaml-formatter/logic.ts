@@ -1,33 +1,102 @@
-import YAML from 'yaml'
+import YAML, { isAlias, isMap, isScalar, isSeq } from 'yaml'
+import type { Pair } from 'yaml'
 
 const MAX_INPUT_LENGTH = 1_000_000
 const MAX_ALIAS_COUNT = 100
 const DEFAULT_INDENT = 2
 const MAX_INDENT = 8
 
-function sortObjectKeys(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
-  if (value === null || typeof value !== 'object') return value
-  const existing = seen.get(value)
-  if (existing !== undefined) return existing
+type SortableKey = string | number | boolean | bigint | null
 
-  if (Array.isArray(value)) {
-    const sorted: unknown[] = []
-    seen.set(value, sorted)
-    for (const item of value) sorted.push(sortObjectKeys(item, seen))
-    return sorted
+function sortableKey(node: unknown): SortableKey | undefined {
+  if (!isScalar(node)) return undefined
+  const value = node.value
+  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return value
   }
+  return undefined
+}
 
-  const sorted: Record<string, unknown> = {}
-  seen.set(value, sorted)
-  for (const key of Object.keys(value).sort((left, right) => left < right ? -1 : left > right ? 1 : 0)) {
-    Object.defineProperty(sorted, key, {
-      value: sortObjectKeys((value as Record<string, unknown>)[key], seen),
-      enumerable: true,
-      configurable: true,
-      writable: true,
+function compareKeys(left: unknown, right: unknown): number {
+  const leftKey = sortableKey(left)
+  const rightKey = sortableKey(right)
+  if (leftKey === undefined || rightKey === undefined) return 0
+  const leftText = String(leftKey)
+  const rightText = String(rightKey)
+  return leftText < rightText ? -1 : leftText > rightText ? 1 : 0
+}
+
+interface AnchorReferences {
+  anchors: Set<string>
+  aliases: Set<string>
+}
+
+function collectAnchorReferences(node: unknown, anchors = new Set<string>(), aliases = new Set<string>(), seen = new Set<object>()): AnchorReferences {
+  if (!node || typeof node !== 'object' || seen.has(node)) return { anchors, aliases }
+  seen.add(node)
+  if (isAlias(node)) {
+    aliases.add(node.source)
+    return { anchors, aliases }
+  }
+  if ('anchor' in node && typeof node.anchor === 'string') anchors.add(node.anchor)
+  if (isMap(node)) {
+    for (const pair of node.items) {
+      collectAnchorReferences(pair.key, anchors, aliases, seen)
+      collectAnchorReferences(pair.value, anchors, aliases, seen)
+    }
+  } else if (isSeq(node)) {
+    for (const item of node.items) collectAnchorReferences(item, anchors, aliases, seen)
+  }
+  return { anchors, aliases }
+}
+
+function sortPairsSafely(items: Pair<unknown, unknown>[]): void {
+  const sorted = [...items].sort((left, right) => compareKeys(left.key, right.key))
+  const references = new Map<Pair<unknown, unknown>, AnchorReferences>()
+  for (const pair of sorted) {
+    const pairReferences = collectAnchorReferences(pair.key)
+    collectAnchorReferences(pair.value, pairReferences.anchors, pairReferences.aliases)
+    references.set(pair, pairReferences)
+  }
+  const emitted = new Set<Pair<unknown, unknown>>()
+  const ordered: Pair<unknown, unknown>[] = []
+
+  while (ordered.length < sorted.length) {
+    const next = sorted.find(pair => {
+      if (emitted.has(pair)) return false
+      const pairAliases = references.get(pair)?.aliases ?? new Set<string>()
+      return !sorted.some(candidate => {
+        if (candidate === pair || emitted.has(candidate)) return false
+        const candidateAnchors = references.get(candidate)?.anchors ?? new Set<string>()
+        return [...pairAliases].some(alias => candidateAnchors.has(alias))
+      })
     })
+    // Valid YAML cannot contain a forward alias dependency cycle across sibling nodes.
+    // Keep the remaining source order if a custom node graph nevertheless creates one.
+    if (!next) {
+      for (const pair of sorted) if (!emitted.has(pair)) ordered.push(pair)
+      break
+    }
+    emitted.add(next)
+    ordered.push(next)
   }
-  return sorted
+
+  items.splice(0, items.length, ...ordered)
+}
+
+function sortDocumentMappings(node: unknown, seen = new Set<object>()): void {
+  if (!node || typeof node !== 'object' || seen.has(node)) return
+  seen.add(node)
+
+  if (isMap(node)) {
+    sortPairsSafely(node.items)
+    for (const pair of node.items) {
+      sortDocumentMappings(pair.key, seen)
+      sortDocumentMappings(pair.value, seen)
+    }
+  } else if (isSeq(node)) {
+    for (const item of node.items) sortDocumentMappings(item, seen)
+  }
 }
 
 export function run(input: string, options: Record<string, string>): string {
@@ -48,17 +117,18 @@ export function run(input: string, options: Record<string, string>): string {
   const document = YAML.parseDocument(input, { uniqueKeys: true })
   if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('\n'))
 
-  let value: unknown
   try {
-    value = document.toJS({ maxAliasCount: MAX_ALIAS_COUNT })
+    // Resolve aliases for safety checks, but serialize the YAML document tree itself
+    // so comments, anchors, tags and node types are not reduced to plain JS values.
+    document.toJS({ maxAliasCount: MAX_ALIAS_COUNT })
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new Error(`Could not resolve YAML data safely: ${detail}`)
   }
 
-  const outputValue = sortKeysOption === 'true' ? sortObjectKeys(value) : value
+  if (sortKeysOption === 'true') sortDocumentMappings(document.contents)
   try {
-    return YAML.stringify(outputValue, { indent: Number(rawIndent), lineWidth: 0 })
+    return document.toString({ indent: Number(rawIndent), lineWidth: 0 })
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new Error(`Could not serialize YAML data: ${detail}`)
