@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'hash-verifier',
   name: 'Hash Verifier',
-  description: 'Compare text with an expected SHA-256, SHA-384, or SHA-512 digest locally using browser Web Crypto.',
+  description: 'Verify text or a local file against an expected SHA-256, SHA-384, or SHA-512 digest using browser Web Crypto.',
   icon: 'fa-solid fa-fingerprint',
   color: '#ec4899',
   badge: '',

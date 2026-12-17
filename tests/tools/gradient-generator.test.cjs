@@ -31,6 +31,18 @@ test('linear CSS sorts stops and preserves angle zero', () => {
   )
 })
 
+test('fractional color-stop percentages are editable and preserved in CSS output', () => {
+  const updated = Gradient.updateStop(linear, 0, '#ffffff', 32.5)
+  assert.equal(updated.stops[0].position, 32.5)
+  assert.equal(
+    Gradient.generateGradientCSS(updated),
+    'background: linear-gradient(0deg, #000000 0%, #ffffff 32.5%);'
+  )
+  const added = Gradient.addStop(linear, '#ff0000', 47.25)
+  assert.equal(added.stops[2].position, 47.25)
+  assert.match(Gradient.generateGradientCSS(added), /#ff0000 47\.25%/)
+})
+
 test('invalid stops are rejected instead of silently removed', () => {
   const invalidColor = { ...linear, stops: [...linear.stops, { color: 'not-a-color', position: 50 }] }
   assert.throws(() => Gradient.generateGradientCSS(invalidColor), /stop 3.*invalid color/i)
@@ -153,6 +165,8 @@ test('editor exposes named controls, radial options, inline feedback and no fals
   const componentPath = path.join(__dirname, '../../app/tools/gradient-generator/Tool.tsx')
   const source = fs.readFileSync(componentPath, 'utf8')
   assert.match(source, /aria-label={`Color for stop \$\{index \+ 1\}`}/)
+  assert.match(source, /type="number"[\s\S]*?step="0\.1"[\s\S]*?aria-label={`Exact position for stop/)
+  assert.match(source, /aria-label="Exact new stop position in percent"/)
   assert.match(source, /Radial shape/)
   assert.match(source, /Radial position/)
   assert.match(source, /selectedPreset, setSelectedPreset.*number \| null/)

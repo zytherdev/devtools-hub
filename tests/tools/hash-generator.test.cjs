@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const { createHash, webcrypto } = require('node:crypto')
 const { tool } = require('../../app/tools/hash-generator/definition.ts')
-const { HASH_ALGORITHMS, run } = require('../../app/tools/hash-generator/logic.ts')
+const { HASH_ALGORITHMS, run, runAll } = require('../../app/tools/hash-generator/logic.ts')
 
 const MAX_INPUT_BYTES = 1024 * 1024
 
@@ -37,6 +37,22 @@ test('generates SHA-256, SHA-384, and SHA-512 UTF-8 hexadecimal digests', async 
       assert.match(await run(input, { algorithm }), /^[0-9a-f]+$/)
     }
   })
+})
+
+test('generates all supported digests in one batch for the same UTF-8 input', async () => {
+  await withWebCrypto(async () => {
+    const input = 'binary-like text: NUL \u0000, café, and 🌱'
+    const expected = {
+      'SHA-256': createHash('sha256').update(input, 'utf8').digest('hex'),
+      'SHA-384': createHash('sha384').update(input, 'utf8').digest('hex'),
+      'SHA-512': createHash('sha512').update(input, 'utf8').digest('hex'),
+    }
+    assert.deepEqual(await runAll(input), expected)
+  })
+})
+
+test('batch generation enforces the UTF-8 input byte limit', async () => {
+  await assert.rejects(runAll('é'.repeat(MAX_INPUT_BYTES / 2 + 1)), /1 MiB hash input limit when encoded as UTF-8/)
 })
 
 test('uses SHA-256 by default and accepts empty input', async () => {

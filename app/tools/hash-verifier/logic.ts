@@ -4,6 +4,7 @@ export const HASH_ALGORITHMS = ['SHA-256', 'SHA-384', 'SHA-512'] as const
 export type HashAlgorithm = (typeof HASH_ALGORITHMS)[number]
 
 export const MAX_INPUT_BYTES = 1024 * 1024
+export const MAX_FILE_BYTES = 64 * 1024 * 1024
 const DIGEST_LENGTHS: Record<HashAlgorithm, number> = {
   'SHA-256': 64,
   'SHA-384': 96,
@@ -61,9 +62,41 @@ export async function verifyHash(
   expectedDigest: string,
   algorithm: HashAlgorithm = 'SHA-256',
 ): Promise<VerificationResult> {
+  return verifyBytes(encodeInput(input), expectedDigest, algorithm)
+}
+
+/** Hash a local Blob/File's exact bytes; Web Crypto buffers the complete file in memory. */
+export async function verifyFileHash(
+  file: Blob,
+  expectedDigest: string,
+  algorithm: HashAlgorithm = 'SHA-256',
+): Promise<VerificationResult> {
+  if (!file || typeof file !== 'object' || typeof file.size !== 'number' || typeof file.arrayBuffer !== 'function') {
+    throw new TypeError('Hash input must be a local file.')
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    throw new RangeError('File exceeds the 64 MiB hash input limit.')
+  }
+
+  let bytes: Uint8Array
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer())
+  } catch {
+    throw new Error('Could not read the selected file.')
+  }
+  if (bytes.byteLength > MAX_FILE_BYTES) {
+    throw new RangeError('File exceeds the 64 MiB hash input limit.')
+  }
+  return verifyBytes(bytes, expectedDigest, algorithm)
+}
+
+async function verifyBytes(
+  bytes: Uint8Array,
+  expectedDigest: unknown,
+  algorithm: unknown,
+): Promise<VerificationResult> {
   const checkedAlgorithm = validateAlgorithm(algorithm)
   const normalizedExpected = validateExpectedDigest(expectedDigest, checkedAlgorithm)
-  const bytes = encodeInput(input)
   const subtle = globalThis.crypto?.subtle
   if (!subtle || typeof subtle.digest !== 'function') {
     throw new Error('Browser Web Crypto is unavailable. Use a secure browser context to verify hashes.')

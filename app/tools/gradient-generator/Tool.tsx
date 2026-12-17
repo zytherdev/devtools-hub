@@ -268,7 +268,7 @@ export default function GradientGenerator() {
               </div>
               <div className="space-y-2">
                 {gradient.stops.map((stop, index) => (
-                  <div key={index} className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_minmax(4rem,6rem)_2rem] items-center gap-2 rounded-lg border border-border bg-input p-2">
+                  <div key={index} className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_minmax(4.75rem,6rem)_2rem] items-center gap-2 rounded-lg border border-border bg-input p-2">
                     <div className="h-8 w-8 rounded border border-border" style={{ backgroundColor: stop.color }} aria-hidden="true" />
                     <label className="sr-only" htmlFor={`stop-color-${index}`}>Color for stop {index + 1}</label>
                     <input
@@ -287,14 +287,24 @@ export default function GradientGenerator() {
                         type="range"
                         min="0"
                         max="100"
-                        step="1"
+                        step="0.1"
                         value={stop.position}
                         onChange={event => handleStopChange(index, stop.color, Number(event.target.value))}
                         aria-label={`Position for stop ${index + 1}`}
                         aria-valuetext={`${stop.position}%`}
                         className={`w-full accent-primary ${focusClass}`}
                       />
-                      <span className="block text-right text-xs text-secondary">{stop.position}%</span>
+                      <input
+                        id={`stop-position-number-${index}`}
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.1"
+                        value={stop.position}
+                        onChange={event => handleStopChange(index, stop.color, Number(event.target.value))}
+                        aria-label={`Exact position for stop ${index + 1} in percent`}
+                        className={`mt-1 w-full rounded border border-border bg-input-readonly px-1 py-0.5 text-right text-xs text-primary ${focusClass}`}
+                      />
                     </div>
                     {gradient.stops.length > 2 ? (
                       <button
@@ -313,7 +323,7 @@ export default function GradientGenerator() {
 
             <section aria-labelledby="add-stop-heading">
               <h2 id="add-stop-heading" className="mb-2 font-medium text-primary">Add a color stop</h2>
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(7rem,1fr)] items-center gap-3">
+              <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(11rem,1fr)]">
                 <label htmlFor="new-stop-color" className="sr-only">New stop color</label>
                 <input
                   id="new-stop-color"
@@ -325,21 +335,31 @@ export default function GradientGenerator() {
                   className={`min-w-0 rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary ${focusClass}`}
                   placeholder="#ff6b6b"
                 />
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_5rem] items-center gap-2">
                   <label htmlFor="new-stop-position" className="sr-only">New stop position</label>
                   <input
                     id="new-stop-position"
                     type="range"
                     min="0"
                     max="100"
-                    step="1"
+                    step="0.1"
                     value={positionInput}
                     onChange={event => setPositionInput(Number(event.target.value))}
                     aria-label="New stop position"
                     aria-valuetext={`${positionInput}%`}
-                    className={`min-w-0 flex-1 accent-primary ${focusClass}`}
+                    className={`min-w-0 accent-primary ${focusClass}`}
                   />
-                  <span className="w-10 text-right text-sm text-secondary">{positionInput}%</span>
+                  <input
+                    id="new-stop-position-number"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={positionInput}
+                    onChange={event => setPositionInput(Number(event.target.value))}
+                    aria-label="Exact new stop position in percent"
+                    className={`w-full rounded-lg border border-border bg-input px-2 py-2 text-sm text-primary ${focusClass}`}
+                  />
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">

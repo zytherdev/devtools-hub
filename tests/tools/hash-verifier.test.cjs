@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const test = require('node:test')
 const { createHash, webcrypto } = require('node:crypto')
 const { tool } = require('../../app/tools/hash-verifier/definition.ts')
-const { HASH_ALGORITHMS, MAX_INPUT_BYTES, run, verifyHash } = require('../../app/tools/hash-verifier/logic.ts')
+const { HASH_ALGORITHMS, MAX_FILE_BYTES, MAX_INPUT_BYTES, run, verifyFileHash, verifyHash } = require('../../app/tools/hash-verifier/logic.ts')
 
 async function withWebCrypto(callback) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'crypto')
@@ -40,6 +40,36 @@ test('matches valid UTF-8 digests for every supported algorithm', async () => {
       assert.equal(result.computedDigest, expectedDigest)
       assert.match(await run(input, { expectedDigest, algorithm }), /^MATCH\n/)
     }
+  })
+})
+
+test('verifies exact binary file bytes for all supported algorithms', async () => {
+  await withWebCrypto(async () => {
+    const bytes = Buffer.from([0x00, 0xff, 0x80, 0x0a, 0xc3, 0x28])
+    const file = new Blob([bytes], { type: 'application/octet-stream' })
+    for (const algorithm of HASH_ALGORITHMS) {
+      const expectedDigest = createHash(nodeAlgorithms[algorithm]).update(bytes).digest('hex')
+      const result = await verifyFileHash(file, expectedDigest.toUpperCase(), algorithm)
+      assert.equal(result.matches, true)
+      assert.equal(result.algorithm, algorithm)
+      assert.equal(result.computedDigest, expectedDigest)
+    }
+  })
+})
+
+test('handles empty files and rejects oversized or unreadable files', async () => {
+  await withWebCrypto(async () => {
+    const emptyDigest = createHash('sha256').update(Buffer.alloc(0)).digest('hex')
+    assert.equal((await verifyFileHash(new Blob([]), emptyDigest)).matches, true)
+    await assert.rejects(
+      verifyFileHash({ size: MAX_FILE_BYTES + 1, arrayBuffer: async () => new ArrayBuffer(0) }, emptyDigest),
+      /64 MiB hash input limit/,
+    )
+    await assert.rejects(
+      verifyFileHash({ size: 1, arrayBuffer: async () => { throw new Error('denied') } }, emptyDigest),
+      /Could not read the selected file/,
+    )
+    await assert.rejects(verifyFileHash(null, emptyDigest), /Hash input must be a local file/)
   })
 })
 
@@ -114,4 +144,8 @@ test('prevents stale async results from being relabeled by edits during verifica
   assert.match(source, /onClick=\{clear\} disabled=\{busy\}/)
   assert.match(source, /algorithm: result\.algorithm/)
   assert.match(source, /Computed \{feedback\.algorithm\} digest/)
+  assert.match(source, /\['file', 'Local file'\]/)
+  assert.match(source, /id="hash-verifier-file"/)
+  assert.match(source, /id="hash-verifier-file-hint"/)
+  assert.match(source, /verifyFileHash\(file as File, expectedDigest, algorithm\)/)
 })

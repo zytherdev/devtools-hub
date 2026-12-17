@@ -2,9 +2,10 @@ import type { ToolOptions } from '@/app/tools/types'
 
 export const HASH_ALGORITHMS = ['SHA-256', 'SHA-384', 'SHA-512'] as const
 export type HashAlgorithm = (typeof HASH_ALGORITHMS)[number]
+export type HashDigests = Record<HashAlgorithm, string>
 
+export const MAX_INPUT_BYTES = 1024 * 1024
 const DEFAULT_ALGORITHM: HashAlgorithm = 'SHA-256'
-const MAX_INPUT_BYTES = 1024 * 1024
 
 function validateOptions(options: ToolOptions): HashAlgorithm {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
@@ -35,10 +36,7 @@ function encodeInput(input: string): Uint8Array {
   return bytes
 }
 
-/** Hash text locally as UTF-8 and return its lowercase hexadecimal digest. */
-export async function run(input: string, options: ToolOptions = {}): Promise<string> {
-  const algorithm = validateOptions(options)
-  const bytes = encodeInput(input)
+async function digestBytes(bytes: Uint8Array, algorithm: HashAlgorithm): Promise<string> {
   const subtle = globalThis.crypto?.subtle
   if (!subtle || typeof subtle.digest !== 'function') {
     throw new Error('Browser Web Crypto is unavailable. Use a secure browser context to generate hashes.')
@@ -54,4 +52,20 @@ export async function run(input: string, options: ToolOptions = {}): Promise<str
   }
 
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** Hash text locally as UTF-8 and return its lowercase hexadecimal digest. */
+export async function run(input: string, options: ToolOptions = {}): Promise<string> {
+  const algorithm = validateOptions(options)
+  const bytes = encodeInput(input)
+  return digestBytes(bytes, algorithm)
+}
+
+/** Generate all supported SHA-2 digests from the same UTF-8 input. */
+export async function runAll(input: string): Promise<HashDigests> {
+  const bytes = encodeInput(input)
+  const entries = await Promise.all(
+    HASH_ALGORITHMS.map(async algorithm => [algorithm, await digestBytes(bytes, algorithm)] as const),
+  )
+  return Object.fromEntries(entries) as HashDigests
 }
