@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   "id": "csv-formatter",
   "name": "CSV Formatter",
-  "description": "Normalize CSV quoting and line endings, validate syntax, and choose a delimiter.",
+  "description": "Detect or choose input and output delimiters, trim cells, skip blank lines, and normalize valid CSV.",
   "icon": "fa-solid fa-table",
   "color": "#6366f1",
   "badge": "",
@@ -12,7 +12,10 @@ export const tool: ToolDefinition = {
   "status": "implemented",
   "exampleInput": "name,category,free\nJSON Formatter,data,true\nUUID Generator,generator,true",
   "defaultOptions": {
-    "delimiter": ","
+    "delimiter": "auto",
+    "outputDelimiter": ",",
+    "trimWhitespace": "false",
+    "skipEmptyRows": "true"
   },
   "outputExtension": "csv"
 }

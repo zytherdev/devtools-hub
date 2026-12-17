@@ -7,7 +7,10 @@ import { run } from './logic'
 export default function Tool() {
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
-  const [delimiter, setDelimiter] = useState(',')
+  const [delimiter, setDelimiter] = useState('auto')
+  const [outputDelimiter, setOutputDelimiter] = useState(',')
+  const [trimWhitespace, setTrimWhitespace] = useState(false)
+  const [skipEmptyRows, setSkipEmptyRows] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -26,7 +29,7 @@ export default function Tool() {
     // Let the busy state paint before parsing a larger local input.
     await new Promise(resolve => window.setTimeout(resolve, 0))
     try {
-      setOutput(run(input, { delimiter }))
+      setOutput(run(input, { delimiter, outputDelimiter, trimWhitespace, skipEmptyRows }))
       setHasResult(true)
     } catch (cause) {
       setOutput('')
@@ -64,7 +67,10 @@ export default function Tool() {
     setError('')
     setHasResult(false)
     setCopied(false)
-    setDelimiter(',')
+    setDelimiter('auto')
+    setOutputDelimiter(',')
+    setTrimWhitespace(false)
+    setSkipEmptyRows(true)
   }
 
   function loadExample() {
@@ -77,8 +83,8 @@ export default function Tool() {
 
   return (
     <div aria-busy={busy}>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-panel p-4">
-        <div className="min-w-48">
+      <div className="mb-4 grid gap-4 rounded-xl border border-border bg-panel p-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="min-w-0">
           <label htmlFor="csv-delimiter" className="mb-1.5 block text-sm font-semibold text-primary">Input delimiter</label>
           <select
             id="csv-delimiter"
@@ -87,13 +93,33 @@ export default function Tool() {
             onChange={event => { setDelimiter(event.target.value); setOutput(''); setError(''); setHasResult(false); setCopied(false) }}
             className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none"
           >
+            <option value="auto">Auto detect</option>
             <option value=",">Comma ( , )</option>
             <option value=";">Semicolon ( ; )</option>
             <option value="\t">Tab</option>
             <option value="|">Pipe ( | )</option>
           </select>
         </div>
-        <p className="max-w-xl text-xs leading-5 text-secondary">Uses strict CSV quoting and the selected field delimiter; record line endings normalize to LF. Maximum input: 5,242,880 characters.</p>
+        <div className="min-w-0">
+          <label htmlFor="csv-output-delimiter" className="mb-1.5 block text-sm font-semibold text-primary">Output delimiter</label>
+          <select id="csv-output-delimiter" value={outputDelimiter} disabled={busy} onChange={event => { setOutputDelimiter(event.target.value); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+            <option value=",">Comma ( , )</option>
+            <option value=";">Semicolon ( ; )</option>
+            <option value="\t">Tab</option>
+            <option value="|">Pipe ( | )</option>
+          </select>
+        </div>
+        <div className="flex flex-col justify-center gap-3 sm:col-span-2 xl:col-span-1">
+          <label htmlFor="csv-trim-whitespace" className="flex min-h-6 items-center gap-2 text-sm text-primary">
+            <input id="csv-trim-whitespace" type="checkbox" checked={trimWhitespace} disabled={busy} onChange={event => { setTrimWhitespace(event.target.checked); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="h-4 w-4 rounded border-border accent-[#595be7] focus:ring-[#595be7]" />
+            Trim cell whitespace
+          </label>
+          <label htmlFor="csv-skip-empty-rows" className="flex min-h-6 items-center gap-2 text-sm text-primary">
+            <input id="csv-skip-empty-rows" type="checkbox" checked={skipEmptyRows} disabled={busy} onChange={event => { setSkipEmptyRows(event.target.checked); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="h-4 w-4 rounded border-border accent-[#595be7] focus:ring-[#595be7]" />
+            Skip blank lines
+          </label>
+        </div>
+        <p className="text-xs leading-5 text-secondary sm:col-span-2 xl:col-span-1">Quoted commas and line breaks are preserved; record endings normalize to LF. Spaces are preserved unless trimming is enabled. Maximum input: 5,242,880 characters.</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

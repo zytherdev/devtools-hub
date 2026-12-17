@@ -278,11 +278,12 @@ export default function CurlToCode() {
             <i className="fas fa-info-circle text-blue-500" aria-hidden="true"></i>
             Parsed request
           </h2>
-          <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-5">
             <div><dt className="text-secondary">Method</dt><dd className="font-semibold text-primary">{parsedOptions.method}</dd></div>
             <div><dt className="text-secondary">URL</dt><dd className="truncate font-mono text-xs text-primary" title={parsedOptions.url}>{parsedOptions.url}</dd></div>
             <div><dt className="text-secondary">Headers</dt><dd className="font-semibold text-primary">{Object.keys(parsedOptions.headers).length}</dd></div>
-              <div><dt className="text-secondary">Authentication</dt><dd className="font-semibold text-primary">{requestHasCredentials ? 'Credentials present' : 'None'}</dd></div>
+            <div><dt className="text-secondary">Query data</dt><dd className="font-semibold text-primary">{parsedOptions.queryData !== undefined ? 'Appended' : 'None'}</dd></div>
+            <div><dt className="text-secondary">Authentication</dt><dd className="font-semibold text-primary">{requestHasCredentials ? 'Credentials present' : 'None'}</dd></div>
           </dl>
         </section>
       )}

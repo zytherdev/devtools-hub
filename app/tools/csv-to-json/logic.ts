@@ -45,6 +45,73 @@ function contextualError(message: string, row: number, column: number): Error {
   return new Error(`${message} (row ${row}, column ${column}).`);
 }
 
+/** Choose the separator that consistently divides the most non-empty logical records. */
+export function detectDelimiter(input: string): string {
+  const candidates = [',', ';', '\t', '|'];
+  const scores = candidates.map((delimiter, priority) => {
+    const frequencies = new Map<number, number>();
+    let count = 0;
+    let fieldStart = true;
+    let inQuotes = false;
+    let hasContent = false;
+    let rowsWithDelimiter = 0;
+    let totalSeparators = 0;
+
+    const finishRecord = () => {
+      if (hasContent || count > 0) {
+        if (count > 0) {
+          rowsWithDelimiter += 1;
+          totalSeparators += count;
+          frequencies.set(count, (frequencies.get(count) ?? 0) + 1);
+        }
+      }
+      count = 0;
+      fieldStart = true;
+      hasContent = false;
+    };
+
+    for (let index = input.charCodeAt(0) === 0xfeff ? 1 : 0; index < input.length; index += 1) {
+      const character = input[index];
+      if (inQuotes) {
+        if (character === '"') {
+          if (input[index + 1] === '"') index += 1;
+          else inQuotes = false;
+        } else {
+          hasContent = true;
+        }
+        continue;
+      }
+      if (character === '"' && fieldStart) {
+        inQuotes = true;
+        hasContent = true;
+      } else if (character === delimiter) {
+        count += 1;
+        fieldStart = true;
+        hasContent = true;
+      } else if (character === '\r' || character === '\n') {
+        if (character === '\r' && input[index + 1] === '\n') index += 1;
+        finishRecord();
+      } else {
+        if (character.trim().length > 0) hasContent = true;
+        fieldStart = false;
+      }
+    }
+    finishRecord();
+
+    let consistentRows = 0;
+    for (const frequency of frequencies.values()) consistentRows = Math.max(consistentRows, frequency);
+    return { delimiter, priority, rowsWithDelimiter, consistentRows, totalSeparators };
+  });
+
+  scores.sort((left, right) =>
+    right.rowsWithDelimiter - left.rowsWithDelimiter ||
+    right.consistentRows - left.consistentRows ||
+    right.totalSeparators - left.totalSeparators ||
+    left.priority - right.priority,
+  );
+  return scores[0]?.rowsWithDelimiter ? scores[0].delimiter : ',';
+}
+
 function parseCsv(input: string, delimiter: string, limits: ParserLimits): CsvRecord[] {
   if (input.length > limits.maxInputLength) {
     throw new Error(`CSV input exceeds maxInputLength (${limits.maxInputLength} characters).`);
@@ -187,7 +254,18 @@ export function csvToJson(input: string, options: Record<string, string>): strin
   if (typeof input !== 'string') throw new Error('CSV input must be a string.');
   const safeOptions: CsvOptions = options ?? {};
 
-  const delimiter = safeOptions.delimiter ?? ',';
+  const limits: ParserLimits = {
+    maxInputLength: optionLimit(safeOptions, 'maxInputLength'),
+    maxRows: optionLimit(safeOptions, 'maxRows'),
+    maxColumns: optionLimit(safeOptions, 'maxColumns'),
+    maxCellLength: optionLimit(safeOptions, 'maxCellLength'),
+  };
+  if (input.length > limits.maxInputLength) {
+    throw new Error(`CSV input exceeds maxInputLength (${limits.maxInputLength} characters).`);
+  }
+
+  const configuredDelimiter = safeOptions.delimiter ?? 'auto';
+  const delimiter = configuredDelimiter === 'auto' ? detectDelimiter(input) : configuredDelimiter;
   if (delimiter.length !== 1 || delimiter === '"' || delimiter === '\r' || delimiter === '\n') {
     throw new Error('Invalid option "delimiter": expected exactly one character other than a quote or newline.');
   }
@@ -212,13 +290,6 @@ export function csvToJson(input: string, options: Record<string, string>): strin
     throw new Error('Invalid option "indent": expected an integer from 0 through 8.');
   }
   const indent = Number(indentText);
-  const limits: ParserLimits = {
-    maxInputLength: optionLimit(safeOptions, 'maxInputLength'),
-    maxRows: optionLimit(safeOptions, 'maxRows'),
-    maxColumns: optionLimit(safeOptions, 'maxColumns'),
-    maxCellLength: optionLimit(safeOptions, 'maxCellLength'),
-  };
-
   const records = parseCsv(input, delimiter, limits);
   const headerRecord = headersEnabled ? records[0] : undefined;
   const sourceRows = records.slice(headerRecord ? 1 : 0).filter((record) => blankRows === 'preserve' || !record.blank);

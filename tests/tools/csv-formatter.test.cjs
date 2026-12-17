@@ -10,6 +10,7 @@ test('csv-formatter follows the per-tool contract', () => {
   assert.equal(tool.href, '/csv-formatter')
   assert.ok(Object.values(implementation).some(value => typeof value === 'function'))
   assert.ok(['implemented', 'planned'].includes(tool.status))
+  assert.deepEqual(tool.defaultOptions, { delimiter: 'auto', outputDelimiter: ',', trimWhitespace: 'false', skipEmptyRows: 'true' })
   if (tool.status === 'planned') assert.throws(() => implementation.run('', {}), /planned but not implemented/i)
 })
 
@@ -26,6 +27,15 @@ test('supports comma defaults, tab aliases, custom one-character delimiters, and
   assert.equal(run('a|b\nc|d', { delimiter: '|' }), 'a|b\nc|d')
   assert.equal(run('a,,b\n""', {}), 'a,"",b\n""')
   assert.equal(run('short\nlong,row', {}), 'short\nlong,row')
+})
+
+test('autodetects quoted-delimited input and normalizes delimiter, whitespace, and blank lines', () => {
+  const input = 'name;notes\r\nAda;"ships, APIs"\r\n\r\nLin; builds tools'
+  assert.equal(run(input, { delimiter: 'auto', outputDelimiter: ',', trimWhitespace: true }), 'name,notes\nAda,"ships, APIs"\nLin,builds tools')
+  assert.equal(run('a,b\n\n1,2', { delimiter: ',', skipEmptyRows: false }), 'a,b\n""\n1,2')
+  assert.equal(run('a,b\n\n1,2', { delimiter: ',' }), 'a,b\n1,2')
+  assert.equal(run('a, b\n', { trimWhitespace: 'true' }), 'a,b')
+  assert.equal(run('a,b\n\n1,2', { delimiter: ',', skipEmptyRows: 'false' }), 'a,b\n""\n1,2')
 })
 
 test('rejects malformed quoting rather than silently accepting it', () => {

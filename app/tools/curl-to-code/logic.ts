@@ -12,6 +12,7 @@ export interface CurlToCodeOptions {
   url: string
   headers: Record<string, string>
   data?: string
+  queryData?: string
   formData?: FormField[]
   auth?: { username: string; password: string }
   bearerToken?: string
@@ -84,6 +85,7 @@ export function parseCurl(curlCommand: string): CurlToCodeOptions | null {
   const result: CurlToCodeOptions = { language: 'javascript', method: 'GET', url: '', headers: {} }
   let hasBody = false
   let hasExplicitMethod = false
+  let getDataMode = false
   const take = (index: number, inline?: string): [string | undefined, number] => {
     if (inline !== undefined) return [inline, index]
     const value = tokens[index + 1]
@@ -97,7 +99,8 @@ export function parseCurl(curlCommand: string): CurlToCodeOptions | null {
     const [name, inline] = equals >= 0 ? [arg.slice(0, equals), arg.slice(equals + 1)] : [arg, undefined]
     if (UNSUPPORTED_SEMANTIC_OPTIONS.has(name)) return null
     if (['-s', '--silent', '-S', '--show-error', '--globoff', '-v', '--verbose'].includes(name)) continue
-    if (['-k', '--insecure', '-G', '--get', '--url-query', '-o', '--output', '-T', '--upload-file'].includes(name)) return null
+    if (['-k', '--insecure', '--url-query', '-o', '--output', '-T', '--upload-file'].includes(name)) return null
+    if (['-G', '--get'].includes(name)) { getDataMode = true; continue }
 
     if (['-I', '--head'].includes(name)) { result.method = 'HEAD'; hasExplicitMethod = true; continue }
     if (name === '--url') {
@@ -169,10 +172,15 @@ export function parseCurl(curlCommand: string): CurlToCodeOptions | null {
   if (!result.url) return null
   try { const parsed = new URL(result.url); if (!['http:', 'https:'].includes(parsed.protocol)) return null }
   catch { return null }
+  if (getDataMode && result.data !== undefined) {
+    if (result.formData) return null
+    result.queryData = result.data
+    delete result.data
+  }
   if (result.data !== undefined && result.formData) return null
   if ((result.auth || result.bearerToken) && Object.keys(result.headers).some(key => key.toLowerCase() === 'authorization')) return null
   if (result.auth && result.bearerToken) return null
-  if (hasBody && !hasExplicitMethod) result.method = 'POST'
+  if (hasBody && !hasExplicitMethod && !getDataMode) result.method = 'POST'
   return result
 }
 
@@ -242,6 +250,15 @@ export function hasCredentials(options: Pick<CurlToCodeOptions, 'auth' | 'bearer
 
 function bodyValue(options: CurlToCodeOptions): string | undefined { return options.data }
 
+function requestUrl(options: CurlToCodeOptions): string {
+  if (options.queryData === undefined) return options.url
+  const hashIndex = options.url.indexOf('#')
+  const base = hashIndex < 0 ? options.url : options.url.slice(0, hashIndex)
+  const fragment = hashIndex < 0 ? '' : options.url.slice(hashIndex)
+  const separator = !base.includes('?') ? '?' : /[?&]$/.test(base) ? '' : '&'
+  return `${base}${separator}${options.queryData}${fragment}`
+}
+
 function generateJavaScript(o: CurlToCodeOptions, headers: Record<string,string>): string {
   const body = bodyValue(o)
   const hasForm = o.formData !== undefined
@@ -252,12 +269,12 @@ function generateJavaScript(o: CurlToCodeOptions, headers: Record<string,string>
   const lines = [`const headers = ${JSON.stringify(fetchHeaders, null, 2)};`, 'const options = {', `  method: ${js(o.method)},`, '  headers,']
   if (hasForm) lines.push('  body: (() => { const form = new FormData();', ...o.formData!.map(field => `    form.append(${js(field.name)}, ${js(field.value)});`), '    return form; })(),')
   else if (body !== undefined) lines.push(`  body: ${js(body)},`)
-  lines.push('};', '', `const response = await fetch(${js(o.url)}, options);`, 'const responseText = await response.text();', 'console.log(responseText);')
+  lines.push('};', '', `const response = await fetch(${js(requestUrl(o))}, options);`, 'const responseText = await response.text();', 'console.log(responseText);')
   return lines.join('\n')
 }
 
 function generatePython(o: CurlToCodeOptions, headers: Record<string,string>): string {
-  const lines = ['import requests', '', `url = ${py(o.url)}`, `headers = ${JSON.stringify(headers, null, 2)}`]
+  const lines = ['import requests', '', `url = ${py(requestUrl(o))}`, `headers = ${JSON.stringify(headers, null, 2)}`]
   if (o.auth) lines.push(`auth = (${py(o.auth.username)}, ${py(o.auth.password)})`)
   if (o.formData) lines.push(`form_data = [${o.formData.map(field => `(${py(field.name)}, (None, ${py(field.value)}))`).join(', ')}]`)
   else if (o.data !== undefined) lines.push(`body = ${py(o.data)}`)
@@ -282,7 +299,7 @@ function generatePHP(o: CurlToCodeOptions, headers: Record<string,string>): stri
     }
     lines.push(`$body .= ${php(`--${boundary}--`)} . ${phpCRLF};`)
   }
-  lines.push('$options = [', `  CURLOPT_URL => ${php(o.url)},`, '  CURLOPT_RETURNTRANSFER => true,', `  CURLOPT_CUSTOMREQUEST => ${php(o.method)},`)
+  lines.push('$options = [', `  CURLOPT_URL => ${php(requestUrl(o))},`, '  CURLOPT_RETURNTRANSFER => true,', `  CURLOPT_CUSTOMREQUEST => ${php(o.method)},`)
   if (headerLines) lines.push(`  CURLOPT_HTTPHEADER => [\n${headerLines}\n  ],`)
   if (o.formData) lines.push('  CURLOPT_POSTFIELDS => $body,')
   else if (o.data !== undefined) lines.push(`  CURLOPT_POSTFIELDS => ${php(o.data)},`)
@@ -296,8 +313,8 @@ function generateGo(o: CurlToCodeOptions, headers: Record<string,string>): strin
   else if (o.data !== undefined) imports.push('"strings"')
   const lines = ['package main', '', 'import (', ...imports.map(value => `  ${value}`), ')', '', 'func main() {']
   if (o.formData) {
-    lines.push('  var body bytes.Buffer', '  writer := multipart.NewWriter(&body)', `  for _, formField := range [][2]string{${o.formData.map(field => `{${go(field.name)}, ${go(field.value)}}`).join(', ')}} {`, '    part, err := writer.CreateFormField(formField[0])', '    if err != nil { panic(err) }', '    if _, err := part.Write([]byte(formField[1])); err != nil { panic(err) }', '  }', '  if err := writer.Close(); err != nil { panic(err) }', `  req, err := http.NewRequest(${go(o.method)}, ${go(o.url)}, &body)`)
-  } else lines.push(`  req, err := http.NewRequest(${go(o.method)}, ${go(o.url)}, ${o.data !== undefined ? `strings.NewReader(${go(o.data)})` : 'nil'})`)
+    lines.push('  var body bytes.Buffer', '  writer := multipart.NewWriter(&body)', `  for _, formField := range [][2]string{${o.formData.map(field => `{${go(field.name)}, ${go(field.value)}}`).join(', ')}} {`, '    part, err := writer.CreateFormField(formField[0])', '    if err != nil { panic(err) }', '    if _, err := part.Write([]byte(formField[1])); err != nil { panic(err) }', '  }', '  if err := writer.Close(); err != nil { panic(err) }', `  req, err := http.NewRequest(${go(o.method)}, ${go(requestUrl(o))}, &body)`)
+  } else lines.push(`  req, err := http.NewRequest(${go(o.method)}, ${go(requestUrl(o))}, ${o.data !== undefined ? `strings.NewReader(${go(o.data)})` : 'nil'})`)
   lines.push('  if err != nil { panic(err) }')
   for (const [key,value] of Object.entries(headers)) if (!(o.formData && key.toLowerCase() === 'content-type')) lines.push(`  req.Header.Set(${go(key)}, ${go(value)})`)
   if (o.formData) lines.push('  req.Header.Set("Content-Type", writer.FormDataContentType())')
@@ -306,7 +323,7 @@ function generateGo(o: CurlToCodeOptions, headers: Record<string,string>): strin
 }
 function generateRuby(o: CurlToCodeOptions, headers: Record<string,string>): string {
   const requestClass = ({ GET:'Get', POST:'Post', PUT:'Put', PATCH:'Patch', DELETE:'Delete', HEAD:'Head', OPTIONS:'Options' } as Record<Method,string>)[o.method]
-  const lines = ['require "uri"', 'require "net/http"', '', `uri = URI(${ruby(o.url)})`, 'http = Net::HTTP.new(uri.host, uri.port)', 'http.use_ssl = uri.scheme == "https"', `request = Net::HTTP::${requestClass}.new(uri)`, `headers = ${JSON.stringify(headers, null, 2)}`, 'headers.each { |key, value| request[key] = value }']
+  const lines = ['require "uri"', 'require "net/http"', '', `uri = URI(${ruby(requestUrl(o))})`, 'http = Net::HTTP.new(uri.host, uri.port)', 'http.use_ssl = uri.scheme == "https"', `request = Net::HTTP::${requestClass}.new(uri)`, `headers = ${JSON.stringify(headers, null, 2)}`, 'headers.each { |key, value| request[key] = value }']
   if (o.formData) lines.push(`request.set_form(${JSON.stringify(o.formData.map(field => [field.name, field.value]))}, 'multipart/form-data')`)
   else if (o.data !== undefined) lines.push(`request.body = ${ruby(o.data)}`)
   if (o.auth) lines.push(`request.basic_auth(${ruby(o.auth.username)}, ${ruby(o.auth.password)})`)
@@ -314,7 +331,7 @@ function generateRuby(o: CurlToCodeOptions, headers: Record<string,string>): str
   return lines.join('\n')
 }
 function generateJava(o: CurlToCodeOptions, headers: Record<string,string>): string {
-  const lines = ['import java.net.URI;', 'import java.net.http.HttpClient;', 'import java.net.http.HttpRequest;', 'import java.net.http.HttpResponse;', 'import java.nio.charset.StandardCharsets;', '', 'public class Main {', '  public static void main(String[] args) throws Exception {', '    HttpClient client = HttpClient.newHttpClient();', `    HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(${java(o.url)}));`]
+  const lines = ['import java.net.URI;', 'import java.net.http.HttpClient;', 'import java.net.http.HttpRequest;', 'import java.net.http.HttpResponse;', 'import java.nio.charset.StandardCharsets;', '', 'public class Main {', '  public static void main(String[] args) throws Exception {', '    HttpClient client = HttpClient.newHttpClient();', `    HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(${java(requestUrl(o))}));`]
   let bodyPublisher = 'HttpRequest.BodyPublishers.noBody()'
   if (o.formData) {
     const boundary = '----DevToolsHubBoundary7MA4YWxkTrZu0gW'
@@ -331,7 +348,7 @@ function generateJava(o: CurlToCodeOptions, headers: Record<string,string>): str
   return lines.join('\n')
 }
 function generateCSharp(o: CurlToCodeOptions, headers: Record<string,string>): string {
-  const lines = ['using System;', 'using System.Net.Http;', 'using System.Text;', 'using System.Threading.Tasks;', '', 'class Program {', '  static async Task Main() {', '    using var client = new HttpClient();', `    using var request = new HttpRequestMessage(new HttpMethod(${csharp(o.method)}), ${csharp(o.url)});`]
+  const lines = ['using System;', 'using System.Net.Http;', 'using System.Text;', 'using System.Threading.Tasks;', '', 'class Program {', '  static async Task Main() {', '    using var client = new HttpClient();', `    using var request = new HttpRequestMessage(new HttpMethod(${csharp(o.method)}), ${csharp(requestUrl(o))});`]
   if (o.formData) {
     lines.push('    var multipart = new MultipartFormDataContent();')
     for (const field of o.formData) lines.push(`    multipart.Add(new StringContent(${csharp(field.value)}), ${csharp(field.name)});`)

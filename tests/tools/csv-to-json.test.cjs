@@ -15,6 +15,24 @@ test('csv-to-json follows the per-tool contract', () => {
 
 const { run } = require('../../app/tools/csv-to-json/logic.ts')
 
+test('CSV to JSON auto-detects delimiters outside quotes and preserves quoted newlines', () => {
+  const input = 'name;note;code\r\n"Ada; Lovelace";"first line\r\nsecond line";00721\r\nGrace;"a ""quoted"" word";8'
+  assert.equal(tool.defaultOptions.delimiter, 'auto')
+  assert.equal(implementation.detectDelimiter(input), ';')
+  const result = JSON.parse(run(input, { headers: 'true', infer: 'true', indent: '0' }))
+  assert.deepEqual(result, [
+    { name: 'Ada; Lovelace', note: 'first line\r\nsecond line', code: '00721' },
+    { name: 'Grace', note: 'a "quoted" word', code: 8 },
+  ])
+})
+
+test('CSV to JSON auto-detects TSV and supports headerless array output', () => {
+  const input = 'Ada\t"one\tand two"\nGrace\tok'
+  assert.equal(implementation.detectDelimiter(input), '\t')
+  const result = JSON.parse(run(input, { delimiter: 'auto', headers: 'false', structure: 'arrays', infer: 'false', indent: '0' }))
+  assert.deepEqual(result, [['Ada', 'one\tand two'], ['Grace', 'ok']])
+})
+
 test('CSV to JSON parses quoted delimiters and infers requested types', () => {
   const result = JSON.parse(run('name,score,active\n"Ada, Lovelace",42,true\nGrace,36,false', { headers: 'true', infer: 'true', structure: 'objects', indent: '0' }))
   assert.deepEqual(result, [{ name: 'Ada, Lovelace', score: 42, active: true }, { name: 'Grace', score: 36, active: false }])

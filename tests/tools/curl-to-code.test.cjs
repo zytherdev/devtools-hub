@@ -40,6 +40,28 @@ test('preserves an explicitly requested method even when a body is present', () 
   assert.equal(parseCurl('curl -I https://api.example.com/items -d q=1')?.method, 'HEAD')
 })
 
+test('appends -G data to the URL query for every target without generating a request body', () => {
+  const parsed = parseCurl('curl --get https://api.example.com/items?existing=yes#results -d q=one -d page=2')
+  assert.ok(parsed)
+  assert.equal(parsed.method, 'GET')
+  assert.equal(parsed.queryData, 'q=one&page=2')
+  assert.equal(parsed.data, undefined)
+  const expectedUrl = 'https://api.example.com/items?existing=yes&q=one&page=2#results'
+  for (const language of ['javascript', 'python', 'php', 'go', 'ruby', 'java', 'csharp']) {
+    const output = generateCode({ ...parsed, language })
+    assert.ok(output.includes(expectedUrl), `${language} preserves the merged query and fragment`)
+  }
+  const javascript = generateCode({ ...parsed, language: 'javascript' })
+  assert.match(javascript, /method: "GET"/)
+  assert.doesNotMatch(javascript, /body:/)
+  assert.doesNotMatch(javascript, /Content-Type/)
+
+  const explicitMethod = parseCurl('curl -G -X POST -d q=one https://api.example.com/items')
+  assert.equal(explicitMethod?.method, 'POST')
+  assert.equal(explicitMethod?.queryData, 'q=one')
+  assert.equal(parseCurl('curl -G -d q=one -F tag=two https://api.example.com/items'), null)
+})
+
 test('rejects missing values and option-shaped values for argument flags', () => {
   for (const flag of ['--url', '-A', '--user-agent', '-X', '--request', '-H', '--header', '-d', '--data', '--data-raw', '--data-binary', '-F', '--form', '-u', '--user', '--bearer']) {
     assert.equal(parseCurl(`curl https://api.example.com ${flag}`), null, `${flag} without a value`)

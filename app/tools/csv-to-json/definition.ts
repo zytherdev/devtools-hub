@@ -12,7 +12,7 @@ export const tool: ToolDefinition = {
   "status": "implemented",
   "exampleInput": "name,score,active\nAda,42,true\nGrace,36,false",
   "defaultOptions": {
-    "delimiter": ",",
+    "delimiter": "auto",
     "headers": "true",
     "structure": "objects",
     "infer": "true",
