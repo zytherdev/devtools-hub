@@ -10,20 +10,26 @@ type Mode = 'hash' | 'verify'
 export default function Tool() {
   const passwordRef = useRef<HTMLInputElement>(null)
   const hashRef = useRef<HTMLTextAreaElement>(null)
+  const operationIdRef = useRef(0)
+  const activeOperationRef = useRef<number | null>(null)
   const [mode, setMode] = useState<Mode>('hash')
   const [cost, setCost] = useState(String(DEFAULT_COST))
   const [passwordBytes, setPasswordBytes] = useState(0)
   const [showPassword, setShowPassword] = useState(false)
   const [outputHash, setOutputHash] = useState('')
-  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null)
+  const [feedback, setFeedback] = useState<{ kind: 'success' | 'result' | 'error'; message: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
   function clear() {
+    const operationPending = activeOperationRef.current !== null
+    if (operationPending) operationIdRef.current += 1
     if (passwordRef.current) passwordRef.current.value = ''
     if (hashRef.current) hashRef.current.value = ''
     setPasswordBytes(0)
     setOutputHash('')
-    setFeedback(null)
+    setFeedback(operationPending
+      ? { kind: 'result', message: 'Inputs and results cleared. The current calculation continues locally, but its result will be discarded.' }
+      : null)
     setShowPassword(false)
   }
 
@@ -34,6 +40,9 @@ export default function Tool() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (activeOperationRef.current !== null) return
+    const operationId = ++operationIdRef.current
+    activeOperationRef.current = operationId
     setFeedback(null)
     setOutputHash('')
     setBusy(true)
@@ -41,22 +50,29 @@ export default function Tool() {
       const password = passwordRef.current?.value ?? ''
       if (mode === 'hash') {
         const generatedHash = await hashPassword(password, Number(cost))
+        if (operationIdRef.current !== operationId) return
         setOutputHash(generatedHash)
         setFeedback({ kind: 'success', message: 'Bcrypt hash generated locally. The password field was cleared.' })
       } else {
         const encodedHash = hashRef.current?.value ?? ''
         const matches = await verifyPassword(password, encodedHash)
+        if (operationIdRef.current !== operationId) return
         setFeedback({
-          kind: matches ? 'success' : 'error',
+          kind: matches ? 'success' : 'result',
           message: matches ? 'Match: the password matches this bcrypt hash.' : 'No match: the password does not match this bcrypt hash.',
         })
       }
       if (passwordRef.current) passwordRef.current.value = ''
       setPasswordBytes(0)
     } catch (error) {
-      setFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'Could not process this password.' })
+      if (operationIdRef.current === operationId) {
+        setFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'Could not process this password.' })
+      }
     } finally {
-      setBusy(false)
+      if (activeOperationRef.current === operationId) {
+        activeOperationRef.current = null
+        setBusy(false)
+      }
     }
   }
 
@@ -75,23 +91,25 @@ export default function Tool() {
         <button
           type="button"
           onClick={() => changeMode('hash')}
+          disabled={busy}
           aria-pressed={mode === 'hash'}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === 'hash' ? 'bg-primary text-white' : 'border border-border text-primary hover:bg-hover'}`}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${mode === 'hash' ? 'bg-primary text-white' : 'border border-border text-primary hover:bg-hover'}`}
         >
           Generate hash
         </button>
         <button
           type="button"
           onClick={() => changeMode('verify')}
+          disabled={busy}
           aria-pressed={mode === 'verify'}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === 'verify' ? 'bg-primary text-white' : 'border border-border text-primary hover:bg-hover'}`}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${mode === 'verify' ? 'bg-primary text-white' : 'border border-border text-primary hover:bg-hover'}`}
         >
           Verify password
         </button>
       </div>
 
       <ToolPanel>
-        <form onSubmit={event => void handleSubmit(event)}>
+        <form onSubmit={event => void handleSubmit(event)} aria-busy={busy}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="bcrypt-password" className="font-medium text-primary">Password</label>
             <span className="rounded-full border border-border px-2.5 py-1 text-xs text-secondary">Private · local processing</span>
@@ -100,6 +118,7 @@ export default function Tool() {
             <input
               ref={passwordRef}
               id="bcrypt-password"
+              disabled={busy}
               type={showPassword ? 'text' : 'password'}
               maxLength={MAX_PASSWORD_BYTES * 2}
               autoComplete="off"
@@ -115,9 +134,10 @@ export default function Tool() {
             />
             <button
               type="button"
+              disabled={busy}
               onClick={() => setShowPassword(value => !value)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="rounded-lg border border-border px-3 text-sm text-secondary transition hover:bg-hover"
+              className="rounded-lg border border-border px-3 text-sm text-secondary transition hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>
@@ -134,9 +154,10 @@ export default function Tool() {
                 Cost
                 <select
                   id="bcrypt-cost"
+                  disabled={busy}
                   value={cost}
                   onChange={event => { setCost(event.target.value); setFeedback(null) }}
-                  className="rounded-lg border border-border bg-input px-2.5 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
+                  className="rounded-lg border border-border bg-input px-2.5 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {Array.from({ length: MAX_COST - MIN_COST + 1 }, (_, index) => MIN_COST + index).map(value => (
                     <option key={value} value={value}>{value}{value === DEFAULT_COST ? ' (default)' : ''}</option>
@@ -152,10 +173,11 @@ export default function Tool() {
               <textarea
                 ref={hashRef}
                 id="bcrypt-hash"
+                disabled={busy}
                 maxLength={60}
                 spellCheck={false}
                 autoComplete="off"
-                className="min-h-20 w-full resize-y rounded-lg border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
+                className="min-h-20 w-full resize-y rounded-lg border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus disabled:cursor-not-allowed disabled:opacity-50"
                 placeholder="$2b$10$…"
                 aria-describedby="bcrypt-hash-hint"
               />
@@ -175,9 +197,14 @@ export default function Tool() {
               {busy ? 'Working…' : mode === 'hash' ? 'Generate bcrypt hash' : 'Verify password'}
             </button>
             <button type="button" onClick={clear} className="min-h-10 rounded-lg border border-border px-4 py-2 text-sm text-primary transition hover:bg-hover">
-              Clear
+              {busy ? 'Clear & discard result' : 'Clear'}
             </button>
           </div>
+          {busy && (
+            <p role="status" aria-live="polite" className="mt-3 text-xs leading-5 text-secondary">
+              Working locally. Higher costs can take longer; clearing discards the result but does not stop the calculation.
+            </p>
+          )}
         </form>
       </ToolPanel>
 

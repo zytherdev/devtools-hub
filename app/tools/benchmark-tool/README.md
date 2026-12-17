@@ -27,11 +27,11 @@ Supported IDs are `array-map`, `json-roundtrip`, `string-assembly`, and `map-loo
 }
 ~~~
 
-`iterations` is the number of workload operations per sample (1–10,000). `samples` is the number of timed samples (1–9). The runner performs a bounded warm-up and reports individual sample times, minimum, median, mean, maximum, operations per second, and a checksum so the workload result is consumed.
+`iterations` is the number of workload operations per sample (1–10,000). `samples` is the number of timed samples (1–9). The runner performs a bounded warm-up and reports individual sample times, minimum, median, mean, maximum, operations per second, and a checksum so the workload result is consumed. If the timer cannot resolve the median duration well enough to produce a safe integer rate, the run fails with guidance to increase iterations rather than displaying an inflated estimate.
 
 ## Processing and privacy
 
-All work is performed locally in the current browser or runtime using fixed test data. No network requests, arbitrary-code evaluation, or external dependencies are used. Total work is bounded by 10,000 iterations across at most nine samples, plus a capped warm-up.
+All work is performed locally in the current browser or runtime using fixed test data. No network requests, arbitrary-code evaluation, or external dependencies are used. Measured work is bounded by 10,000 operations per sample × at most nine samples (90,000 operations total), plus at most 100 warm-up operations. Results still depend on timer precision; a run that cannot support a meaningful safe-integer rate is rejected rather than extrapolated.
 
 ## Contribution files
 

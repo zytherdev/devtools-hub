@@ -88,3 +88,15 @@ test('password UI is masked by default and the documented processing avoids pers
   assert.match(readme, /bcrypt is intentionally computationally expensive/i)
   assert.match(readme, /72 UTF-8 bytes/i)
 })
+
+test('pending UI operations cannot overwrite cleared state and mismatch is announced as a result', () => {
+  assert.match(uiSource, /if \(activeOperationRef\.current !== null\) return/)
+  assert.match(uiSource, /if \(operationIdRef\.current !== operationId\) return/)
+  assert.match(uiSource, /if \(operationPending\) operationIdRef\.current \+= 1/)
+  assert.match(uiSource, /current calculation continues locally, but its result will be discarded/i)
+  assert.match(uiSource, /disabled=\{busy\}/)
+  assert.match(uiSource, /aria-busy=\{busy\}/)
+  assert.match(uiSource, /role="status" aria-live="polite"[\s\S]*?does not stop the calculation/i)
+  assert.match(uiSource, /kind: matches \? 'success' : 'result'/)
+  assert.match(uiSource, /role=\{feedback\.kind === 'error' \? 'alert' : 'status'\}/)
+})

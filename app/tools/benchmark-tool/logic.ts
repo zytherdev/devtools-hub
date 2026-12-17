@@ -133,7 +133,10 @@ export function runBenchmark(input: unknown, options: unknown = {}): BenchmarkRe
 
   const medianMs = median(rawTimes)
   const meanMs = rawTimes.reduce((sum, value) => sum + value, 0) / rawTimes.length
-  const safeMedian = Math.max(medianMs, 0.000001)
+  const operationsPerSecond = Math.round((iterations * 1000) / medianMs)
+  if (!Number.isSafeInteger(operationsPerSecond) || operationsPerSecond < 1) {
+    throw new Error('Timer resolution is too low to estimate operations per second. Increase iterations and run again.')
+  }
   return {
     suite: { ...suite },
     iterationsPerSample: iterations,
@@ -144,7 +147,7 @@ export function runBenchmark(input: unknown, options: unknown = {}): BenchmarkRe
     medianMs: roundMilliseconds(medianMs),
     meanMs: roundMilliseconds(meanMs),
     maximumMs: roundMilliseconds(Math.max(...rawTimes)),
-    operationsPerSecond: Math.round((iterations * 1000) / safeMedian),
+    operationsPerSecond,
     checksum,
     note: 'Browser-local microbenchmark of a fixed workload; results vary with device, browser, load, and JIT state. Compare runs only under similar conditions. This does not benchmark API endpoints or user-supplied code.',
   }

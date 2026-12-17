@@ -6,7 +6,7 @@ Generate a salted bcrypt password hash or check a password against a bcrypt hash
 
 ## Use
 
-Choose **Generate hash** or **Verify password**. Enter the password into the masked field; it is cleared after a successful operation. Hash generation uses a fresh random salt and a configurable bcrypt cost from **4 to 14** (default **10**). Verification accepts 60-character `$2a$` and `$2b$` hashes whose encoded cost is also between 4 and 14. Results are shown as a hash or a match/no-match message. A generated hash can be copied only after clicking **Copy hash**.
+Choose **Generate hash** or **Verify password**. Enter the password into the masked field; it is cleared after a successful operation. While a calculation is running, inputs and operation selection are locked to prevent the result from being confused with edited input. **Clear & discard result** clears the visible values, but cannot stop bcrypt computation already underway; the calculation continues locally and its result is discarded. Hash generation uses a fresh random salt and a configurable bcrypt cost from **4 to 14** (default **10**). Verification accepts 60-character `$2a$` and `$2b$` hashes whose encoded cost is also between 4 and 14. Results are shown as a hash or a match/no-match message. A generated hash can be copied only after clicking **Copy hash**.
 
 Passwords must be non-empty and no more than **72 UTF-8 bytes**. Longer inputs are rejected rather than relying on bcrypt's 72-byte truncation behavior. For example, multibyte characters use more than one byte each.
 

@@ -69,6 +69,31 @@ test('runner rejects unknown suites, unsupported options, invalid strings, and o
   assert.throws(() => implementation.runBenchmark('array-map', { samples: 2 }), /Samples must be/)
 })
 
+test('runner rejects timer measurements that cannot support a safe operations-per-second estimate', () => {
+  const performanceObject = globalThis.performance
+  const originalNowDescriptor = Object.getOwnPropertyDescriptor(performanceObject, 'now')
+  const lowResolutionTimers = [
+    () => 1,
+    (() => {
+      let call = 0
+      return () => (call++ % 2 === 0 ? 1 : 1 + Number.EPSILON)
+    })(),
+  ]
+
+  try {
+    for (const now of lowResolutionTimers) {
+      Object.defineProperty(performanceObject, 'now', { configurable: true, value: now })
+      assert.throws(
+        () => implementation.runBenchmark('string-assembly', { iterations: '1', samples: '1' }),
+        /Timer resolution is too low.*Increase iterations/i,
+      )
+    }
+  } finally {
+    if (originalNowDescriptor) Object.defineProperty(performanceObject, 'now', originalNowDescriptor)
+    else delete performanceObject.now
+  }
+})
+
 test('benchmark workloads never evaluate user code or perform network requests', () => {
   assert.doesNotMatch(logicSource, /\beval\s*\(|new\s+Function\s*\(|\bfetch\s*\(/)
   assert.match(logicSource, /does not benchmark API endpoints or user-supplied code/)

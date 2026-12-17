@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 require('../register-ts.cjs')
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 const test = require('node:test')
 const { tool } = require('../../app/tools/box-shadow-generator/definition.ts')
 const BoxShadow = require('../../app/tools/box-shadow-generator/logic.ts')
@@ -79,4 +81,18 @@ test('adds at most five layers and can remove the final layer to produce none', 
   assert.equal(BoxShadow.generateBoxShadowCSS(shadows), 'none')
   assert.throws(() => BoxShadow.removeShadow([], 0), /exists/i)
   assert.throws(() => BoxShadow.removeShadow([sampleShadow], 1), /exists/i)
+})
+
+test('applies the preview shadow to a compact sample surface, not the full-width stage', () => {
+  const component = fs.readFileSync(
+    path.resolve(__dirname, '../../app/tools/box-shadow-generator/Tool.tsx'),
+    'utf8'
+  )
+  const preview = component.match(/<div\s+role="img"[\s\S]*?<\/ToolPanel>/)?.[0]
+  assert.ok(preview, 'expected an accessible preview region')
+
+  const stageOpening = preview.match(/<div\s+role="img"([\s\S]*?)>/)
+  assert.ok(stageOpening, 'expected a preview stage')
+  assert.doesNotMatch(stageOpening[1], /\bstyle=/, 'the full-width stage should not carry the shadow')
+  assert.match(preview, /className="flex h-32 w-48 max-w-full[^\"]*"\s+style=\{\{ boxShadow: cssCode === 'none' \? 'none' : cssCode \}\}/)
 })

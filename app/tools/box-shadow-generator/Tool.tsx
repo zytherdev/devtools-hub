@@ -150,11 +150,14 @@ export default function BoxShadowGenerator() {
           <div
             role="img"
             aria-label={shadows.length ? `Live box shadow preview: ${cssCode}` : 'Box shadow preview with no shadow'}
-            className="flex h-64 w-full items-center justify-center rounded-lg border border-border transition-all duration-300"
-            style={{ boxShadow: cssCode === 'none' ? 'none' : cssCode, background: 'var(--bg-card)' }}
+            className="flex h-64 w-full items-center justify-center rounded-lg border border-border"
           >
-            <div className="flex items-center gap-2 text-center text-secondary" aria-hidden="true">
-              <i className="fas fa-cube mb-2 block text-4xl" />
+            <div
+              className="flex h-32 w-48 max-w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-center text-secondary transition-all duration-300"
+              style={{ boxShadow: cssCode === 'none' ? 'none' : cssCode }}
+              aria-hidden="true"
+            >
+              <i className="fas fa-cube text-4xl" />
               <span className="text-sm">{shadows.length ? 'Box Shadow Preview' : 'No shadow (none)'}</span>
             </div>
           </div>
