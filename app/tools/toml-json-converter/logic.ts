@@ -4,6 +4,7 @@ type ConverterOptions = Record<string, string>
 
 const MAX_INPUT_LENGTH = 5_000_000
 const MAX_OUTPUT_LENGTH = 5_000_000
+const MAX_NESTING_DEPTH = 100
 const JSON_NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y
 
 function assertSize(value: string, maximum: number, label: string): void {
@@ -55,7 +56,14 @@ function rejectUnsafeJsonIntegers(input: string): void {
   }
 }
 
-function assertTomlCompatible(value: unknown, path: string): void {
+function assertNestingDepth(depth: number, path: string): void {
+  if (depth > MAX_NESTING_DEPTH) {
+    throw new Error(`Nesting exceeds the maximum depth of ${MAX_NESTING_DEPTH} at ${path}.`)
+  }
+}
+
+function assertTomlCompatible(value: unknown, path: string, depth = 0): void {
+  assertNestingDepth(depth, path)
   if (value === null) {
     throw new Error(`JSON null is not supported by TOML (${path}). Replace it with a string, number, boolean, array, or object.`)
   }
@@ -68,19 +76,20 @@ function assertTomlCompatible(value: unknown, path: string): void {
   }
   if (typeof value === 'string' || typeof value === 'boolean') return
   if (Array.isArray(value)) {
-    value.forEach((item, index) => assertTomlCompatible(item, `${path}[${index}]`))
+    value.forEach((item, index) => assertTomlCompatible(item, `${path}[${index}]`, depth + 1))
     return
   }
   if (typeof value === 'object' && value !== null) {
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-      assertTomlCompatible(child, `${path}.${key}`)
+      assertTomlCompatible(child, `${path}.${key}`, depth + 1)
     }
     return
   }
   throw new Error(`Unsupported JSON value at ${path}; TOML supports only strings, finite numbers, booleans, arrays, and objects.`)
 }
 
-function normalizeTomlDates(value: unknown, path: string): unknown {
+function normalizeTomlDates(value: unknown, path: string, depth = 0): unknown {
+  assertNestingDepth(depth, path)
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime())) throw new Error(`TOML date at ${path} is invalid.`)
     return value.toISOString()
@@ -91,11 +100,11 @@ function normalizeTomlDates(value: unknown, path: string): unknown {
   if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value)) {
     throw new Error(`TOML integer at ${path} is outside JavaScript's safe integer range; precision could be lost.`)
   }
-  if (Array.isArray(value)) return value.map((item, index) => normalizeTomlDates(item, `${path}[${index}]`))
+  if (Array.isArray(value)) return value.map((item, index) => normalizeTomlDates(item, `${path}[${index}]`, depth + 1))
   if (typeof value === 'object' && value !== null) {
     const normalized: Record<string, unknown> = Object.create(null) as Record<string, unknown>
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-      normalized[key] = normalizeTomlDates(child, `${path}.${key}`)
+      normalized[key] = normalizeTomlDates(child, `${path}.${key}`, depth + 1)
     }
     return normalized
   }

@@ -21,7 +21,7 @@ Supported units:
 - Time: `ms`, `s`, `min`, `h`, `day`.
 - Temperature: `C`, `F`, `K`.
 
-`from` and `to` must belong to the same dimension. `precision` controls rounding to 0–12 decimal places (default 4). Temperatures below absolute zero are rejected. The JSON output contains the input value, units, dimension, and rounded result.
+`from` and `to` must belong to the same dimension. `precision` controls rounding to 0–12 decimal places (default 4); exact decimal half values round away from zero. Temperatures below absolute zero are rejected. The JSON output contains the input value, units, dimension, and rounded result.
 
 ## Limits and privacy
 

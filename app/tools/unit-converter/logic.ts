@@ -19,6 +19,31 @@ function precisionOption(value: string | undefined): number {
   return parsed
 }
 
+/** Round the number's shortest decimal representation; ties are rounded away from zero. */
+function roundToPrecision(value: number, precision: number): number {
+  const negative = value < 0
+  const [coefficientText, exponentText] = Math.abs(value).toString().toLowerCase().split('e')
+  const exponent = Number(exponentText ?? '0')
+  const [whole, fractional = ''] = coefficientText.split('.')
+  const coefficient = BigInt(`${whole}${fractional}`)
+  const shift = exponent - fractional.length + precision
+
+  let roundedUnits: bigint
+  if (shift >= 0) {
+    roundedUnits = coefficient * 10n ** BigInt(shift)
+  } else {
+    const divisor = 10n ** BigInt(-shift)
+    const quotient = coefficient / divisor
+    const remainder = coefficient % divisor
+    roundedUnits = quotient + (remainder * 2n >= divisor ? 1n : 0n)
+  }
+
+  const digits = roundedUnits.toString().padStart(precision + 1, '0')
+  const decimal = precision === 0 ? digits : `${digits.slice(0, -precision)}.${digits.slice(-precision)}`
+  const rounded = Number(decimal)
+  return negative ? -rounded : rounded
+}
+
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string' || input.length > 100) throw new Error('Input must be a number with no more than 100 characters.')
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(input.trim())) throw new Error('Input must be a finite decimal number.')
@@ -52,6 +77,6 @@ export function run(input: string, options: ToolOptions = {}): string {
     result = value * source.factor / destination.factor
   }
   if (!Number.isFinite(result)) throw new Error('Converted value is outside the supported numeric range.')
-  const rounded = Number(result.toFixed(precision))
+  const rounded = roundToPrecision(result, precision)
   return JSON.stringify({ input: value, from, to, dimension, result: Object.is(rounded, -0) ? 0 : rounded })
 }

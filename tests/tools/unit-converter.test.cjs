@@ -28,6 +28,14 @@ test('converts temperatures through Kelvin and rejects below absolute zero', () 
   assert.throws(() => implementation.run('-274', { from: 'C', to: 'K' }), /absolute zero/)
 })
 
+test('rounds decimal half values consistently instead of exposing binary-float artifacts', () => {
+  const convert = value => JSON.parse(implementation.run(value, { from: 'm', to: 'm', precision: '2' })).result
+  assert.equal(convert('1.005'), 1.01)
+  assert.equal(convert('2.675'), 2.68)
+  assert.equal(convert('-1.005'), -1.01)
+  assert.equal(convert('-1.0049'), -1)
+})
+
 test('rejects incompatible/unknown units, invalid numbers/options, and excessive precision', () => {
   assert.throws(() => implementation.run('1', { from: 'm', to: 'kg' }), /different dimensions/)
   assert.throws(() => implementation.run('1', { from: 'unknown', to: 'm' }), /Unknown unit|different dimensions/)

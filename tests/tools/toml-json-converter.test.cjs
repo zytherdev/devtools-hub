@@ -22,3 +22,18 @@ test('TOML/JSON converter supports both directions', () => {
   assert.match(toml, /host\s*=\s*"localhost"/)
   assert.throws(() => run('[]', { direction: 'json-to-toml' }), /root object/i)
 })
+
+test('TOML/JSON converter rejects excessive nesting with a controlled error', () => {
+  const depth = 101
+  const nestedJson = `${'{"nested":'.repeat(depth)}0${'}'.repeat(depth)}`
+  const nestedToml = `value = ${'['.repeat(depth)}0${']'.repeat(depth)}`
+
+  assert.throws(
+    () => run(nestedJson, { direction: 'json-to-toml' }),
+    /nesting exceeds the maximum depth of 100/i,
+  )
+  assert.throws(
+    () => run(nestedToml, { direction: 'toml-to-json' }),
+    /nesting exceeds the maximum depth of 100/i,
+  )
+})

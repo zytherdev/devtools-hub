@@ -13,7 +13,12 @@ Available at /toml-json-converter. The connected processor downloads results as 
 The catalog sample is stored in [definition.ts](definition.ts) and can be loaded from the tool page. Its JSON representation is:
 
 ~~~json
-"[server]\nhost = \"localhost\"\nport = 8080\n"
+{
+  "server": {
+    "host": "localhost",
+    "port": 8080
+  }
+}
 ~~~
 
 ## Default options
@@ -28,6 +33,13 @@ The options panel starts with this JSON:
 ~~~
 
 Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepted keys, aliases, validation, and input/output limits; focused tests show representative behavior.
+
+## Conversion limits
+
+- Input and generated output are each limited to 5,000,000 characters; nested data is limited to 100 levels.
+- JSON-to-TOML requires a root object. TOML has no `null` value, so JSON containing `null` cannot be converted. Non-finite numbers and integers outside JavaScript's safe integer range are also rejected rather than silently losing precision.
+- TOML date/time values are emitted as ISO-formatted JSON strings. JSON cannot preserve TOML's temporal types, and the conversion does not retain the original TOML spelling or offset representation.
+- This browser-side converter does not intentionally send the input to a conversion service. Treat other network requests made by the hosting site according to its privacy policy.
 
 ## Processing and privacy
 

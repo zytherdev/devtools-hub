@@ -25,3 +25,11 @@ test('Unicode converter round-trips supplementary code points', () => {
 test('Unicode decoder rejects surrogate code points', () => {
   assert.throws(() => run('U+D800', { operation: 'decode', format: 'codepoint' }), /Invalid Unicode scalar/i)
 })
+
+test('Unicode text input limit is reported in UTF-16 code units', () => {
+  const tooLong = '🌱'.repeat(524_289)
+  assert.throws(
+    () => run(tooLong, { operation: 'encode', format: 'codepoint' }),
+    /1,048,576 UTF-16 code-unit processing limit/
+  )
+})

@@ -79,14 +79,14 @@ function normalizeFormat(value: string): Format {
 }
 
 function assertInputLength(input: string, limit: number, description: string): void {
-  if (input.length > limit) throw new RangeError(`${description} exceeds the ${Math.floor(limit / (1024 * 1024))} MiB processing limit.`)
+  if (input.length > limit) throw new RangeError(`${description} exceeds the ${limit.toLocaleString('en-US')} UTF-16 code-unit processing limit.`)
 }
 
 function joinBounded(parts: string[], limit: number, description: string): string {
   let length = 0
   for (const part of parts) {
     length += part.length
-    if (length > limit) throw new RangeError(`${description} exceeds the ${Math.floor(limit / (1024 * 1024))} MiB output limit.`)
+    if (length > limit) throw new RangeError(`${description} exceeds the ${limit.toLocaleString('en-US')} UTF-16 code-unit output limit.`)
   }
   return parts.join('')
 }
@@ -164,7 +164,7 @@ function decodeUtf16(input: string): string {
   for (const unit of units) parts.push(String.fromCharCode(unit))
   const result = parts.join('')
   assertWellFormedUnicode(result)
-  if (result.length > MAX_TEXT_LENGTH) throw new RangeError('Decoded Unicode text exceeds the 1 MiB output limit.')
+  if (result.length > MAX_TEXT_LENGTH) throw new RangeError('Decoded Unicode text exceeds the 1,048,576 UTF-16 code-unit output limit.')
   return result
 }
 
@@ -214,7 +214,7 @@ function decodeUtf8(input: string): string {
 }
 
 function decodeJavaScript(input: string): string {
-  if (input.length > MAX_DECODE_INPUT_LENGTH) throw new RangeError('JavaScript Unicode escapes exceed the 8 MiB processing limit.')
+  if (input.length > MAX_DECODE_INPUT_LENGTH) throw new RangeError('JavaScript Unicode escapes exceed the 8,388,608 UTF-16 code-unit processing limit.')
   if (input.length % 6 !== 0 || !/^(?:\\u[0-9a-fA-F]{4})*$/i.test(input)) {
     throw new Error('Malformed JavaScript Unicode escapes; expected a contiguous sequence of \\uXXXX escapes.')
   }
@@ -224,7 +224,7 @@ function decodeJavaScript(input: string): string {
   }
   const result = parts.join('')
   assertWellFormedUnicode(result)
-  if (result.length > MAX_TEXT_LENGTH) throw new RangeError('Decoded Unicode text exceeds the 1 MiB output limit.')
+  if (result.length > MAX_TEXT_LENGTH) throw new RangeError('Decoded Unicode text exceeds the 1,048,576 UTF-16 code-unit output limit.')
   return result
 }
 
