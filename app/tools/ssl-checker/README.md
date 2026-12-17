@@ -20,11 +20,12 @@ Available at `/ssl-checker` through the shared dynamic tool route. The page star
 The tool first decodes the PEM certificate. Only after successful decoding does it report:
 
 - `validityCheck`: `valid`, `not-yet-valid`, or `expired`, based solely on the decoded `notBefore`/`notAfter` timestamps compared with the local device clock at check time. Boundary times are inclusive.
+- `expirationCheck`: `not-yet-valid`, `expired`, `expires-within-30-days`, `expires-within-90-days`, or `more-than-90-days`, plus the non-negative `daysRemaining` count (null until the validity period starts). Remaining time is rounded up in 24-hour periods; the expiry instant remains within the inclusive validity period.
 - `hostnameCheck`: `not-requested`, `matched`, `mismatched`, or `unavailable`. Matching uses DNS or IP SAN entries only. DNS matching is case-insensitive, allows a single wildcard label (for example, `*.example.test` matches `www.example.test`, not `a.www.example.test`), and does not fall back to the subject common name. An absent SAN list is unavailable; a present SAN list with no match is a mismatch.
 - `subjectAlternativeNames`: the decoded SAN entries.
 - `cryptographicValidation`: explicit `false` values for signature verification, trust-chain validation, and revocation checking.
 
-`run()` returns a formatted JSON string containing these results. The UI presents the date result, hostname comparison, and SAN list separately from the decoding-success notice.
+`run()` returns a formatted JSON string containing these results. The UI presents the validity and expiry outlook, hostname comparison, and SAN list separately from the decoding-success notice.
 
 ## Privacy and limitations
 

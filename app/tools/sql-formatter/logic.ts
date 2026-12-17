@@ -170,6 +170,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   let depth = 0
   let pendingIndent = 0
   let previous: Token | null = null
+  let betweenNeedsAnd = false
 
   const trimSpaces = () => { output = output.replace(/[ \t]+$/g, '') }
   const newline = (indentLevel = 0) => {
@@ -221,16 +222,25 @@ export function run(input: string, options: ToolOptions = {}): string {
       trimSpaces()
       append('.')
     } else if (token.kind === 'open') {
-      if (previous?.kind === 'word' && ['IN', 'VALUES', 'FROM', 'AS', 'ON', 'WHERE', 'SELECT', 'EXISTS'].includes(previous.text.toUpperCase())) space()
+      if (previous?.kind === 'word' && ['IN', 'VALUES', 'FROM', 'AS', 'ON', 'WHERE', 'SELECT', 'EXISTS', 'AND', 'OR', 'NOT'].includes(previous.text.toUpperCase())) space()
       append('(')
       depth += 1
     } else if (token.kind === 'close') {
       trimSpaces()
       append(')')
       depth = Math.max(0, depth - 1)
+    } else if (token.kind === 'word' && token.text.toUpperCase() === 'AND' && betweenNeedsAnd) {
+      space()
+      append(renderKeyword(token.text, keywordCase))
+      betweenNeedsAnd = false
+    } else if (token.kind === 'word' && ['AND', 'OR'].includes(token.text.toUpperCase())) {
+      newline(depth + 1)
+      append(renderKeyword(token.text, keywordCase))
+      betweenNeedsAnd = false
     } else if (token.kind === 'word') {
       if (previous && previous.kind !== 'open' && previous.kind !== 'dot') space()
       append(renderKeyword(token.text, keywordCase))
+      if (token.text.toUpperCase() === 'BETWEEN') betweenNeedsAnd = true
     } else if (token.kind === 'quoted') {
       if (previous && previous.kind !== 'open' && previous.kind !== 'dot') space()
       append(token.text)

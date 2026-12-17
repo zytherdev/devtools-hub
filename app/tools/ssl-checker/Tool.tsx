@@ -10,6 +10,14 @@ const validityLabels = {
   expired: 'Expired',
 }
 
+const expirationLabels = {
+  'not-yet-valid': 'Validity period has not started',
+  expired: 'Expired',
+  'expires-within-30-days': 'Expires within 30 days',
+  'expires-within-90-days': 'Expires within 90 days',
+  'more-than-90-days': 'More than 90 days remaining',
+}
+
 const hostnameLabels = {
   'not-requested': 'Not checked',
   matched: 'Match',
@@ -98,6 +106,8 @@ export default function Tool() {
           <section aria-labelledby="ssl-checker-validity-heading">
             <h3 id="ssl-checker-validity-heading" className="font-medium text-primary">Validity dates</h3>
             <p className="mt-2 text-primary"><span className="font-semibold">{validityLabels[result.validityCheck.status]}</span> <span className="text-secondary">(date-only check)</span></p>
+            <p className="mt-2 text-sm text-primary"><span className="font-medium">Expiry outlook:</span> {expirationLabels[result.expirationCheck.status]}{result.expirationCheck.daysRemaining !== null ? ` — ${result.expirationCheck.daysRemaining} days remaining` : ''}</p>
+            <p className="mt-1 text-xs text-secondary">Days remaining are rounded up from the exact time difference; certificates not yet valid have no countdown.</p>
             <dl className="mt-2 grid gap-2 text-sm text-secondary sm:grid-cols-2">
               <div><dt className="font-medium text-primary">Valid from</dt><dd>{result.validityCheck.notBefore}</dd></div>
               <div><dt className="font-medium text-primary">Valid until</dt><dd>{result.validityCheck.notAfter}</dd></div>

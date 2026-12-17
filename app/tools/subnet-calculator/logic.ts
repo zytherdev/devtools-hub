@@ -32,6 +32,20 @@ type IPv6Result = {
 
 export type SubnetResult = IPv4Result | IPv6Result
 
+export type SubnetSplitResult = {
+  version: 4 | 6
+  parentPrefixLength: number
+  targetPrefixLength: number
+  subnetCount: string
+  pageIndex: number
+  pageCount: string
+  subnets: Array<{ networkAddress: string; lastAddress: string }>
+  hasPrevious: boolean
+  hasNext: boolean
+}
+
+const SPLIT_PAGE_SIZE = BigInt(16)
+
 function validateOptions(options: unknown): void {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('Options must be an empty object; this tool does not accept options.')
@@ -223,6 +237,54 @@ export function calculate(input: string): SubnetResult {
     lastAddress: ipv6Text(lastAddress),
     totalAddresses: total.toString(),
     isNetworkAddress: addressValue === network,
+  }
+}
+
+export function splitSubnet(input: string, targetPrefixLength: number, pageIndex = 0): SubnetSplitResult {
+  const { address, prefixLength, version } = parseCIDR(input)
+  const maxPrefix = version === 4 ? 32 : 128
+  if (!Number.isInteger(targetPrefixLength) || targetPrefixLength <= prefixLength || targetPrefixLength > maxPrefix) {
+    throw new Error(`Target prefix must be an integer from ${prefixLength + 1} to ${maxPrefix}.`)
+  }
+  if (!Number.isSafeInteger(pageIndex) || pageIndex < 0) {
+    throw new Error('Page index must be a non-negative safe integer.')
+  }
+
+  const addressValue = version === 4 ? parseIPv4(address) : parseIPv6(address)
+  const addressBits = version === 4 ? 32 : 128
+  const childHostBits = addressBits - targetPrefixLength
+  const childSize = BigInt(1) << BigInt(childHostBits)
+  const subnetCount = BigInt(1) << BigInt(targetPrefixLength - prefixLength)
+  const pageCount = (subnetCount + SPLIT_PAGE_SIZE - BigInt(1)) / SPLIT_PAGE_SIZE
+  const startIndex = BigInt(pageIndex) * SPLIT_PAGE_SIZE
+  if (startIndex >= subnetCount) {
+    throw new Error(`Page index is out of range. This split has ${pageCount.toString()} pages.`)
+  }
+
+  const parentHostBits = addressBits - prefixLength
+  const parentSize = BigInt(1) << BigInt(parentHostBits)
+  const parentNetwork = addressValue & ((BigInt(1) << BigInt(addressBits)) - parentSize)
+  const pageEnd = startIndex + SPLIT_PAGE_SIZE < subnetCount ? startIndex + SPLIT_PAGE_SIZE : subnetCount
+  const subnets: SubnetSplitResult['subnets'] = []
+  for (let index = startIndex; index < pageEnd; index += BigInt(1)) {
+    const network = parentNetwork + index * childSize
+    const last = network + childSize - BigInt(1)
+    subnets.push({
+      networkAddress: version === 4 ? ipv4Text(network) : ipv6Text(network),
+      lastAddress: version === 4 ? ipv4Text(last) : ipv6Text(last),
+    })
+  }
+
+  return {
+    version,
+    parentPrefixLength: prefixLength,
+    targetPrefixLength,
+    subnetCount: subnetCount.toString(),
+    pageIndex,
+    pageCount: pageCount.toString(),
+    subnets,
+    hasPrevious: pageIndex > 0,
+    hasNext: startIndex + BigInt(subnets.length) < subnetCount && Number.isSafeInteger(pageIndex + 1),
   }
 }
 

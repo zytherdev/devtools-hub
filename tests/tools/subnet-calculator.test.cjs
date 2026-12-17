@@ -100,6 +100,71 @@ test('calculates compressed and full IPv6 prefixes, including 128-bit boundaries
   assert.equal(calculate('::ffff:192.0.2.1/128').networkAddress, '::ffff:c000:201')
 })
 
+test('splits IPv4 and IPv6 blocks into bounded, correctly paginated child ranges', () => {
+  const ipv4 = implementation.splitSubnet('192.168.1.10/24', 26)
+  assert.deepEqual(ipv4, {
+    version: 4,
+    parentPrefixLength: 24,
+    targetPrefixLength: 26,
+    subnetCount: '4',
+    pageIndex: 0,
+    pageCount: '1',
+    subnets: [
+      { networkAddress: '192.168.1.0', lastAddress: '192.168.1.63' },
+      { networkAddress: '192.168.1.64', lastAddress: '192.168.1.127' },
+      { networkAddress: '192.168.1.128', lastAddress: '192.168.1.191' },
+      { networkAddress: '192.168.1.192', lastAddress: '192.168.1.255' },
+    ],
+    hasPrevious: false,
+    hasNext: false,
+  })
+
+  const many = implementation.splitSubnet('10.2.3.4/16', 24)
+  assert.equal(many.subnetCount, '256')
+  assert.equal(many.pageCount, '16')
+  assert.equal(many.subnets.length, 16)
+  assert.equal(many.subnets[0].networkAddress, '10.2.0.0')
+  assert.equal(many.subnets[15].networkAddress, '10.2.15.0')
+  assert.equal(many.hasNext, true)
+  const nextPage = implementation.splitSubnet('10.2.3.4/16', 24, 1)
+  assert.equal(nextPage.subnets[0].networkAddress, '10.2.16.0')
+  assert.equal(nextPage.hasPrevious, true)
+  assert.equal(nextPage.hasNext, true)
+  const lastPage = implementation.splitSubnet('10.2.3.4/16', 24, 15)
+  assert.equal(lastPage.subnets.length, 16)
+  assert.equal(lastPage.subnets[15].lastAddress, '10.2.255.255')
+  assert.equal(lastPage.hasNext, false)
+
+  const ipv6 = implementation.splitSubnet('2001:db8::5/126', 128)
+  assert.equal(ipv6.subnetCount, '4')
+  assert.deepEqual(ipv6.subnets, [
+    { networkAddress: '2001:db8::4', lastAddress: '2001:db8::4' },
+    { networkAddress: '2001:db8::5', lastAddress: '2001:db8::5' },
+    { networkAddress: '2001:db8::6', lastAddress: '2001:db8::6' },
+    { networkAddress: '2001:db8::7', lastAddress: '2001:db8::7' },
+  ])
+})
+
+test('bounds enormous splits to one page and rejects invalid prefixes or page indexes', () => {
+  const huge = implementation.splitSubnet('255.255.255.255/0', 32)
+  assert.equal(huge.subnetCount, '4294967296')
+  assert.equal(huge.pageCount, '268435456')
+  assert.equal(huge.subnets.length, 16)
+  assert.equal(huge.subnets[0].networkAddress, '0.0.0.0')
+  assert.equal(huge.subnets[15].networkAddress, '0.0.0.15')
+  const hugeIPv6 = implementation.splitSubnet('::/0', 128)
+  assert.equal(hugeIPv6.subnetCount, (BigInt(1) << BigInt(128)).toString())
+  assert.equal(hugeIPv6.pageCount, ((BigInt(1) << BigInt(128)) / BigInt(16)).toString())
+  assert.equal(hugeIPv6.subnets.length, 16)
+  assert.equal(hugeIPv6.subnets[15].networkAddress, '::f')
+  assert.equal(hugeIPv6.hasNext, true)
+  assert.throws(() => implementation.splitSubnet('192.0.2.1/24', 24), /Target prefix/)
+  assert.throws(() => implementation.splitSubnet('192.0.2.1/24', 33), /Target prefix/)
+  assert.throws(() => implementation.splitSubnet('192.0.2.1/24', 25, -1), /Page index/)
+  assert.throws(() => implementation.splitSubnet('192.0.2.1/24', 25, 999), /out of range/)
+  assert.throws(() => implementation.splitSubnet('192.0.2.1/32', 32), /Target prefix/)
+})
+
 test('rejects malformed addresses, ambiguous octets, invalid prefixes, and unsupported options', () => {
   const invalid = [
     '', '192.168.1.1', '/24', '192.168.1.1/', '192.168.1.1/24/1',
@@ -129,6 +194,11 @@ test('UI is connected to the dynamic slug, exposes CIDR calculation controls, an
   assert.match(toolSource, /Clear/)
   assert.match(toolSource, /aria-live="polite"/)
   assert.match(toolSource, /Not applicable for \/31 or \/32/)
+  assert.match(toolSource, /Split into smaller subnets/)
+  assert.match(toolSource, /subnet-split-prefix/)
+  assert.match(toolSource, /Next ranges/)
+  assert.match(toolSource, /aria-label="Subnet result pages"/)
   assert.match(logicSource, /export function calculate/)
+  assert.match(logicSource, /export function splitSubnet/)
   assert.doesNotMatch(toolSource + logicSource, /fetch\s*\(|XMLHttpRequest|node:child_process|execSync|spawnSync/)
 })

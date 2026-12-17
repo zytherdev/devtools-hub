@@ -18,6 +18,11 @@ test('formats common clauses, comma-separated fields, and multiple statements', 
   assert.match(output, /^SELECT id,\n  name\nFROM users\nWHERE active = true\nORDER BY name;\nUPDATE users\nSET name = 'Ada'\nWHERE id = 1;$/)
 })
 
+test('breaks boolean conditions into indented lines without splitting BETWEEN bounds', () => {
+  const output = run("select id from users where active=1 and (region='west' or region='north') and score between 5 and 9")
+  assert.equal(output, "SELECT id\nFROM users\nWHERE active = 1\n  AND (region = 'west'\n    OR region = 'north')\n  AND score BETWEEN 5 AND 9")
+})
+
 test('preserves decimal and scientific-notation numeric literals', () => {
   const output = run('select 1e-3,1.25,.5,2E+6 from measurements')
   assert.match(output, /SELECT 1e-3,\n  1\.25,\n  \.5,\n  2E\+6\nFROM measurements/)

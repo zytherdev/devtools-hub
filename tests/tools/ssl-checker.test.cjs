@@ -58,6 +58,8 @@ test('decodes the PEM and reports validity dates against a supplied local check 
   assert.equal(result.validityCheck.notBefore, '2026-11-13T11:01:55.000Z')
   assert.equal(result.validityCheck.notAfter, '2027-11-13T11:01:55.000Z')
   assert.equal(result.validityCheck.checkedAt, CHECK_TIME.toISOString())
+  assert.equal(result.expirationCheck.status, 'more-than-90-days')
+  assert.ok(result.expirationCheck.daysRemaining > 90)
   assert.equal(result.hostnameCheck.status, 'not-requested')
   assert.deepEqual(result.subjectAlternativeNames, [
     { type: 'DNS', value: 'decoder.example.test' },
@@ -73,6 +75,27 @@ test('checks not-yet-valid and expired dates without conflating them with decodi
   assert.equal(before.validityCheck.status, 'not-yet-valid')
   assert.equal(after.decoding.status, 'success')
   assert.equal(after.validityCheck.status, 'expired')
+})
+
+test('classifies expiry urgency at exact 30/90-day boundaries and preserves inclusive validity', () => {
+  const expiresAt = new Date('2027-11-13T11:01:55.000Z').getTime()
+  const day = 24 * 60 * 60 * 1000
+  const at30Days = runAt(undefined, new Date(expiresAt - 30 * day))
+  const justOver30Days = runAt(undefined, new Date(expiresAt - 30 * day - 1))
+  const at90Days = runAt(undefined, new Date(expiresAt - 90 * day))
+  const justOver90Days = runAt(undefined, new Date(expiresAt - 90 * day - 1))
+  const atExpiry = runAt(undefined, new Date(expiresAt))
+  const afterExpiry = runAt(undefined, new Date(expiresAt + 1))
+  const beforeValidity = runAt(undefined, new Date('2026-11-12T00:00:00.000Z'))
+
+  assert.deepEqual([at30Days.expirationCheck.status, at30Days.expirationCheck.daysRemaining], ['expires-within-30-days', 30])
+  assert.deepEqual([justOver30Days.expirationCheck.status, justOver30Days.expirationCheck.daysRemaining], ['expires-within-90-days', 31])
+  assert.deepEqual([at90Days.expirationCheck.status, at90Days.expirationCheck.daysRemaining], ['expires-within-90-days', 90])
+  assert.deepEqual([justOver90Days.expirationCheck.status, justOver90Days.expirationCheck.daysRemaining], ['more-than-90-days', 91])
+  assert.equal(atExpiry.validityCheck.status, 'valid')
+  assert.deepEqual([atExpiry.expirationCheck.status, atExpiry.expirationCheck.daysRemaining], ['expires-within-30-days', 0])
+  assert.deepEqual([afterExpiry.expirationCheck.status, afterExpiry.expirationCheck.daysRemaining], ['expired', 0])
+  assert.deepEqual([beforeValidity.expirationCheck.status, beforeValidity.expirationCheck.daysRemaining], ['not-yet-valid', null])
 })
 
 test('matches DNS SANs case-insensitively and IP SANs exactly', () => {
@@ -146,6 +169,8 @@ test('UI, metadata, and documentation disclose local privacy and do not claim li
   assert.match(ui, /useState\(''\)/)
   assert.match(ui, /PEM X\.509 certificate/)
   assert.match(ui, /Hostname \(optional\)/)
+  assert.match(ui, /Expiry outlook:/)
+  assert.match(ui, /expires-within-30-days/)
   assert.match(ui, /does not send the hostname or certificate to a server, does not save them, and does not log their contents/i)
   assert.match(ui, /does not connect to the hostname, perform a live TLS handshake/i)
   assert.match(ui, /does not.*trust chain/i)

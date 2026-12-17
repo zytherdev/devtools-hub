@@ -6,6 +6,7 @@ export const MAX_PEM_TEXT_BYTES = PEM_TEXT_LIMIT
 export const MAX_HOSTNAME_LENGTH = 253
 
 export type ValidityStatus = 'valid' | 'not-yet-valid' | 'expired'
+export type ExpirationStatus = 'not-yet-valid' | 'expired' | 'expires-within-30-days' | 'expires-within-90-days' | 'more-than-90-days'
 export type HostnameStatus = 'not-requested' | 'matched' | 'mismatched' | 'unavailable'
 
 type SubjectAlternativeName = { type: string; value: string }
@@ -19,6 +20,10 @@ export type CertificateCheckResult = {
     notAfter: string
     checkedAt: string
     basis: string
+  }
+  expirationCheck: {
+    status: ExpirationStatus
+    daysRemaining: number | null
   }
   hostnameCheck: {
     status: HostnameStatus
@@ -195,6 +200,17 @@ export function inspectCertificate(input: string, hostname?: string, checkedAt: 
   const validityStatus: ValidityStatus = checkedTime < notBefore.getTime()
     ? 'not-yet-valid'
     : checkedTime > notAfter.getTime() ? 'expired' : 'valid'
+  const remainingMilliseconds = notAfter.getTime() - checkedTime
+  const dayMilliseconds = 24 * 60 * 60 * 1000
+  const expirationStatus: ExpirationStatus = validityStatus === 'not-yet-valid'
+    ? 'not-yet-valid'
+    : validityStatus === 'expired'
+      ? 'expired'
+      : remainingMilliseconds <= 30 * dayMilliseconds
+        ? 'expires-within-30-days'
+        : remainingMilliseconds <= 90 * dayMilliseconds
+          ? 'expires-within-90-days'
+          : 'more-than-90-days'
   const sans = decoded.subjectAlternativeNames
 
   return {
@@ -208,6 +224,12 @@ export function inspectCertificate(input: string, hostname?: string, checkedAt: 
       notAfter: decoded.validity.notAfter,
       checkedAt: checkedAt.toISOString(),
       basis: 'The certificate validity dates are compared with the local clock; this is not a trust decision.',
+    },
+    expirationCheck: {
+      status: expirationStatus,
+      daysRemaining: validityStatus === 'not-yet-valid'
+        ? null
+        : Math.max(0, Math.ceil(remainingMilliseconds / dayMilliseconds)),
     },
     hostnameCheck: checkHostname(hostname, sans),
     subjectAlternativeNames: sans,
