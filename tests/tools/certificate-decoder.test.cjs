@@ -75,6 +75,16 @@ test('DER and PEM decode to the same metadata and agree with Node X509 facts', (
   assert.equal(native.serialNumber, fromDer.serialNumberHex)
 })
 
+test('rejects a certificate whose outer signature algorithm disagrees with TBSCertificate', () => {
+  const der = Buffer.from(pemToDer(CERTIFICATE))
+  const algorithmOid = Buffer.from('06092a864886f70d01010b', 'hex') // sha256WithRSAEncryption
+  const positions = []
+  for (let offset = der.indexOf(algorithmOid); offset !== -1; offset = der.indexOf(algorithmOid, offset + 1)) positions.push(offset)
+  assert.ok(positions.length >= 2, 'fixture should encode the signature algorithm in TBSCertificate and Certificate')
+  der[positions.at(-1) + algorithmOid.length - 1] = 0x0c // sha384WithRSAEncryption OID
+  assert.throws(() => decodeCertificate(new Uint8Array(der)), /signature algorithms do not match/i)
+})
+
 test('rejects missing, non-certificate, malformed, and truncated inputs', () => {
   assert.throws(() => run('', {}), /Paste a PEM certificate or choose a DER certificate file/i)
   assert.throws(() => run('not a certificate', {}), /one PEM CERTIFICATE block/i)
@@ -107,10 +117,14 @@ test('UI and documentation keep defaults empty and disclose local handling and n
   assert.match(ui, /Decoding runs in this browser/)
   assert.match(ui, /not trust-chain validation/i)
   assert.match(ui, /not intentionally transmitted, logged, or persisted/i)
+  assert.match(ui, /role="status" aria-live="polite"/)
+  assert.match(ui, /Reading and decoding certificate locally/)
+  assert.match(ui, /focus-within:ring-2/)
   assert.doesNotMatch(ui, /console\.(?:log|info|debug|warn|error)/)
   assert.doesNotMatch(ui, /defaultValue=/)
   assert.match(readme, /no additional package dependencies/i)
   assert.match(readme, /128 KiB/i)
   assert.match(readme, /256 KiB/i)
   assert.match(readme, /does not validate trust chain|not trust-chain validation/i)
+  assert.match(readme, /signature-algorithm OID disagrees/i)
 })

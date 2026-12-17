@@ -23,8 +23,9 @@ export default function Tool() {
     setError('')
     setResult('')
     setFileName('')
+    setBusy(true)
     try {
-      if (file.size > MAX_PEM_TEXT_BYTES) throw new RangeError('Selected file exceeds the 256 KiB file limit.')
+      if (file.size > MAX_PEM_TEXT_BYTES) throw new RangeError('Selected file exceeds the 256 KiB file-reading limit; PEM text is limited to 256 KiB and DER certificates to 128 KiB.')
       const bytes = new Uint8Array(await file.arrayBuffer())
       if (new TextDecoder().decode(bytes.subarray(0, 32)).includes('-----BEGIN CERTIFICATE-----')) {
         const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
@@ -33,32 +34,32 @@ export default function Tool() {
       } else {
         if (bytes.byteLength > MAX_CERTIFICATE_BYTES) throw new RangeError('Selected DER certificate exceeds the 128 KiB processing limit.')
         setPem('')
-        setBusy(true)
-        try { setResult(decodeCertificate(bytes)); setFileName(file.name) }
-        finally { setBusy(false) }
+        setResult(decodeCertificate(bytes))
+        setFileName(file.name)
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not read this certificate file.')
-    }
+    } finally { setBusy(false) }
   }
 
   function decodePem() {
     setError('')
     setResult('')
     setBusy(true)
-    try { setResult(decodeCertificate(pem)); setFileName('') }
+    try { setResult(decodeCertificate(pem)) }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not decode this certificate.') }
     finally { setBusy(false) }
   }
 
   return (
-    <div className="space-y-6" aria-label={tool.name}>
+    <div className="space-y-6" aria-label={tool.name} aria-busy={busy}>
       <ToolPanel>
         <label htmlFor="certificate-decoder-pem" className="mb-3 block font-medium text-primary">PEM X.509 certificate</label>
         <textarea
           id="certificate-decoder-pem"
           value={pem}
           onChange={event => { setPem(event.target.value); setResult(''); setError(''); setFileName('') }}
+          disabled={busy}
           placeholder="Paste one -----BEGIN CERTIFICATE----- PEM block"
           spellCheck={false}
           autoComplete="off"
@@ -76,14 +77,15 @@ export default function Tool() {
           <i className={`fas ${busy ? 'fa-spinner fa-spin' : 'fa-certificate'}`} aria-hidden="true" />
           {busy ? 'Decoding…' : 'Decode certificate'}
         </button>
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-4 py-2 text-primary transition hover:bg-hover">
+        <label className={`flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-primary transition focus-within:outline-none focus-within:ring-2 focus-within:ring-border-focus ${busy ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-hover'}`}>
           <i className="fas fa-file-arrow-up" aria-hidden="true" />
           Choose PEM or DER file
-          <input type="file" accept=".pem,.crt,.cer,.der,application/x-pem-file,application/pkix-cert,application/x-x509-ca-cert" className="sr-only" onChange={event => { void loadFile(event.target.files?.[0]); event.currentTarget.value = '' }} />
+          <input type="file" accept=".pem,.crt,.cer,.der,application/x-pem-file,application/pkix-cert,application/x-x509-ca-cert" className="sr-only" disabled={busy} onChange={event => { void loadFile(event.target.files?.[0]); event.currentTarget.value = '' }} />
         </label>
-        <button type="button" onClick={clear} className="rounded-lg border border-border px-4 py-2 text-primary transition hover:bg-hover">Clear</button>
+        <button type="button" onClick={clear} disabled={busy} className="rounded-lg border border-border px-4 py-2 text-primary transition hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50">Clear</button>
         {fileName && <span className="text-sm text-secondary">Loaded locally: {fileName}</span>}
       </div>
+      <p role="status" aria-live="polite" className="min-h-5 text-sm text-secondary">{busy ? 'Reading and decoding certificate locally…' : ''}</p>
 
       <ToolPanel>
         <p className="font-medium text-primary">Privacy and scope</p>
@@ -94,7 +96,7 @@ export default function Tool() {
       {error && <ToolPanel><p role="alert" className="font-medium text-red-600 dark:text-red-300">{error}</p></ToolPanel>}
       {result && <ToolPanel>
         <h2 className="mb-3 font-semibold text-primary">Decoded certificate metadata{fileName ? ` — ${fileName}` : ''}</h2>
-        <pre role="status" className="max-h-[36rem] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-input p-4 font-mono text-sm text-primary">{result}</pre>
+        <pre className="max-h-[36rem] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-input p-4 font-mono text-sm text-primary">{result}</pre>
       </ToolPanel>}
     </div>
   )

@@ -76,6 +76,8 @@ test('UI provides one input-scoped shortcut and accessible inline feedback witho
   assert.doesNotMatch(source, /\balert\s*\(/)
   assert.match(source, /aria-invalid=/)
   assert.match(source, /aria-live=/)
+  assert.match(source, /Which color names are supported\?/)
+  assert.match(source, /Names are case-insensitive: black, white, red, green, blue, yellow, cyan, magenta, orange, purple, pink, brown, gray, lightgray, darkgray, olive, lime, teal, navy, maroon, coral, gold, and silver\./)
 })
 
 test('color-converter follows the per-tool contract', () => {

@@ -7,7 +7,11 @@ function validateOptions(options: unknown): void {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('Options must be an empty object; this tool does not accept options.')
   }
-  if (Object.keys(options).length > 0) {
+  const prototype = Object.getPrototypeOf(options)
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new Error('Options must be a plain empty object; this tool does not accept options.')
+  }
+  if (Reflect.ownKeys(options).length > 0) {
     throw new Error('This tool does not accept options.')
   }
 }

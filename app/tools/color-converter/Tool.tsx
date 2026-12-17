@@ -131,6 +131,14 @@ export default function ColorConverter() {
                         <p id="color-converter-hint" className="text-xs text-secondary">
                             Enter HEX, RGB, HSL, HSV, CMYK, or one of the listed color names.
                         </p>
+                        <details className="text-xs text-secondary">
+                            <summary className="w-fit cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-border-focus">
+                                Which color names are supported?
+                            </summary>
+                            <p className="mt-1 leading-relaxed">
+                                Names are case-insensitive: black, white, red, green, blue, yellow, cyan, magenta, orange, purple, pink, brown, gray, lightgray, darkgray, olive, lime, teal, navy, maroon, coral, gold, and silver.
+                            </p>
+                        </details>
                         <div className="flex items-center gap-3">
                             <label className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-input p-1">
                                 <span className="sr-only">Choose a color visually</span>

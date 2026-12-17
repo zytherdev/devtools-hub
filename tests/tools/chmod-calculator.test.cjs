@@ -77,6 +77,15 @@ test('rejects malformed modes, non-octal digits, oversized input, and non-empty 
   assert.throws(() => implementation.run('755', null), /options/i)
 })
 
+test('requires options to be a plain empty object, including symbol and non-enumerable keys', () => {
+  assert.doesNotThrow(() => implementation.run('755', {}))
+  assert.doesNotThrow(() => implementation.run('755', Object.create(null)))
+  assert.throws(() => implementation.run('755', new Date()), /plain empty object/i)
+  assert.throws(() => implementation.run('755', Object.create({ format: 'text' })), /plain empty object/i)
+  assert.throws(() => implementation.run('755', Object.defineProperty({}, 'format', { value: 'text' })), /does not accept options/i)
+  assert.throws(() => implementation.run('755', { [Symbol('format')]: 'text' }), /does not accept options/i)
+})
+
 test('the UI uses UniversalTool with this tool slug; conversion has no file or command execution', () => {
   const toolSource = fs.readFileSync(path.join(__dirname, '../../app/tools/chmod-calculator/Tool.tsx'), 'utf8')
   const logicSource = fs.readFileSync(path.join(__dirname, '../../app/tools/chmod-calculator/logic.ts'), 'utf8')
