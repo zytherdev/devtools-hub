@@ -4,6 +4,34 @@ const MAX_INPUT_CHARACTERS = 1_000_000
 const MAX_LINES = 100_000
 const ORDERS = new Set(['alphabetical-asc', 'alphabetical-desc', 'numeric-asc', 'numeric-desc', 'reverse'])
 
+type DecimalParts = { negative: boolean; integer: string; fraction: string }
+
+function decimalParts(value: string): DecimalParts | null {
+  const trimmed = value.trim()
+  if (!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return null
+  const negative = trimmed.startsWith('-')
+  const unsigned = trimmed.replace(/^[-+]/, '')
+  const [integerPart = '', fractionPart = ''] = unsigned.split('.')
+  const integer = integerPart.replace(/^0+/, '') || '0'
+  const fraction = fractionPart.replace(/0+$/, '')
+  return { negative: negative && (integer !== '0' || fraction !== ''), integer, fraction }
+}
+
+function compareDecimals(left: DecimalParts, right: DecimalParts): number {
+  if (left.negative !== right.negative) return left.negative ? -1 : 1
+  let comparison = left.integer.length - right.integer.length
+  if (comparison === 0) comparison = left.integer < right.integer ? -1 : left.integer > right.integer ? 1 : 0
+  if (comparison === 0) {
+    const length = Math.max(left.fraction.length, right.fraction.length)
+    for (let index = 0; index < length && comparison === 0; index += 1) {
+      const leftDigit = left.fraction[index] ?? '0'
+      const rightDigit = right.fraction[index] ?? '0'
+      comparison = leftDigit < rightDigit ? -1 : leftDigit > rightDigit ? 1 : 0
+    }
+  }
+  return left.negative ? -comparison : comparison
+}
+
 function flag(value: string | undefined, name: string, fallback: boolean): boolean {
   const candidate = value ?? String(fallback)
   if (candidate !== 'true' && candidate !== 'false') throw new Error(`${name} must be true or false.`)
@@ -44,10 +72,10 @@ export function run(input: string, options: ToolOptions = {}): string {
   else {
     const direction = order.endsWith('desc') ? -1 : 1
     const numeric = order.startsWith('numeric')
-    result = result.map((line, index) => ({ line, index })).sort((left, right) => {
+    result = result.map((line, index) => ({ line, index, decimal: numeric ? decimalParts(line) : null })).sort((left, right) => {
       let comparison = 0
-      if (numeric && /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(left.line.trim()) && /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(right.line.trim())) {
-        comparison = Number(left.line) - Number(right.line)
+      if (left.decimal && right.decimal) {
+        comparison = compareDecimals(left.decimal, right.decimal)
       } else {
         comparison = left.line.localeCompare(right.line, undefined, { numeric: false, sensitivity: 'base' })
       }

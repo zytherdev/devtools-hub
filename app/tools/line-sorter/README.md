@@ -15,7 +15,7 @@ Sorts text line by line or reverses the sequence, with options to remove duplica
 - `trimWhitespace`: removes leading and trailing whitespace before sorting.
 - `ignoreEmpty`: discards empty lines.
 
-Alphabetical sorting is case-insensitive for comparisons and preserves the original order in ties. Numeric sorting compares numeric values when both items are valid numbers and uses textual comparison in other cases. CRLF line breaks are normalized to LF; a final line break is not considered an extra line.
+Alphabetical sorting is case-insensitive for comparisons and preserves the original order in ties. Numeric sorting compares signed decimal notation exactly (without floating-point rounding) when both items are valid decimals and uses textual comparison in other cases. Exponent notation such as `1e3` is treated as text. CRLF line breaks are normalized to LF; a final line break is not considered an extra line.
 
 ## Limits and privacy
 

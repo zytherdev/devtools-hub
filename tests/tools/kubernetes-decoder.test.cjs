@@ -33,6 +33,8 @@ test('kubernetes-decoder is implemented, has an empty badge, and uses the Univer
   const readme = fs.readFileSync(path.join(__dirname, '../../app/tools/kubernetes-decoder/README.md'), 'utf8')
   assert.match(readme, /output contains secrets in plain text/i)
   assert.match(readme, /locally in your browser/i)
+  assert.match(readme, /not a full Kubernetes schema or API-server validator/i)
+  assert.match(readme, /does not check `apiVersion`.*required metadata members/i)
 })
 
 test('decodes a Secret into stringData, preserves metadata, and gives original stringData precedence', () => {

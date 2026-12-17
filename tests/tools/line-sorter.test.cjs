@@ -23,6 +23,13 @@ test('sorts numeric values numerically rather than lexicographically', () => {
   assert.equal(implementation.run('10\n2\n-1.5', { order: 'numeric-desc' }), '10\n2\n-1.5')
 })
 
+test('compares decimal values exactly without Number precision loss or overflow', () => {
+  assert.equal(implementation.run('9007199254740993\n9007199254740992', { order: 'numeric-asc' }), '9007199254740992\n9007199254740993')
+  assert.equal(implementation.run('1.0000000000000002\n1.0000000000000001', { order: 'numeric-asc' }), '1.0000000000000001\n1.0000000000000002')
+  assert.equal(implementation.run('1' + '0'.repeat(309) + '\n' + '9'.repeat(310), { order: 'numeric-asc' }), '1' + '0'.repeat(309) + '\n' + '9'.repeat(310))
+  assert.equal(implementation.run('-0\n0.000\n+0', { order: 'numeric-asc' }), '-0\n0.000\n+0')
+})
+
 test('supports reverse order, stable deduplication, trim and empty filtering', () => {
   assert.equal(implementation.run(' a \nb\na\n', { order: 'reverse', unique: 'true', trimWhitespace: 'true', ignoreEmpty: 'true' }), 'b\na')
   assert.equal(implementation.run('a\nb\na', { unique: 'true' }), 'a\nb')

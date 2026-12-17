@@ -28,6 +28,14 @@ test('single format combines paragraphs into one continuous block', () => {
   assert.equal((output.match(/\./g) ?? []).length, 2)
 })
 
+test('accepts maximum settings without exceeding the documented output ceiling', () => {
+  const output = implementation.run('', { paragraphs: '50', sentencesPerParagraph: '20', wordsPerSentence: '50', format: 'paragraphs' })
+  assert.equal(output.split('\n\n').length, 50)
+  assert.equal((output.match(/\./g) ?? []).length, 1000)
+  assert.equal(output.length, 331481)
+  assert.ok(output.length <= 500_000)
+})
+
 test('validates input, options, formats, and numeric boundaries', () => {
   assert.throws(() => implementation.run('seed', {}), /does not accept input text/)
   assert.throws(() => implementation.run('', { format: 'html' }), /format must be/)
