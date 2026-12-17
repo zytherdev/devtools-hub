@@ -28,6 +28,13 @@ test('surfaces the source limit accessibly and prevents formatting oversized inp
   assert.match(component, /disabled=\{busy \|\| inputTooLong\}/)
 })
 
+test('exposes accessible quote and semicolon controls in the formatting UI', () => {
+  const component = fs.readFileSync(path.join(__dirname, '../../app/tools/js-beautifier/Tool.tsx'), 'utf8')
+  assert.match(component, /htmlFor="js-beautifier-single-quote"[^\n]*Single quotes/)
+  assert.match(component, /htmlFor="js-beautifier-semi"[^\n]*Semicolons/)
+  assert.match(component, /singleQuote, semi/)
+})
+
 test('clears a previous error after starting a successful download', () => {
   const component = fs.readFileSync(path.join(__dirname, '../../app/tools/js-beautifier/Tool.tsx'), 'utf8')
   const downloadHandler = component.match(/function download\(\) \{[\s\S]*?\n  \}/)?.[0]
@@ -38,6 +45,11 @@ test('clears a previous error after starting a successful download', () => {
 test('formats JavaScript and preserves string contents', async () => {
   const result = await beautifyJS('const message="Keep  spaces and \\\"quotes\\\"";')
   assert.match(result, /const message = 'Keep  spaces and "quotes"';/)
+})
+
+test('honors configurable double quotes and omission of semicolons', async () => {
+  const result = await beautifyJS('const message="hello";', { singleQuote: false, semi: false })
+  assert.equal(result, 'const message = "hello"\n')
 })
 
 test('formats JSX with the Babel parser', async () => {
@@ -66,10 +78,11 @@ test('reports syntax errors with the selected parser mode', async () => {
 
 test('validates syntax and all formatting options instead of silently clamping', async () => {
   await assert.rejects(beautifyJS('const value=1', { syntax: 'flow' }), /Choose JavaScript, JSX, TypeScript, or TSX/)
-  await assert.rejects(beautifyJS('const value=1', { semicolons: false }), /Unknown formatting option: semicolons/)
+  await assert.rejects(beautifyJS('const value=1', { bracketSpacing: false }), /Unknown formatting option: bracketSpacing/)
   await assert.rejects(beautifyJS('const value=1', { indentSize: 0 }), /Indent size must be a whole number from 1 to 8/)
   await assert.rejects(beautifyJS('const value=1', { wrapLineLength: 39 }), /Line width must be a whole number from 40 to 160/)
   await assert.rejects(beautifyJS('const value=1', { indentChar: '\n' }), /Indent character must be spaces or tabs/)
+  await assert.rejects(beautifyJS('const value=1', { semi: 'false' }), /Quote style and semicolon options must be boolean values/)
 })
 
 test('rejects empty input, non-object options, and source above the defensive limit', async () => {

@@ -9,6 +9,8 @@ export interface JSBeautifyOptions {
   indentSize: number
   indentChar: ' ' | '\t'
   wrapLineLength: number
+  singleQuote: boolean
+  semi: boolean
 }
 
 export const MAX_SOURCE_LENGTH = 100_000
@@ -17,6 +19,8 @@ export const defaultJSOptions: JSBeautifyOptions = {
   indentSize: 2,
   indentChar: ' ',
   wrapLineLength: 100,
+  singleQuote: true,
+  semi: true,
 }
 
 const supportedSyntaxes: readonly JSSyntax[] = ['javascript', 'jsx', 'typescript', 'tsx']
@@ -32,7 +36,7 @@ export async function beautifyJS(code: string, options: Partial<JSBeautifyOption
     throw new Error('Formatting options must be an object.')
   }
 
-  const allowedOptions = ['syntax', 'indentSize', 'indentChar', 'wrapLineLength']
+  const allowedOptions = ['syntax', 'indentSize', 'indentChar', 'wrapLineLength', 'singleQuote', 'semi']
   const unknownOptions = Object.keys(options).filter(key => !allowedOptions.includes(key))
   if (unknownOptions.length > 0) {
     throw new Error(`Unknown formatting option${unknownOptions.length === 1 ? '' : 's'}: ${unknownOptions.join(', ')}.`)
@@ -50,6 +54,9 @@ export async function beautifyJS(code: string, options: Partial<JSBeautifyOption
   }
   if (!Number.isInteger(settings.wrapLineLength) || settings.wrapLineLength < 40 || settings.wrapLineLength > 160) {
     throw new Error('Line width must be a whole number from 40 to 160.')
+  }
+  if (typeof settings.singleQuote !== 'boolean' || typeof settings.semi !== 'boolean') {
+    throw new Error('Quote style and semicolon options must be boolean values.')
   }
 
   const isTypeScript = settings.syntax === 'typescript' || settings.syntax === 'tsx'
@@ -69,8 +76,8 @@ export async function beautifyJS(code: string, options: Partial<JSBeautifyOption
       tabWidth: settings.indentSize,
       useTabs: settings.indentChar === '\t',
       printWidth: settings.wrapLineLength,
-      singleQuote: true,
-      semi: true,
+      singleQuote: settings.singleQuote,
+      semi: settings.semi,
       endOfLine: 'lf',
     })
   } catch (cause) {

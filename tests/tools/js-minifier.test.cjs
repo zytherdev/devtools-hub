@@ -44,6 +44,19 @@ test('removes ordinary comments and preserves /*! license */ comments', () => {
   assert.match(output, /const value=1/)
 })
 
+test('optionally preserves all JavaScript comments without changing the default license-only policy', () => {
+  const source = '// header comment\nconst value = 1; /* inline note */ value++; /*! license notice */'
+  const defaultOutput = minifyJS(source)
+  const preservedOutput = minifyJS(source, { preserveComments: true })
+
+  assert.doesNotMatch(defaultOutput, /header comment|inline note/)
+  assert.match(defaultOutput, /\/\*! license notice \*\//)
+  assert.match(preservedOutput, /\/\/ header comment/)
+  assert.match(preservedOutput, /\/\* inline note \*\//)
+  assert.match(preservedOutput, /\/\*! license notice \*\//)
+  assert.match(preservedOutput, /const value=1/)
+})
+
 test('accepts supported async JavaScript and rejects unsupported modern syntax and JSX', () => {
   assert.match(minifyJS('async function read() { return await load(); }'), /async function read/)
   assert.throws(() => minifyJS('const value = user?.name ?? "unknown";'), /Unable to safely minify JavaScript/)

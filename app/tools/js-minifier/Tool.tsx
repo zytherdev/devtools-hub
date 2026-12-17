@@ -9,6 +9,7 @@ type Feedback = { kind: 'success' | 'error' | 'info'; message: string } | null
 
 export default function JSMinifier() {
   const [input, setInput] = useState('')
+  const [preserveComments, setPreserveComments] = useState(false)
   const [output, setOutput] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [sizeSummary, setSizeSummary] = useState('')
@@ -18,7 +19,7 @@ export default function JSMinifier() {
     setSizeSummary('')
 
     try {
-      const result = minifyJS(input)
+      const result = minifyJS(input, { preserveComments })
       setOutput(result)
       setSizeSummary(summarizeSizeChange(input.length, result.length))
       setFeedback({ kind: 'success', message: 'JavaScript minified locally. Review the output before using it.' })
@@ -37,6 +38,16 @@ export default function JSMinifier() {
     setSizeSummary('')
     setFeedback(hadOutput
       ? { kind: 'info', message: 'Input changed. Minify again to refresh the output.' }
+      : null)
+  }
+
+  const handlePreserveCommentsChange = (checked: boolean) => {
+    const hadOutput = output !== null
+    setPreserveComments(checked)
+    setOutput(null)
+    setSizeSummary('')
+    setFeedback(hadOutput
+      ? { kind: 'info', message: 'Comment setting changed. Minify again to refresh the output.' }
       : null)
   }
 
@@ -108,6 +119,21 @@ export default function JSMinifier() {
           <p id="js-minifier-shortcut" className="mt-2 text-xs text-secondary">
             Press Ctrl+Enter (or ⌘+Enter) while this input is focused to minify.
           </p>
+          <div className="mt-4">
+            <label htmlFor="js-minifier-preserve-comments" className="flex items-start gap-2 text-sm">
+              <input
+                id="js-minifier-preserve-comments"
+                type="checkbox"
+                checked={preserveComments}
+                onChange={event => handlePreserveCommentsChange(event.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0 rounded border border-border"
+              />
+              <span>Preserve all comments</span>
+            </label>
+            <p className="ml-6 mt-1 text-xs text-secondary">
+              Off by default: ordinary comments are removed and /*! license */ comments are retained.
+            </p>
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={handleMinify} className="btn btn-primary text-sm">
               <i aria-hidden="true" className="fa-solid fa-bolt" /> Minify

@@ -22,6 +22,8 @@ export default function JSBeautifier() {
   const [indentSize, setIndentSize] = useState(2)
   const [indentChar, setIndentChar] = useState<' ' | '\t'>(' ')
   const [wrapLineLength, setWrapLineLength] = useState(100)
+  const [singleQuote, setSingleQuote] = useState(true)
+  const [semi, setSemi] = useState(true)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('Ready')
   const [busy, setBusy] = useState(false)
@@ -42,7 +44,7 @@ export default function JSBeautifier() {
     setStatus('')
     setBusy(true)
     try {
-      const result = await beautifyJS(input, { syntax, indentSize, indentChar, wrapLineLength })
+      const result = await beautifyJS(input, { syntax, indentSize, indentChar, wrapLineLength, singleQuote, semi })
       if (currentRun === runId.current) {
         setOutput(result)
         setStatus('Formatted successfully.')
@@ -107,6 +109,8 @@ export default function JSBeautifier() {
       <div><label htmlFor="js-beautifier-width" className="mb-1 block text-xs font-medium text-secondary">Line width</label><input id="js-beautifier-width" type="number" min={40} max={160} step={1} value={wrapLineLength} onChange={event => { setWrapLineLength(Number(event.target.value)); invalidateResult() }} className="w-24 rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary" /></div>
       <button type="button" onClick={() => { setIndentChar(' '); invalidateResult() }} aria-pressed={indentChar === ' '} className="btn btn-outline text-sm">Spaces</button>
       <button type="button" onClick={() => { setIndentChar('\t'); invalidateResult() }} aria-pressed={indentChar === '\t'} className="btn btn-outline text-sm">Use tabs</button>
+      <label htmlFor="js-beautifier-single-quote" className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-primary"><input id="js-beautifier-single-quote" type="checkbox" checked={singleQuote} onChange={event => { setSingleQuote(event.target.checked); invalidateResult() }} className="accent-[#595be7]" />Single quotes</label>
+      <label htmlFor="js-beautifier-semi" className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-primary"><input id="js-beautifier-semi" type="checkbox" checked={semi} onChange={event => { setSemi(event.target.checked); invalidateResult() }} className="accent-[#595be7]" />Semicolons</label>
       <button type="button" onClick={() => void format()} disabled={busy || inputTooLong} className="btn btn-primary ml-auto min-h-10 px-5 text-sm disabled:opacity-60"><i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'}`} aria-hidden="true" />{busy ? 'Formatting…' : 'Format code'}</button>
     </section>
     <p role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm ${error ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>{error || status}</p>

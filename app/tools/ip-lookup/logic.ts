@@ -305,8 +305,13 @@ export async function lookupIpAddress(input: string): Promise<LookupResult> {
   }
 }
 
+/** Format the validated lookup result for both the tool runner and UI export. */
+export function formatLookupResult(result: LookupResult): string {
+  return JSON.stringify(result, null, 2)
+}
+
 /** Compatibility entry point for the tool runner. */
 export async function run(input: string, options: ToolOptions = {}): Promise<string> {
   validateOptions(options)
-  return JSON.stringify(await lookupIpAddress(input), null, 2)
+  return formatLookupResult(await lookupIpAddress(input))
 }

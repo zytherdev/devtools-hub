@@ -3,6 +3,10 @@ import * as escodegen from 'escodegen'
 
 export const MAX_INPUT_LENGTH = 250_000
 
+export type MinifyOptions = {
+  preserveComments?: boolean
+}
+
 type EsprimaComment = {
   type: string
   value: string
@@ -54,7 +58,7 @@ export function summarizeSizeChange(inputLength: number, outputLength: number): 
   return `${added.toLocaleString()} characters larger (${formatPercentage(added, inputLength)}).`
 }
 
-export function minifyJS(code: string): string {
+export function minifyJS(code: string, options: MinifyOptions = {}): string {
   if (typeof code !== 'string' || !code.trim()) throw new Error('Paste JavaScript code to minify.')
   if (code.length > MAX_INPUT_LENGTH) {
     throw new Error(`Source input is limited to ${MAX_INPUT_LENGTH.toLocaleString()} characters.`)
@@ -62,17 +66,17 @@ export function minifyJS(code: string): string {
 
   try {
     const ast = parseJavaScript(code)
-    const licenseComments = (ast.comments ?? []).filter(
-      comment => comment.type === 'Block' && comment.value.startsWith('!'),
-    )
+    const commentsToPreserve = options.preserveComments
+      ? ast.comments ?? []
+      : (ast.comments ?? []).filter(comment => comment.type === 'Block' && comment.value.startsWith('!'))
     const tokens = ast.tokens ?? []
 
-    if (licenseComments.length > 0) {
-      escodegen.attachComments(ast, licenseComments, tokens)
+    if (commentsToPreserve.length > 0) {
+      escodegen.attachComments(ast, commentsToPreserve, tokens)
     }
 
     return escodegen.generate(ast, {
-      comment: licenseComments.length > 0,
+      comment: commentsToPreserve.length > 0,
       format: {
         compact: true,
         semicolons: true,

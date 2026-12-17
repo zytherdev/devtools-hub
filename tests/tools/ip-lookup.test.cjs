@@ -100,6 +100,9 @@ test('lookup calls only the exact fixed HTTPS provider URL with privacy-safe fet
   assert.equal(output.country, 'United States')
   assert.equal(output.connection.isp, 'Google LLC')
   assert.equal(output.latitude, 37.4056)
+  const exported = implementation.formatLookupResult(output)
+  assert.equal(exported, JSON.stringify(output, null, 2))
+  assert.deepEqual(JSON.parse(exported), output)
 })
 
 test('IPv6 lookup uses the fixed provider endpoint and valid provider fields', async () => {
@@ -191,4 +194,12 @@ test('privacy notice and form validation precede the explicit lookup action', ()
   assert.match(source, /aria-busy=\{loading\}/)
   assert.match(source, /Look up IP/)
   assert.doesNotMatch(source, /localStorage|sessionStorage|console\.(log|info|debug)/)
+})
+
+test('lookup result JSON can be copied from a keyboard-accessible result control', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../app/tools/ip-lookup/Tool.tsx'), 'utf8')
+  assert.match(source, /onClick=\{handleCopyResult\}/)
+  assert.match(source, /aria-label="Copy lookup result as JSON"/)
+  assert.match(source, /navigator\.clipboard\.writeText\(formatLookupResult\(result\)\)/)
+  assert.match(source, /role="status" aria-live="polite"[^>]*>\{copyStatus\}/)
 })

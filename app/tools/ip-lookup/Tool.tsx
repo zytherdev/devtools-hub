@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { lookupIpAddress, validatePublicIp, type LookupResult } from './logic'
+import { formatLookupResult, lookupIpAddress, validatePublicIp, type LookupResult } from './logic'
 
 const focusClass = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
 
@@ -15,12 +15,14 @@ export default function Tool() {
   const [result, setResult] = useState<LookupResult | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [copyStatus, setCopyStatus] = useState('')
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (loading) return
     setResult(null)
     setError('')
+    setCopyStatus('')
     const validation = validatePublicIp(address)
     if (!validation.valid) {
       setError(validation.reason)
@@ -34,6 +36,17 @@ export default function Tool() {
       setError(lookupError instanceof Error ? lookupError.message : 'The lookup failed. Please try again.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleCopyResult = async () => {
+    if (!result) return
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
+      await navigator.clipboard.writeText(formatLookupResult(result))
+      setCopyStatus('Lookup result copied as JSON.')
+    } catch {
+      setCopyStatus('Clipboard access failed. Check browser permissions and try again.')
     }
   }
 
@@ -57,6 +70,7 @@ export default function Tool() {
                 setAddress(event.target.value)
                 setResult(null)
                 setError('')
+                setCopyStatus('')
               }}
               aria-invalid={Boolean(error)}
               aria-describedby="ip-help ip-privacy ip-status"
@@ -97,8 +111,19 @@ export default function Tool() {
           <section aria-labelledby="ip-result-heading">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="ip-result-heading" className="font-medium text-primary">Lookup result</h2>
-              <span className="font-mono text-sm text-secondary">{result.ip} · {result.type}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm text-secondary">{result.ip} · {result.type}</span>
+                <button
+                  type="button"
+                  onClick={handleCopyResult}
+                  aria-label="Copy lookup result as JSON"
+                  className={`rounded-lg border border-border px-3 py-2 text-sm text-primary transition hover:bg-hover ${focusClass}`}
+                >
+                  Copy JSON
+                </button>
+              </div>
             </div>
+            <p role="status" aria-live="polite" className="mb-3 min-h-5 text-sm text-secondary">{copyStatus}</p>
             <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
               {[
                 ['Continent', result.continent],
