@@ -10,6 +10,49 @@ export type ParsedUserAgent = {
   device: { type: 'desktop' | 'mobile' | 'tablet' | 'bot' | 'unknown'; vendor: string | null; model: string | null }
 }
 
+export type UserAgentClientHints = {
+  brands: Array<{ brand: string; version: string }>
+  mobile: boolean
+  platform: string
+  architecture?: string
+  bitness?: string
+  model?: string
+  platformVersion?: string
+  fullVersionList?: Array<{ brand: string; version: string }>
+}
+
+function normalizeBrands(value: unknown): Array<{ brand: string; version: string }> {
+  if (!Array.isArray(value)) return []
+  return value.filter((entry): entry is { brand: string; version: string } =>
+    typeof entry === 'object' && entry !== null &&
+    typeof (entry as { brand?: unknown }).brand === 'string' &&
+    typeof (entry as { version?: unknown }).version === 'string'
+  ).map(({ brand, version }) => ({ brand, version }))
+}
+
+export function normalizeUserAgentClientHints(input: unknown): UserAgentClientHints {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    throw new Error('Client Hints data must be an object.')
+  }
+  const value = input as Record<string, unknown>
+  if (!Array.isArray(value.brands) || typeof value.mobile !== 'boolean' || typeof value.platform !== 'string') {
+    throw new Error('Client Hints data is incomplete; brands, mobile, and platform are required.')
+  }
+
+  const normalized: UserAgentClientHints = {
+    brands: normalizeBrands(value.brands),
+    mobile: value.mobile,
+    platform: value.platform
+  }
+  for (const key of ['architecture', 'bitness', 'model', 'platformVersion'] as const) {
+    if (typeof value[key] === 'string' && value[key]) normalized[key] = value[key]
+  }
+  if (Array.isArray(value.fullVersionList)) {
+    normalized.fullVersionList = normalizeBrands(value.fullVersionList)
+  }
+  return normalized
+}
+
 type MatchResult = { name: string; version: string | null }
 
 function firstMatch(value: string, patterns: Array<[RegExp, string, number?]>): MatchResult | null {
@@ -51,7 +94,8 @@ function parseEngine(ua: string, browser: MatchResult | null): MatchResult | nul
   }
   const webkit = /AppleWebKit\/([\d.]+)/i.exec(ua)
   if (webkit) {
-    const isBlinkBrowser = browser?.name === 'Chrome' || browser?.name === 'Chromium' || browser?.name === 'Microsoft Edge' || browser?.name === 'Opera' || browser?.name === 'Samsung Internet'
+    const isIosWebKit = /(?:iPhone|iPad|iPod|CPU (?:iPhone )?OS|iPhone OS|Macintosh.*\bMobile\/)/i.test(ua)
+    const isBlinkBrowser = !isIosWebKit && (browser?.name === 'Chrome' || browser?.name === 'Chromium' || browser?.name === 'Microsoft Edge' || browser?.name === 'Opera' || browser?.name === 'Samsung Internet')
     return { name: isBlinkBrowser ? 'Blink' : 'WebKit', version: isBlinkBrowser ? browser.version : webkit[1] }
   }
   return null

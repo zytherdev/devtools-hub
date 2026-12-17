@@ -1,7 +1,10 @@
 const MAX_TEXT_LENGTH = 1024 * 1024
 const MAX_ENCODED_LENGTH = 6 * MAX_TEXT_LENGTH
 const MAX_DECODE_INPUT_LENGTH = 3 * 1024 * 1024
-const ALLOWED_OPTIONS = new Set(['operation', 'mode', 'action'])
+const ALLOWED_OPTIONS = new Set(['operation', 'mode', 'action', 'encoding'])
+
+type Operation = 'encode' | 'decode'
+type Encoding = 'component' | 'form'
 
 function assertWellFormedUnicode(value: string): void {
   for (let index = 0; index < value.length; index++) {
@@ -18,7 +21,7 @@ function assertWellFormedUnicode(value: string): void {
   }
 }
 
-function getOperation(options: Record<string, string>): 'encode' | 'decode' {
+function getOptions(options: Record<string, string>): { operation: Operation; encoding: Encoding } {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('URL options must be an object containing string values.')
   }
@@ -38,18 +41,28 @@ function getOperation(options: Record<string, string>): 'encode' | 'decode' {
   if (selected.some(value => value !== selected[0])) {
     throw new Error('URL operation aliases (operation, mode, action) must agree.')
   }
-  return (selected[0] || 'encode') as 'encode' | 'decode'
+
+  const encoding = options.encoding || 'component'
+  if (encoding !== 'component' && encoding !== 'form') {
+    throw new Error('URL encoding must be "component" or "form".')
+  }
+
+  return { operation: (selected[0] || 'encode') as Operation, encoding }
 }
 
-/** Encode/decode a URL component locally; this does not parse or normalize a full URL. */
+/** Encode/decode one URL component or one form-field value; this does not parse a full URL/query string. */
 export function transformUrl(input: string, options: Record<string, string>): string {
   if (typeof input !== 'string') throw new Error('URL input must be text.')
-  const operation = getOperation(options)
+  const { operation, encoding } = getOptions(options)
 
   if (operation === 'encode') {
     if (input.length > MAX_TEXT_LENGTH) throw new RangeError('URL text exceeds the 1 MiB processing limit.')
     assertWellFormedUnicode(input)
-    const encoded = encodeURIComponent(input)
+    let encoded = encodeURIComponent(input)
+    if (encoding === 'form') {
+      encoded = encoded.replace(/[!'()~]/g, character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)
+        .replace(/%20/g, '+')
+    }
     if (encoded.length > MAX_ENCODED_LENGTH) throw new RangeError('Encoded URL component exceeds the 6 MiB output limit.')
     return encoded
   }
@@ -57,7 +70,7 @@ export function transformUrl(input: string, options: Record<string, string>): st
   if (input.length > MAX_DECODE_INPUT_LENGTH) throw new RangeError('Encoded URL component exceeds the 3 MiB processing limit.')
   let decoded: string
   try {
-    decoded = decodeURIComponent(input)
+    decoded = decodeURIComponent(encoding === 'form' ? input.replace(/\+/g, ' ') : input)
   } catch {
     throw new Error('Malformed percent-encoding or invalid UTF-8 in URL component; check every percent escape and byte sequence.')
   }

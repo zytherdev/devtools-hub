@@ -63,6 +63,43 @@ test('recognizes iPhone Safari, Android Samsung, and desktop Firefox patterns', 
   assert.equal(internetExplorer.engine.name, 'Trident')
 })
 
+test('keeps iOS Chromium browsers on WebKit while Android Chrome uses Blink', () => {
+  const chromeIos = parser.parseUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/124.0.6367.82 Mobile/15E148 Safari/604.1')
+  assert.equal(chromeIos.browser.name, 'Chrome')
+  assert.deepEqual(chromeIos.engine, { name: 'WebKit', version: '605.1.15' })
+
+  const edgeIos = parser.parseUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) EdgiOS/124.0.2478.67 Mobile/15E148 Safari/604.1')
+  assert.equal(edgeIos.browser.name, 'Microsoft Edge')
+  assert.deepEqual(edgeIos.engine, { name: 'WebKit', version: '605.1.15' })
+
+  const androidChrome = parser.parseUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36')
+  assert.deepEqual(androidChrome.engine, { name: 'Blink', version: '124.0.0.0' })
+})
+
+test('normalizes low- and high-entropy User-Agent Client Hints safely', () => {
+  const hints = parser.normalizeUserAgentClientHints({
+    brands: [{ brand: 'Chromium', version: '124' }, { brand: 'Not.A/Brand', version: '99' }, { brand: 8, version: 'bad' }],
+    mobile: true,
+    platform: 'Android',
+    architecture: 'arm',
+    bitness: '64',
+    model: 'Pixel 8',
+    platformVersion: '14.0.0',
+    fullVersionList: [{ brand: 'Chromium', version: '124.0.6367.82' }]
+  })
+  assert.deepEqual(hints, {
+    brands: [{ brand: 'Chromium', version: '124' }, { brand: 'Not.A/Brand', version: '99' }],
+    mobile: true,
+    platform: 'Android',
+    architecture: 'arm',
+    bitness: '64',
+    model: 'Pixel 8',
+    platformVersion: '14.0.0',
+    fullVersionList: [{ brand: 'Chromium', version: '124.0.6367.82' }]
+  })
+  assert.throws(() => parser.normalizeUserAgentClientHints({ brands: [], mobile: 'yes', platform: 'Android' }), /incomplete/i)
+})
+
 test('returns explicit unknowns for an unfamiliar but valid user-agent string', () => {
   const parsed = parser.parseUserAgent('ExampleClient/1.0')
   assert.deepEqual(parsed.browser, { name: null, version: null, major: null })
@@ -100,5 +137,9 @@ test('UI is connected to local parsing and communicates limits, uncertainty, and
   assert.match(source, /unknown/i)
   assert.match(source, /No network requests are made/i)
   assert.match(source, /ToolPanel/)
+  assert.match(source, /Use my browser/)
+  assert.match(source, /navigator\.userAgent/)
+  assert.match(source, /getHighEntropyValues/)
+  assert.match(source, /Detailed hints can reveal more identifying information/i)
   assert.doesNotMatch(source, /fetch\s*\(|\balert\s*\(/)
 })
