@@ -5,10 +5,8 @@ const test = require('node:test')
 const { createHmac, webcrypto } = require('node:crypto')
 const fs = require('node:fs')
 const { tool } = require('../../app/tools/hmac-generator/definition.ts')
-const { HMAC_ALGORITHMS, HMAC_ENCODINGS, run } = require('../../app/tools/hmac-generator/logic.ts')
+const { HMAC_ALGORITHMS, HMAC_ENCODINGS, MAX_INPUT_BYTES, MAX_SECRET_KEY_BYTES, run, truncateUtf8, utf8ByteLength } = require('../../app/tools/hmac-generator/logic.ts')
 
-const MAX_INPUT_BYTES = 1024 * 1024
-const MAX_SECRET_KEY_BYTES = 64 * 1024
 const nodeAlgorithms = { 'SHA-256': 'sha256', 'SHA-384': 'sha384', 'SHA-512': 'sha512' }
 
 async function withWebCrypto(callback) {
@@ -38,7 +36,22 @@ test('hmac-generator follows the implemented per-tool contract', () => {
   assert.deepEqual(HMAC_ENCODINGS, ['hex', 'base64', 'base64url'])
   const source = fs.readFileSync('app/tools/hmac-generator/Tool.tsx', 'utf8')
   assert.match(source, /type=\{showSecretKey \? 'text' : 'password'\}/)
+  assert.match(source, /const currentOperation = \+\+operationId\.current/)
+  assert.match(source, /if \(operationId\.current === currentOperation\) setOutput\(result\)/)
   assert.doesNotMatch(source, /UniversalTool/)
+})
+
+test('counts and truncates UTF-8 limits without splitting Unicode code points', () => {
+  assert.equal(utf8ByteLength('Aé🌱'), 7)
+  assert.equal(utf8ByteLength('\ud800'), new TextEncoder().encode('\ud800').byteLength)
+  assert.equal(truncateUtf8('aé🌱z', 1), 'a')
+  assert.equal(truncateUtf8('aé🌱z', 3), 'aé')
+  assert.equal(truncateUtf8('a🌱b', 4), 'a')
+  assert.equal(truncateUtf8('a🌱b', 5), 'a🌱')
+  assert.equal(utf8ByteLength(truncateUtf8('🌱'.repeat(3), 8)), 8)
+  assert.equal(MAX_INPUT_BYTES, 1024 * 1024)
+  assert.equal(MAX_SECRET_KEY_BYTES, 64 * 1024)
+  assert.throws(() => truncateUtf8('text', -1), /non-negative safe integer/)
 })
 
 test('generates UTF-8 HMACs for every supported algorithm and encoding', async () => {

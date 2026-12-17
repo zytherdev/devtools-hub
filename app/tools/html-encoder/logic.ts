@@ -31,6 +31,16 @@ const ENCODED_CHARACTERS: Readonly<Record<string, string>> = Object.freeze({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })
 
+// HTML's numeric character reference end state remaps these legacy C1 values.
+const C1_REFERENCE_REPLACEMENTS: Readonly<Record<number, number>> = Object.freeze({
+  0x80: 0x20ac, 0x82: 0x201a, 0x83: 0x0192, 0x84: 0x201e, 0x85: 0x2026,
+  0x86: 0x2020, 0x87: 0x2021, 0x88: 0x02c6, 0x89: 0x2030, 0x8a: 0x0160,
+  0x8b: 0x2039, 0x8c: 0x0152, 0x8e: 0x017d, 0x91: 0x2018, 0x92: 0x2019,
+  0x93: 0x201c, 0x94: 0x201d, 0x95: 0x2022, 0x96: 0x2013, 0x97: 0x2014,
+  0x98: 0x02dc, 0x99: 0x2122, 0x9a: 0x0161, 0x9b: 0x203a, 0x9c: 0x0153,
+  0x9e: 0x017e, 0x9f: 0x0178,
+})
+
 function assertWellFormedUnicode(value: string): void {
   for (let index = 0; index < value.length; index++) {
     const code = value.charCodeAt(index)
@@ -117,13 +127,16 @@ function decode(input: string): string {
     }
 
     const semicolon = input.indexOf(';', ampersand + 1)
+    const nextAmpersand = input.indexOf('&', ampersand + 1)
     if (input[ampersand + 1] === '#' && semicolon < 0) {
       throw new Error('Numeric HTML character reference is missing its terminating semicolon.')
     }
     if (semicolon >= 0 && semicolon - ampersand > MAX_ENTITY_LENGTH && input[ampersand + 1] === '#') {
       throw new Error('Numeric HTML character reference exceeds the 64-character entity limit.')
     }
-    if (semicolon < 0 || semicolon - ampersand > MAX_ENTITY_LENGTH) {
+    // Do not let an unknown or malformed named reference consume a later
+    // reference just because that later token supplies the next semicolon.
+    if (semicolon < 0 || semicolon - ampersand > MAX_ENTITY_LENGTH || (nextAmpersand >= 0 && nextAmpersand < semicolon)) {
       outputLength = appendBounded(parts, '&', outputLength, MAX_DECODE_INPUT_LENGTH)
       cursor = ampersand + 1
       continue
@@ -136,14 +149,16 @@ function decode(input: string): string {
       const isHex = numeric.startsWith('x') || numeric.startsWith('X')
       const digits = isHex ? numeric.slice(1) : numeric
       const validDigits = isHex ? /^[0-9a-fA-F]+$/.test(digits) : /^[0-9]+$/.test(digits)
-      if (!validDigits || digits.length > 7) {
+      if (!validDigits) {
         throw new Error(`Malformed numeric HTML character reference "&${body};".`)
       }
       const codePoint = Number.parseInt(digits, isHex ? 16 : 10)
-      if (!Number.isSafeInteger(codePoint) || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-        throw new Error(`Invalid Unicode code point in HTML character reference "&${body};".`)
-      }
-      replacement = String.fromCodePoint(codePoint)
+      const htmlCodePoint = Number.isSafeInteger(codePoint)
+        ? C1_REFERENCE_REPLACEMENTS[codePoint] ?? codePoint
+        : 0xfffd
+      replacement = htmlCodePoint === 0 || htmlCodePoint > 0x10ffff || (htmlCodePoint >= 0xd800 && htmlCodePoint <= 0xdfff)
+        ? '\ufffd'
+        : String.fromCodePoint(htmlCodePoint)
     } else if (/^[A-Za-z][A-Za-z0-9]+$/.test(body) && Object.prototype.hasOwnProperty.call(NAMED_ENTITIES, body)) {
       replacement = NAMED_ENTITIES[body]
     }

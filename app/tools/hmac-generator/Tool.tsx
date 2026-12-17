@@ -1,15 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { runTool } from '@/app/lib/tools/toolEngine'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { HMAC_ALGORITHMS, HMAC_ENCODINGS } from './logic'
+import { HMAC_ALGORITHMS, HMAC_ENCODINGS, MAX_INPUT_BYTES, MAX_SECRET_KEY_BYTES, truncateUtf8, utf8ByteLength } from './logic'
 import type { HmacAlgorithm, HmacEncoding } from './logic'
 import { tool } from './definition'
-
-const MAX_INPUT_CHARACTERS = 1024 * 1024
-const MAX_KEY_CHARACTERS = 64 * 1024
 
 export default function Tool() {
   const [input, setInput] = useState(tool.exampleInput)
@@ -21,23 +18,36 @@ export default function Tool() {
   const [busy, setBusy] = useState(false)
   const [showSecretKey, setShowSecretKey] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [limitNotice, setLimitNotice] = useState('')
+  const operationId = useRef(0)
 
-  const inputBytes = new TextEncoder().encode(input).byteLength
-  const keyBytes = new TextEncoder().encode(secretKey).byteLength
+  const inputBytes = utf8ByteLength(input)
+  const keyBytes = utf8ByteLength(secretKey)
+
+  function invalidateCurrentResult() {
+    operationId.current += 1
+    setBusy(false)
+    setOutput('')
+    setError('')
+    setCopied(false)
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const currentOperation = ++operationId.current
     setError('')
     setOutput('')
     setCopied(false)
     setBusy(true)
     try {
       const result = await runTool(tool.id, input, { secretKey, algorithm, encoding })
-      setOutput(result)
+      if (operationId.current === currentOperation) setOutput(result)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not generate the HMAC.')
+      if (operationId.current === currentOperation) {
+        setError(cause instanceof Error ? cause.message : 'Could not generate the HMAC.')
+      }
     } finally {
-      setBusy(false)
+      if (operationId.current === currentOperation) setBusy(false)
     }
   }
 
@@ -63,12 +73,15 @@ export default function Tool() {
   }
 
   function clear() {
+    operationId.current += 1
+    setBusy(false)
     setInput('')
     setSecretKey('')
     setOutput('')
     setError('')
     setCopied(false)
     setShowSecretKey(false)
+    setLimitNotice('')
   }
 
   return (
@@ -80,8 +93,13 @@ export default function Tool() {
             <textarea
               id="hmac-input"
               value={input}
-              maxLength={MAX_INPUT_CHARACTERS}
-              onChange={event => { setInput(event.currentTarget.value); setOutput(''); setError('') }}
+              maxLength={MAX_INPUT_BYTES}
+              onChange={event => {
+                invalidateCurrentResult()
+                const next = truncateUtf8(event.currentTarget.value, MAX_INPUT_BYTES)
+                setInput(next)
+                setLimitNotice(next.length < event.currentTarget.value.length ? 'Message truncated at the 1 MiB UTF-8 limit.' : '')
+              }}
               spellCheck={false}
               className="min-h-48 w-full resize-y rounded-lg border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
               aria-describedby="hmac-input-hint"
@@ -89,6 +107,7 @@ export default function Tool() {
             <p id="hmac-input-hint" className="mt-2 text-xs text-secondary">
               UTF-8 input limit: 1 MiB ({inputBytes.toLocaleString()} bytes used). Empty messages are allowed.
             </p>
+            {limitNotice.startsWith('Message') && <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-300">{limitNotice}</p>}
           </ToolPanel>
 
           <ToolPanel>
@@ -98,8 +117,13 @@ export default function Tool() {
                 id="hmac-secret"
                 type={showSecretKey ? 'text' : 'password'}
                 value={secretKey}
-                maxLength={MAX_KEY_CHARACTERS}
-                onChange={event => { setSecretKey(event.currentTarget.value); setOutput(''); setError('') }}
+                maxLength={MAX_SECRET_KEY_BYTES}
+                onChange={event => {
+                  invalidateCurrentResult()
+                  const next = truncateUtf8(event.currentTarget.value, MAX_SECRET_KEY_BYTES)
+                  setSecretKey(next)
+                  setLimitNotice(next.length < event.currentTarget.value.length ? 'Secret key truncated at the 64 KiB UTF-8 limit.' : '')
+                }}
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -118,6 +142,7 @@ export default function Tool() {
             <p id="hmac-secret-hint" className="mt-2 text-xs text-secondary">
               Required. UTF-8 key limit: 64 KiB ({keyBytes.toLocaleString()} bytes used). The key is masked by default.
             </p>
+            {limitNotice.startsWith('Secret') && <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-300">{limitNotice}</p>}
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -125,7 +150,7 @@ export default function Tool() {
                 <select
                   id="hmac-algorithm"
                   value={algorithm}
-                  onChange={event => { setAlgorithm(event.currentTarget.value as HmacAlgorithm); setOutput(''); setError('') }}
+                  onChange={event => { invalidateCurrentResult(); setLimitNotice(''); setAlgorithm(event.currentTarget.value as HmacAlgorithm) }}
                   className="w-full rounded-lg border border-border bg-input p-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
                 >
                   {HMAC_ALGORITHMS.map(value => <option key={value} value={value}>{value}</option>)}
@@ -136,7 +161,7 @@ export default function Tool() {
                 <select
                   id="hmac-encoding"
                   value={encoding}
-                  onChange={event => { setEncoding(event.currentTarget.value as HmacEncoding); setOutput(''); setError('') }}
+                  onChange={event => { invalidateCurrentResult(); setLimitNotice(''); setEncoding(event.currentTarget.value as HmacEncoding) }}
                   className="w-full rounded-lg border border-border bg-input p-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
                 >
                   {HMAC_ENCODINGS.map(value => <option key={value} value={value}>{value}</option>)}
@@ -160,7 +185,9 @@ export default function Tool() {
       <ToolPanel>
         <div className="mb-3 flex items-center justify-between gap-3">
           <label htmlFor="hmac-output" className="text-sm font-semibold text-primary">HMAC output</label>
-          <span className="text-xs text-secondary">{output ? `${output.length.toLocaleString()} characters` : 'Ready'}</span>
+          <span role="status" aria-live="polite" aria-atomic="true" className="text-xs text-secondary">
+            {busy ? 'Generating…' : output ? `${output.length.toLocaleString()} characters generated` : 'Ready'}
+          </span>
         </div>
         <textarea
           id="hmac-output"

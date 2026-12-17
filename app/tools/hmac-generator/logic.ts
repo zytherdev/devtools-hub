@@ -8,9 +8,36 @@ export type HmacEncoding = (typeof HMAC_ENCODINGS)[number]
 
 const DEFAULT_ALGORITHM: HmacAlgorithm = 'SHA-256'
 const DEFAULT_ENCODING: HmacEncoding = 'hex'
-const MAX_INPUT_BYTES = 1024 * 1024
-const MAX_SECRET_KEY_BYTES = 64 * 1024
+export const MAX_INPUT_BYTES = 1024 * 1024
+export const MAX_SECRET_KEY_BYTES = 64 * 1024
 const ALLOWED_OPTIONS = new Set(['secretKey', 'algorithm', 'encoding'])
+
+export function utf8ByteLength(value: string): number {
+  let bytes = 0
+  for (const character of value) {
+    const codePoint = character.codePointAt(0) ?? 0
+    if (codePoint <= 0x7f) bytes += 1
+    else if (codePoint <= 0x7ff) bytes += 2
+    else if (codePoint >= 0xd800 && codePoint <= 0xdfff) bytes += 3
+    else if (codePoint <= 0xffff) bytes += 3
+    else bytes += 4
+  }
+  return bytes
+}
+
+/** Keep the longest whole-code-point prefix that fits the UTF-8 byte budget. */
+export function truncateUtf8(value: string, maxBytes: number): string {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) throw new RangeError('UTF-8 byte limit must be a non-negative safe integer.')
+  let bytes = 0
+  let end = 0
+  for (const character of value) {
+    const characterBytes = utf8ByteLength(character)
+    if (bytes + characterBytes > maxBytes) break
+    bytes += characterBytes
+    end += character.length
+  }
+  return end === value.length ? value : value.slice(0, end)
+}
 
 interface HmacOptions {
   secretKey: string
@@ -56,6 +83,7 @@ function validateOptions(options: unknown): HmacOptions {
 function encodeUtf8(value: string, label: 'HMAC input' | 'Secret key', maxBytes: number): Uint8Array {
   const limitName = label === 'HMAC input' ? '1 MiB input' : '64 KiB key'
   if (value.length > maxBytes) throw new RangeError(`${label} exceeds the ${limitName} limit.`)
+  if (utf8ByteLength(value) > maxBytes) throw new RangeError(`${label} exceeds the ${limitName} limit when encoded as UTF-8.`)
   const bytes = new TextEncoder().encode(value)
   if (bytes.byteLength > maxBytes) {
     throw new RangeError(`${label} exceeds the ${limitName} limit when encoded as UTF-8.`)

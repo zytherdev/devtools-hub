@@ -12,7 +12,7 @@ The catalog sample is stored in [definition.ts](definition.ts) and can be loaded
 ~~~
 
 ## Options
-Enter a non-empty secret key, select `SHA-256`, `SHA-384`, or `SHA-512`, and choose `hex`, `base64`, or `base64url` output. Hex output uses lowercase letters. Text and the key are encoded as UTF-8. Empty message text is valid. Input is limited to 1 MiB and the key to 64 KiB, measured after UTF-8 encoding.
+Enter a non-empty secret key, select `SHA-256`, `SHA-384`, or `SHA-512`, and choose `hex`, `base64`, or `base64url` output. Hex output uses lowercase letters. Text and the key are encoded as UTF-8. Empty message text is valid. Input is limited to 1 MiB and the key to 64 KiB, measured after UTF-8 encoding. In the UI, pasted text that exceeds either byte limit is truncated at a Unicode code-point boundary and the user is notified; direct calls to the processing function reject oversized values.
 
 ## Processing and privacy
 HMAC generation uses the browser's Web Crypto `SubtleCrypto.importKey` and `SubtleCrypto.sign` APIs. The key and message are processed locally in the browser and are not transmitted or logged by this tool. Use a secure browser context with Web Crypto support. The key field is masked by default and can be revealed with its Show control. Clear the key when you are finished. HMAC is not encryption or a password hash.

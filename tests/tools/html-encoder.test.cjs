@@ -21,6 +21,12 @@ test('HTML entity encoder escapes markup delimiters and decodes supported refere
   assert.equal(run('A &amp; &#x1F642;', { operation: 'decode' }), 'A & 🙂')
 })
 
-test('HTML entity decoder rejects malformed numeric references', () => {
-  assert.throws(() => run('&#xD800;', { operation: 'decode' }), /Invalid Unicode code point/i)
+test('HTML entity decoder replaces invalid numeric code points and remaps legacy C1 references', () => {
+  assert.equal(run('&#0;|&#xD800;|&#1114112;|&#999999999999999999999999;', { operation: 'decode' }), '�|�|�|�')
+  assert.equal(run('&#128;|&#130;|&#x9F;|&#129;', { operation: 'decode' }), '€|‚|Ÿ|\u0081')
+})
+
+test('HTML entity decoder does not let an unknown named reference swallow a later entity', () => {
+  assert.equal(run('&unknown&copy;', { operation: 'decode' }), '&unknown©')
+  assert.equal(run('&unknown text &amp;', { operation: 'decode' }), '&unknown text &')
 })
