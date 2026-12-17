@@ -49,7 +49,8 @@ export function transformBase64(input: string, options: Record<string, string>):
       allowWhitespace: options.allowWhitespace === 'true',
       allowUnpadded: options.allowUnpadded === 'true',
     })
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    // Preserve a leading U+FEFF as text instead of silently treating it as a transport BOM.
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
   }
   throw new Error('Base64 operation must be "encode" or "decode".')
 }

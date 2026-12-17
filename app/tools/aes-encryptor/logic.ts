@@ -23,6 +23,14 @@ interface AesOptions {
   password: string
 }
 
+function encodeUtf8Strict(value: string, label: string): Uint8Array {
+  const bytes = new TextEncoder().encode(value)
+  if (new TextDecoder('utf-8', { fatal: true }).decode(bytes) !== value) {
+    throw new TypeError(`${label} must contain valid Unicode characters.`)
+  }
+  return bytes
+}
+
 interface EncryptedPayload {
   version: 1
   algorithm: typeof AES_ALGORITHM
@@ -61,7 +69,7 @@ function validateOptions(options: unknown): AesOptions {
   if (password.length > MAX_PASSWORD_BYTES) {
     throw new RangeError('Password exceeds the 4 KiB UTF-8 limit.')
   }
-  const passwordBytes = new TextEncoder().encode(password)
+  const passwordBytes = encodeUtf8Strict(password, 'Password')
   if (passwordBytes.byteLength > MAX_PASSWORD_BYTES) {
     throw new RangeError('Password exceeds the 4 KiB UTF-8 limit.')
   }
@@ -124,7 +132,7 @@ function createUniqueIv(cryptoApi: Crypto): Uint8Array {
 async function deriveAesKey(password: string, salt: Uint8Array, usages: KeyUsage[], cryptoApi: Crypto): Promise<CryptoKey> {
   const passwordMaterial = await cryptoApi.subtle.importKey(
     'raw',
-    toArrayBuffer(new TextEncoder().encode(password)),
+    toArrayBuffer(encodeUtf8Strict(password, 'Password')),
     'PBKDF2',
     false,
     ['deriveKey'],
@@ -179,7 +187,7 @@ export async function run(input: string, options: ToolOptions = {}): Promise<str
   const cryptoApi = getCrypto()
 
   if (mode === 'encrypt') {
-    const plaintext = new TextEncoder().encode(input)
+    const plaintext = encodeUtf8Strict(input, 'Plaintext')
     if (input.length > MAX_PLAINTEXT_BYTES || plaintext.byteLength > MAX_PLAINTEXT_BYTES) {
       throw new RangeError('Plaintext exceeds the 1 MiB UTF-8 limit.')
     }

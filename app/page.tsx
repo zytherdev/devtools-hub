@@ -22,8 +22,8 @@ export default function Home() {
 
   return (
     <main className="mx-auto w-full max-w-[1440px] px-4 pb-20 sm:px-8 lg:px-12">
-      <section className="hub-hero mt-6 grid gap-10 overflow-hidden rounded-[2rem] px-6 py-9 sm:px-10 sm:py-12 lg:mt-8 lg:grid-cols-[1.2fr_.8fr] lg:items-center lg:px-14 lg:py-16">
-        <div className="relative z-10">
+      <section className="hub-hero mt-6 grid grid-cols-1 gap-10 overflow-hidden rounded-[2rem] px-5 py-8 sm:px-10 sm:py-12 lg:mt-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)] lg:items-center lg:px-14 lg:py-16">
+        <div className="relative z-10 min-w-0">
           <p className="mb-5 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[.18em] text-accent">
             <span className="h-2 w-2 rounded-full bg-accent" /> The developer workbench
           </p>
@@ -34,7 +34,7 @@ export default function Home() {
           <p className="mt-6 max-w-xl text-base leading-7 text-secondary sm:text-lg sm:leading-8">
             Practical tools for the small things that slow you down. Format, inspect, convert and generate—right where you work.
           </p>
-          <label className="hub-search mt-8 flex max-w-2xl items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2 shadow-sm transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/10">
+          <label className="hub-search mt-8 flex w-full min-w-0 max-w-2xl items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2 shadow-sm transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/10">
             <i className="fa-solid fa-magnifying-glass text-secondary" aria-hidden="true" />
             <span className="sr-only">Search all developer tools</span>
             <input
@@ -55,7 +55,7 @@ export default function Home() {
           </div>
         </div>
 
-        <aside className="relative z-10 rounded-3xl border border-border/70 bg-card/80 p-5 shadow-[0_18px_60px_rgba(20,25,35,.07)] backdrop-blur sm:p-7" aria-label="Popular tools">
+        <aside className="relative z-10 min-w-0 rounded-3xl border border-border/70 bg-card/80 p-4 shadow-raised backdrop-blur sm:p-7" aria-label="Popular tools">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[.17em] text-muted">Start here</p>
@@ -69,7 +69,7 @@ export default function Home() {
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-panel text-sm text-accent transition group-hover:bg-accent group-hover:text-white"><i className={tool.icon} aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-primary">{tool.name}</span>
-                  <span className="mt-0.5 block truncate text-xs text-secondary">{tool.description}</span>
+                  <span className="mt-0.5 line-clamp-2 text-xs leading-5 text-secondary">{tool.description}</span>
                 </span>
                 <span className="mr-1 text-[10px] font-semibold tabular-nums text-muted">0{index + 1}</span>
                 <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden="true" />

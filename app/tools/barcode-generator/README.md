@@ -8,7 +8,7 @@ Generates barcodes as SVGs in the browser using the local `bwip-js` library. The
 
 Enter a value and select a format:
 
-- `code128` (default): general text, up to 256 UTF-8 bytes.
+- `code128` (default): general text, up to 256 UTF-8 bytes; leading and trailing spaces are encoded as entered.
 - `code39`: text supported by the Code 39 symbology.
 - `ean13`: 12 or 13 digits.
 - `ean8`: 7 or 8 digits.
@@ -29,7 +29,7 @@ The library validates the characters and requirements for each symbology. Check 
 
 ## Limits and privacy
 
-The input cannot exceed 256 UTF-8 bytes or contain control characters or line breaks. The final SVG is limited to 500,000 characters. Encoding is local, with no data sent or external services queried.
+The input cannot exceed 256 UTF-8 bytes or contain Unicode control characters (including line breaks). Apart from checking that the input is not blank, text data is not trimmed or normalized. The final SVG is limited to 500,000 characters. Encoding is local, with no data sent or external services queried.
 
 ## Contribution files
 

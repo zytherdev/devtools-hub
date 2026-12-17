@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
 import { tool } from './definition'
@@ -19,6 +19,7 @@ export default function Tool() {
   const [status, setStatus] = useState('Ready. Your text and password stay in this browser.')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const operationId = useRef(0)
 
   const inputLimit = mode === 'encrypt' ? MAX_PLAINTEXT_BYTES : MAX_PAYLOAD_CHARACTERS
   const inputBytes = new TextEncoder().encode(input).byteLength
@@ -35,15 +36,18 @@ export default function Tool() {
     setOutput('')
     setCopied(false)
     setBusy(true)
+    const currentOperation = ++operationId.current
     try {
       const result = await runTool(tool.id, input, { mode, password })
+      if (currentOperation !== operationId.current) return
       setOutput(result)
       setStatus(mode === 'encrypt' ? 'Encryption complete. Save the payload and remember the password.' : 'Decryption complete. The plaintext is displayed below.')
     } catch (cause) {
+      if (currentOperation !== operationId.current) return
       setStatus('No result was produced.')
       setError(cause instanceof Error ? cause.message : 'The AES operation could not be completed.')
     } finally {
-      setBusy(false)
+      if (currentOperation === operationId.current) setBusy(false)
     }
   }
 
@@ -59,12 +63,14 @@ export default function Tool() {
   }
 
   function clearAll() {
+    operationId.current += 1
+    setBusy(false)
     setInput('')
     setPassword('')
     setOutput('')
     setError('')
     setCopied(false)
-    setStatus('Cleared. Your password and text were removed from the form.')
+    setStatus('Cleared. Your password and text were removed; any pending result will be discarded.')
   }
 
   return (
@@ -77,6 +83,7 @@ export default function Tool() {
               <select
                 id="aes-mode"
                 value={mode}
+                disabled={busy}
                 onChange={event => { setMode(event.currentTarget.value as AesMode); clearResult(); setStatus('Ready. Your text and password stay in this browser.') }}
                 className="w-full rounded-lg border border-border bg-input p-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
               >
@@ -90,6 +97,7 @@ export default function Tool() {
               id="aes-input"
               value={input}
               maxLength={inputLimit}
+              disabled={busy}
               onChange={event => { setInput(event.currentTarget.value); clearResult(); setStatus('Input changed. Run the operation to produce a result.') }}
               spellCheck={false}
               autoComplete="off"
@@ -109,6 +117,7 @@ export default function Tool() {
               type="password"
               value={password}
               maxLength={MAX_PASSWORD_CHARACTERS}
+              disabled={busy}
               onChange={event => { setPassword(event.currentTarget.value); clearResult() }}
               autoComplete="new-password"
               autoCapitalize="none"
@@ -131,7 +140,7 @@ export default function Tool() {
             <i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : mode === 'encrypt' ? 'fa-lock' : 'fa-lock-open'}`} aria-hidden="true" />
             {busy ? 'Processing…' : mode === 'encrypt' ? 'Encrypt' : 'Decrypt'}
           </button>
-          <button type="button" onClick={clearAll} className="btn btn-outline text-sm">Clear</button>
+          <button type="button" onClick={clearAll} className="btn btn-outline text-sm">{busy ? 'Clear & discard' : 'Clear'}</button>
         </div>
       </form>
 

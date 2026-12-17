@@ -15,7 +15,7 @@ The payload format is JSON with version `1`, `AES-256-GCM`, PBKDF2 with SHA-256 
 - Plaintext: at most 1 MiB UTF-8, including multibyte text.
 - Password: non-empty and at most 4 KiB UTF-8; encryption requires at least 12 Unicode characters.
 - Encrypted JSON payload: at most 2 MiB, with a strict versioned structure and canonical base64url fields.
-- Empty plaintext is supported. Unsupported parameters, malformed encodings, truncated ciphertext and modified ciphertext are rejected. Wrong passwords and authentication failures return a generic decryption error.
+- Empty plaintext is supported. Plaintext and passwords containing unpaired UTF-16 surrogates are rejected instead of silently being changed during UTF-8 encoding. Unsupported parameters, malformed encodings, truncated ciphertext and modified ciphertext are rejected. Wrong passwords and authentication failures return a generic decryption error.
 
 ## Privacy and limitations
 

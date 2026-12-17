@@ -30,12 +30,13 @@ The options panel starts with this JSON:
 }
 ~~~
 
-Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepted keys, aliases, validation, and input/output limits; focused tests show representative behavior.
+Defaults are not the complete API contract. [logic.ts](logic.ts) and its Base64 helper define accepted keys, aliases, validation, and processing limits; focused tests show representative behavior.
 
 ## Processing and privacy
 
 The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
 This tool converts well-formed Unicode text using UTF-8 and rejects unpaired UTF-16 surrogates instead of silently replacing them. It does not read arbitrary binary files.
+Both encoding and decoding are limited to 64 MiB of UTF-8 data; the decoder also caps encoded input before processing. Decoding rejects malformed UTF-8, and a leading U+FEFF is preserved as text. In decode mode, whitespace and missing padding are rejected unless their respective `allowWhitespace` and `allowUnpadded` options are enabled; whitespace tolerance is limited to ASCII whitespace.
 
 ## Contribution files
 

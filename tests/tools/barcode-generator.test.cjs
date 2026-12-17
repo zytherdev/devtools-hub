@@ -40,3 +40,10 @@ test('rejects empty input, unsupported formats, malformed numeric data and unkno
   assert.throws(() => implementation.run('HELLO', { includeText: 'yes' }), /includeText/)
   assert.throws(() => implementation.run('HELLO', { extra: 'x' }), /Unknown option/)
 })
+
+test('preserves significant surrounding spaces and rejects Unicode control characters', () => {
+  const spaced = implementation.run('  ABC  ', { format: 'code128' })
+  const trimmed = implementation.run('ABC', { format: 'code128' })
+  assert.notEqual(spaced, trimmed)
+  assert.throws(() => implementation.run('ABC\u0085XYZ', {}), /control characters/)
+})

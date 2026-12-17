@@ -20,6 +20,11 @@ test('Base64 round-trips Unicode text', () => {
   assert.equal(run(run(text, { operation: 'encode' }), { operation: 'decode' }), text)
 })
 
+test('Base64 round-trips a leading UTF-8 BOM as text instead of stripping it', () => {
+  const text = '\uFEFFtext after BOM'
+  assert.equal(run(run(text, { operation: 'encode' }), { operation: 'decode' }), text)
+})
+
 test('Base64 rejects malformed UTF-8 rather than replacing bytes', () => {
   assert.throws(() => run('////', { operation: 'decode' }), /UTF-8|encoded data/i)
 })

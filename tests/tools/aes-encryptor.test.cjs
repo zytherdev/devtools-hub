@@ -117,6 +117,11 @@ test('supports empty plaintext while enforcing the encryption passphrase minimum
   await assert.rejects(run('text', options('encrypt', 'é'.repeat(MAX_PASSWORD_BYTES / 2 + 1))), /4 KiB UTF-8 limit/)
 })
 
+test('rejects unpaired UTF-16 surrogates instead of silently changing plaintext or passwords', async () => {
+  await assert.rejects(run('\ud800', options()), /Plaintext must contain valid Unicode characters/)
+  await assert.rejects(run('text', options('encrypt', `valid passphrase\udfff`)), /Password must contain valid Unicode characters/)
+})
+
 test('rejects invalid input, malformed options, passwords and unsupported values', async () => {
   await assert.rejects(run(42, options()), /AES input must be text/)
   await assert.rejects(run('text', null), /AES options must be an object/)
@@ -198,6 +203,10 @@ test('keeps passwords masked and empty by default, reports local processing, and
   assert.match(source, /useState\(''\)/)
   assert.match(source, /Your text and password stay in this browser/)
   assert.match(source, /does not send or store your text, password, or payload/)
+  assert.match(source, /const operationId = useRef\(0\)/)
+  assert.match(source, /currentOperation !== operationId\.current/)
+  assert.match(source, /operationId\.current \+= 1/)
+  assert.match(source, /Clear & discard/)
   assert.doesNotMatch(source, /console\.(?:log|info|warn|error)/)
   assert.match(readme, /If you lose either the password or the only copy of the encrypted payload, the original plaintext cannot be recovered/)
   assert.match(readme, /Nonce duplicates are detected and rejected for the lifetime of the current page/i)

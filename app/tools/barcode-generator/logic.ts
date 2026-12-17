@@ -14,7 +14,7 @@ function parseInteger(value: string | undefined, name: string, fallback: number,
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string' || input.trim() === '') throw new Error('Enter text or digits to encode as a barcode.')
   if (new TextEncoder().encode(input).length > 256) throw new Error('Barcode input must be no more than 256 UTF-8 bytes.')
-  if (/[\u0000-\u001f\u007f]/.test(input)) throw new Error('Barcode input cannot contain control characters or line breaks.')
+  if (/\p{Cc}/u.test(input)) throw new Error('Barcode input cannot contain control characters or line breaks.')
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Options must be an object.')
   const allowed = new Set(['format', 'scale', 'height', 'includeText'])
   const unknown = Object.keys(options).find(key => !allowed.has(key))
@@ -28,7 +28,8 @@ export function run(input: string, options: ToolOptions = {}): string {
   const includeText = options.includeText ?? 'true'
   if (!['true', 'false'].includes(includeText)) throw new Error('includeText must be true or false.')
 
-  const digits = input.trim()
+  // Do not normalize user data: leading/trailing spaces are meaningful in text symbologies.
+  const digits = input
   const digitLengths: Record<string, number[]> = { ean13: [12, 13], ean8: [7, 8], upca: [11, 12], itf14: [13, 14] }
   if (digitLengths[format] && (!/^\d+$/.test(digits) || !digitLengths[format].includes(digits.length))) {
     throw new Error(`${format} requires ${digitLengths[format].join(' or ')} numeric digits.`)
