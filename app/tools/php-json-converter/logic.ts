@@ -82,7 +82,7 @@ class LimitedParser {
   private parsePhpArray(end: ')' | ']', depth: number): PhpArray {
     if (depth >= MAX_DEPTH) this.fail(`nesting depth limit (${MAX_DEPTH}) exceeded.`)
     const entries: Array<[PhpKey, unknown]> = []
-    const seen = new Set<string>()
+    const seen = new Map<string, number>()
     let nextIndex = 0
     this.skipWhitespace()
     if (this.source[this.index] === end) return { kind: 'php-array', entries }
@@ -102,10 +102,16 @@ class LimitedParser {
       }
       key = this.normalizePhpLiteralKey(key)
       const identity = `${typeof key}:${String(key)}`
-      if (seen.has(identity)) this.fail(`Duplicate array key ${JSON.stringify(String(key))} is rejected.`)
-      seen.add(identity)
       if (typeof key === 'number' && key >= nextIndex) nextIndex = key + 1
-      entries.push([key, value])
+      const existingIndex = seen.get(identity)
+      if (existingIndex !== undefined) {
+        if (this.mode === 'serialized') this.fail(`Duplicate serialized array key ${JSON.stringify(String(key))} is rejected.`)
+        // PHP array literals retain the original key position and replace its value.
+        entries[existingIndex][1] = value
+      } else {
+        seen.set(identity, entries.length)
+        entries.push([key, value])
+      }
       this.skipWhitespace()
       if (this.consume(',')) {
         this.skipWhitespace()
@@ -336,17 +342,187 @@ function normalizeForJson(value: unknown, path: string): unknown {
   return result
 }
 
-/** Convert a limited PHP array literal or PHP serialized value to JSON; never executes PHP. */
+type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
+
+class LimitedJsonParser {
+  private index = 0
+  private nodes = 0
+
+  constructor(private readonly source: string) {}
+
+  parse(): JsonValue {
+    const value = this.parseValue(0)
+    this.skipWhitespace()
+    if (this.index !== this.source.length) this.fail('Unexpected trailing JSON syntax.')
+    return value
+  }
+
+  private fail(message: string): never {
+    throw new Error(`Unsupported or invalid JSON at character ${this.index + 1}: ${message}`)
+  }
+
+  private skipWhitespace(): void {
+    while (/[\t\n\r ]/.test(this.source[this.index] ?? '')) this.index += 1
+  }
+
+  private countNode(): void {
+    this.nodes += 1
+    if (this.nodes > MAX_NODES) this.fail(`node limit (${MAX_NODES.toLocaleString()}) exceeded.`)
+  }
+
+  private parseString(): string {
+    const start = this.index
+    this.index += 1
+    while (this.index < this.source.length) {
+      const char = this.source[this.index++]
+      if (char === '"') {
+        let value: string
+        try {
+          value = JSON.parse(this.source.slice(start, this.index)) as string
+        } catch {
+          this.fail('Invalid JSON string escape or quoting.')
+        }
+        for (let i = 0; i < value.length; i += 1) {
+          const code = value.charCodeAt(i)
+          if (code >= 0xd800 && code <= 0xdbff) {
+            const next = value.charCodeAt(i + 1)
+            if (next < 0xdc00 || next > 0xdfff) this.fail('Unpaired surrogate strings cannot be emitted as valid UTF-8 PHP source.')
+            i += 1
+          } else if (code >= 0xdc00 && code <= 0xdfff) {
+            this.fail('Unpaired surrogate strings cannot be emitted as valid UTF-8 PHP source.')
+          }
+        }
+        return value
+      }
+      if (char === '\\') {
+        if (this.index >= this.source.length) this.fail('Unterminated JSON string escape.')
+        this.index += 1
+      } else if (char.charCodeAt(0) < 0x20) {
+        this.fail('Unescaped control character in JSON string.')
+      }
+    }
+    this.fail('Unterminated JSON string.')
+  }
+
+  private parseValue(depth: number): JsonValue {
+    this.skipWhitespace()
+    if (depth > MAX_DEPTH) this.fail(`nesting depth limit (${MAX_DEPTH}) exceeded.`)
+    this.countNode()
+    const char = this.source[this.index]
+    if (char === '"') return this.parseString()
+    if (char === '[') {
+      this.index += 1
+      const values: JsonValue[] = []
+      this.skipWhitespace()
+      if (this.source[this.index] === ']') {
+        this.index += 1
+        return values
+      }
+      while (true) {
+        values.push(this.parseValue(depth + 1))
+        this.skipWhitespace()
+        if (this.source[this.index] === ']') {
+          this.index += 1
+          return values
+        }
+        if (this.source[this.index] !== ',') this.fail('Expected a comma or closing bracket after an array item.')
+        this.index += 1
+      }
+    }
+    if (char === '{') {
+      this.index += 1
+      const object: Record<string, JsonValue> = Object.create(null) as Record<string, JsonValue>
+      this.skipWhitespace()
+      if (this.source[this.index] === '}') {
+        this.index += 1
+        return object
+      }
+      while (true) {
+        this.skipWhitespace()
+        if (this.source[this.index] !== '"') this.fail('JSON object keys must be strings.')
+        const key = this.parseString()
+        if (Object.prototype.hasOwnProperty.call(object, key)) this.fail(`Duplicate JSON object key ${JSON.stringify(key)} is rejected.`)
+        this.skipWhitespace()
+        if (this.source[this.index] !== ':') this.fail('Expected a colon after an object key.')
+        this.index += 1
+        object[key] = this.parseValue(depth + 1)
+        this.skipWhitespace()
+        if (this.source[this.index] === '}') {
+          this.index += 1
+          return object
+        }
+        if (this.source[this.index] !== ',') this.fail('Expected a comma or closing brace after an object item.')
+        this.index += 1
+      }
+    }
+    const literal = /^(?:true|false|null)/.exec(this.source.slice(this.index))
+    if (literal) {
+      this.index += literal[0].length
+      if (literal[0] === 'true') return true
+      if (literal[0] === 'false') return false
+      return null
+    }
+    const number = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(this.source.slice(this.index))
+    if (number) {
+      this.index += number[0].length
+      const value = Number(number[0])
+      if (!Number.isFinite(value)) this.fail('Non-finite JSON numbers are not supported.')
+      if (!/[.eE]/.test(number[0]) && !Number.isSafeInteger(value)) {
+        this.fail('JSON integer is outside JavaScript’s safe integer range; precision could be lost.')
+      }
+      return value
+    }
+    this.fail(char ? `Unexpected token ${JSON.stringify(char)}.` : 'Expected a JSON value.')
+  }
+}
+
+function escapePhpString(value: string): string {
+  let escaped = '"'
+  for (const char of value) {
+    const code = char.codePointAt(0)!
+    if (char === '"' || char === '\\' || char === '$') escaped += `\\${char}`
+    else if (code < 0x20 || code === 0x7f) escaped += `\\x${code.toString(16).padStart(2, '0')}`
+    else escaped += char
+  }
+  return `${escaped}"`
+}
+
+function toPhpLiteral(value: JsonValue, indent: number, depth = 0): string {
+  if (typeof value === 'string') return escapePhpString(value)
+  if (value === null || typeof value === 'boolean' || typeof value === 'number') return String(value)
+  const entries = Array.isArray(value)
+    ? value.map(item => toPhpLiteral(item, indent, depth + 1))
+    : Object.keys(value).map(key => `${escapePhpString(key)} => ${toPhpLiteral(value[key], indent, depth + 1)}`)
+  if (indent === 0 || entries.length === 0) return `array(${entries.join(', ')})`
+  const inner = ' '.repeat(indent * (depth + 1))
+  const outer = ' '.repeat(indent * depth)
+  return `array(\n${entries.map(entry => `${inner}${entry}`).join(',\n')}\n${outer})`
+}
+
+/** Convert bounded PHP array/serialized input to JSON or JSON to a PHP array literal; never executes code. */
 export function convertPhpJson(input: string, options: Record<string, string>): string {
   if (typeof input !== 'string') throw new Error('Input must be a string containing a PHP array or serialized value.')
   const safeOptions: ConverterOptions = options ?? {}
   const indent = getIndent(safeOptions)
+  const direction = safeOptions.direction ?? 'php-to-json'
+  if (direction !== 'php-to-json' && direction !== 'json-to-php') {
+    throw new Error('Invalid option "direction": expected "php-to-json" or "json-to-php".')
+  }
   const format = safeOptions.format ?? 'auto'
   if (format !== 'auto' && format !== 'array' && format !== 'serialized') {
     throw new Error('Invalid option "format": expected "auto", "array", or "serialized".')
   }
   assertSize(input, MAX_INPUT_LENGTH, 'Input')
-  if (!input.trim()) throw new Error('Paste a PHP array or serialized value to convert.')
+  if (!input.trim()) {
+    throw new Error(direction === 'json-to-php' ? 'Paste a JSON value to convert.' : 'Paste a PHP array or serialized value to convert.')
+  }
+
+  if (direction === 'json-to-php') {
+    const parsedJson = new LimitedJsonParser(input).parse()
+    const outputPhp = toPhpLiteral(parsedJson, indent)
+    assertSize(outputPhp, MAX_OUTPUT_LENGTH, 'Converted output')
+    return outputPhp
+  }
 
   let mode: 'array' | 'serialized'
   if (format === 'array') mode = 'array'

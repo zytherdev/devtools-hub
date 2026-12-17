@@ -19,13 +19,32 @@ test('random-number-generator follows the per-tool contract and is implemented',
   assert.equal(tool.href, '/random-number-generator')
   assert.equal(tool.status, 'implemented')
   assert.equal(typeof implementation.run, 'function')
-  assert.match(require('node:fs').readFileSync('app/tools/random-number-generator/Tool.tsx', 'utf8'), /UniversalTool/)
+  const component = require('node:fs').readFileSync('app/tools/random-number-generator/Tool.tsx', 'utf8')
+  assert.match(component, /Mínimo \(incluído\)/)
+  assert.match(component, /Máximo \(incluído\)/)
+  assert.match(component, /Não repetir resultados/)
+  assert.doesNotMatch(component, /UniversalTool/)
 })
 
 test('generates the requested count within inclusive bounds', () => {
   const values = implementation.run('', { min: '-5', max: '5', count: '100' }).split('\n').map(Number)
   assert.equal(values.length, 100)
   assert.ok(values.every(value => Number.isInteger(value) && value >= -5 && value <= 5))
+})
+
+test('includes both endpoints across the full JavaScript safe-integer range', () => {
+  const bytesByCall = [
+    new Uint8Array(7),
+    new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf8]),
+  ]
+  let call = 0
+  const result = withCrypto({ getRandomValues(bytes) { bytes.set(bytesByCall[call++]); return bytes } }, () => implementation.run('', {
+    min: '-9007199254740991',
+    max: '9007199254740991',
+    count: '2',
+  }))
+  assert.deepEqual(result.split('\n'), ['-9007199254740991', '9007199254740991'])
+  assert.equal(call, 2)
 })
 
 test('samples without modulo bias by rejecting candidates outside the range', () => {

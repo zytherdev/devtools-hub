@@ -17,7 +17,7 @@ The options panel starts with this JSON:
 ~~~
 The only accepted option is `algorithm`, which must be `SHA-256`, `SHA-384`, or `SHA-512`. Results are lowercase hexadecimal digests. The UTF-8 encoded input limit is 1 MiB; empty text is valid.
 ## Processing and privacy
-Hashing uses the browser's Web Crypto `SubtleCrypto.digest` API. Text is encoded as UTF-8 and processed locally; input is not intentionally uploaded. The tool requires browser Web Crypto, which is available in secure browser contexts. MD5 is not offered. These hashes are not keyed message authentication codes and do not make weak passwords safe to store.
+Hashing uses the browser's Web Crypto `SubtleCrypto.digest` API. The submitted text is encoded as UTF-8 and processed locally; input is not intentionally uploaded. Spaces, line breaks, and other characters are significant, and Unicode text is not normalized before hashing, so visually equivalent strings can produce different digests. This tool hashes text only, not the raw bytes of files. It requires browser Web Crypto, which is available in secure browser contexts. MD5 is not offered. These hashes are not keyed message authentication codes and do not make weak passwords safe to store; use a password-hashing scheme designed for that purpose instead.
 ## Contribution files
 - [definition.ts](definition.ts): metadata, category, status, sample input, defaults, and output extension.
 - [logic.ts](logic.ts): typed asynchronous `run(input, options)` entry point and input validation.

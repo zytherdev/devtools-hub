@@ -2,8 +2,8 @@ import type { ToolDefinition } from '@/app/tools/types'
 
 export const tool: ToolDefinition = {
   "id": "php-json-converter",
-  "name": "PHP Array to JSON",
-  "description": "Convert PHP arrays/serialized data to JSON format and vice versa.",
+  "name": "PHP ↔ JSON Converter",
+  "description": "Convert supported PHP arrays and serialized values to JSON, or JSON values to safe PHP array literals.",
   "icon": "fa-brands fa-php",
   "color": "#777bb4",
   "badge": "",
@@ -12,7 +12,8 @@ export const tool: ToolDefinition = {
   "status": "implemented",
   "exampleInput": "array(\"name\" => \"Ada\", \"active\" => true, \"roles\" => array(\"editor\", \"admin\"))",
   "defaultOptions": {
-    "format": "array",
+    "direction": "php-to-json",
+    "format": "auto",
     "indent": "2"
   },
   "outputExtension": "json"
