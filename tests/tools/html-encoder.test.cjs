@@ -21,6 +21,19 @@ test('HTML entity encoder escapes markup delimiters and decodes supported refere
   assert.equal(run('A &amp; &#x1F642;', { operation: 'decode' }), 'A & 🙂')
 })
 
+test('HTML entity encoder can emit decimal or hexadecimal references instead of named entities', () => {
+  const input = `© & <"'>` + String.fromCodePoint(0x1f642)
+  assert.equal(run(input, { operation: 'encode', entityStyle: 'decimal' }), '© &#38; &#60;&#34;&#39;&#62;🙂')
+  assert.equal(run(input, { operation: 'encode', entityStyle: 'hex' }), '© &#x26; &#x3C;&#x22;&#x27;&#x3E;🙂')
+  assert.equal(run('é🙂', { operation: 'encode', entityStyle: 'decimal', encodeNonAscii: 'true' }), '&#233;&#128578;')
+  assert.equal(run('é🙂', { operation: 'encode', entityStyle: 'hex', encodeNonAscii: 'true' }), '&#xE9;&#x1F642;')
+})
+
+test('HTML entity encoder rejects unsupported output styles and decode-only-inapplicable settings', () => {
+  assert.throws(() => run('<', { operation: 'encode', entityStyle: 'octal' }), /entityStyle.*named.*decimal.*hex/i)
+  assert.throws(() => run('&lt;', { operation: 'decode', entityStyle: 'hex' }), /applies only to encode/i)
+})
+
 test('HTML entity decoder replaces invalid numeric code points and remaps legacy C1 references', () => {
   assert.equal(run('&#0;|&#xD800;|&#1114112;|&#999999999999999999999999;', { operation: 'decode' }), '�|�|�|�')
   assert.equal(run('&#128;|&#130;|&#x9F;|&#129;', { operation: 'decode' }), '€|‚|Ÿ|\u0081')

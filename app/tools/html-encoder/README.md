@@ -23,6 +23,7 @@ The options panel starts with this JSON:
 ~~~json
 {
   "operation": "encode",
+  "entityStyle": "named",
   "encodeNonAscii": "false"
 }
 ~~~
@@ -31,7 +32,7 @@ Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepte
 
 ## Supported references and limits
 
-- Encoding always escapes `&`, `<`, `>`, `"`, and `'`. Set `encodeNonAscii` to the string `"true"` to encode other non-ASCII Unicode code points as uppercase hexadecimal numeric references.
+- Encoding always escapes `&`, `<`, `>`, `"`, and `'`. `entityStyle` can be `"named"` (default), `"decimal"`, or `"hex"` to select the output form for these five characters. Set `encodeNonAscii` to the string `"true"` to encode other non-ASCII Unicode code points using the selected numeric style.
 - Decoding supports decimal and hexadecimal numeric references and a deliberately limited, case-sensitive allowlist of common named references implemented in `logic.ts`; it is **not** a complete HTML5 named-character-reference table. Recognized references require a terminating semicolon. Unknown named references are preserved verbatim; malformed numeric syntax fails, while NUL, surrogate, out-of-range and oversized numeric values are replaced with U+FFFD, and legacy C1 values follow the [WHATWG numeric-reference rules](https://html.spec.whatwg.org/multipage/parsing.html#numeric-character-reference-end-state).
 - Encoding accepts up to 1 MiB of UTF-16 input; decoding accepts up to 3 MiB. Either operation is bounded to 12 MiB of output. Invalid unpaired UTF-16 surrogates and malformed Unicode numeric references are rejected. These are textual substitutions, not HTML parsing, sanitization, or browser-equivalent rendering.
 

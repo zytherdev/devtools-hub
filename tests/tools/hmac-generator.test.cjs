@@ -5,7 +5,7 @@ const test = require('node:test')
 const { createHmac, webcrypto } = require('node:crypto')
 const fs = require('node:fs')
 const { tool } = require('../../app/tools/hmac-generator/definition.ts')
-const { HMAC_ALGORITHMS, HMAC_ENCODINGS, MAX_INPUT_BYTES, MAX_SECRET_KEY_BYTES, run, truncateUtf8, utf8ByteLength } = require('../../app/tools/hmac-generator/logic.ts')
+const { HMAC_ALGORITHMS, HMAC_ENCODINGS, MAX_INPUT_BYTES, MAX_SECRET_KEY_BYTES, MAX_SIGNATURE_CHARS, run, verify, truncateUtf8, utf8ByteLength } = require('../../app/tools/hmac-generator/logic.ts')
 
 const nodeAlgorithms = { 'SHA-256': 'sha256', 'SHA-384': 'sha384', 'SHA-512': 'sha512' }
 
@@ -38,6 +38,10 @@ test('hmac-generator follows the implemented per-tool contract', () => {
   assert.match(source, /type=\{showSecretKey \? 'text' : 'password'\}/)
   assert.match(source, /const currentOperation = \+\+operationId\.current/)
   assert.match(source, /if \(operationId\.current === currentOperation\) setOutput\(result\)/)
+  assert.match(source, /value="verify" checked=\{mode === 'verify'\}/)
+  assert.match(source, /id="hmac-signature"/)
+  assert.match(source, /await verify\(input, verificationSignature/)
+  assert.match(source, /Signature is valid for this message and key\./)
   assert.doesNotMatch(source, /UniversalTool/)
 })
 
@@ -68,6 +72,40 @@ test('generates UTF-8 HMACs for every supported algorithm and encoding', async (
         if (encoding === 'base64url') assert.match(actual, /^[A-Za-z0-9_-]+$/)
       }
     }
+  })
+})
+
+test('verifies generated signatures for each algorithm and encoding and rejects mismatches', async () => {
+  await withWebCrypto(async () => {
+    const input = 'webhook payload — café 🌱'
+    const secretKey = 'shared-secret 🔐'
+    for (const algorithm of HMAC_ALGORITHMS) {
+      for (const encoding of HMAC_ENCODINGS) {
+        const options = { secretKey, algorithm, encoding }
+        const signature = await run(input, options)
+        assert.equal(await verify(input, signature, options), true, `${algorithm} ${encoding}`)
+        assert.equal(await verify(`${input}!`, signature, options), false, `changed message: ${algorithm} ${encoding}`)
+        assert.equal(await verify(input, `${signature.slice(0, -1)}${signature.endsWith('0') ? '1' : '0'}`, options), false, `changed signature: ${algorithm} ${encoding}`)
+      }
+    }
+  })
+})
+
+test('verification rejects malformed encodings without throwing and exposes a bounded signature input', async () => {
+  await withWebCrypto(async () => {
+    const options = { secretKey: 'verification-key', algorithm: 'SHA-256', encoding: 'hex' }
+    assert.equal(await verify('message', 'not-hex', options), false)
+    assert.equal(await verify('message', 'a'.repeat(129), options), false)
+    assert.equal(await verify('message', 'ab', options), false)
+    assert.equal(MAX_SIGNATURE_CHARS, 128)
+    await assert.rejects(verify('message', 123, options), /HMAC signature must be text/)
+
+    const signature = await run('message', { ...options, encoding: 'base64' })
+    assert.equal(await verify('message', `${signature.slice(0, -1)}!`, { ...options, encoding: 'base64' }), false)
+    assert.equal(await verify('message', signature.slice(0, -1), { ...options, encoding: 'base64' }), false)
+    const urlSignature = await run('message', { ...options, encoding: 'base64url' })
+    assert.equal(await verify('message', urlSignature, { ...options, encoding: 'base64url' }), true)
+    assert.equal(await verify('message', `${urlSignature}=`, { ...options, encoding: 'base64url' }), false)
   })
 })
 
@@ -130,6 +168,7 @@ test('fails clearly when browser Web Crypto is unavailable', async () => {
   Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined })
   try {
     await assert.rejects(run('text', { secretKey: 'secret' }), /Browser Web Crypto is unavailable/)
+    await assert.rejects(verify('text', '00', { secretKey: 'secret' }), /Browser Web Crypto is unavailable/)
   } finally {
     if (previous) Object.defineProperty(globalThis, 'crypto', previous)
     else delete globalThis.crypto

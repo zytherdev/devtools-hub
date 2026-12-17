@@ -2,7 +2,7 @@ const MAX_TEXT_LENGTH = 1024 * 1024
 const MAX_DECODE_INPUT_LENGTH = 3 * 1024 * 1024
 const MAX_OUTPUT_LENGTH = 12 * 1024 * 1024
 const MAX_ENTITY_LENGTH = 64
-const ALLOWED_OPTIONS = new Set(['operation', 'mode', 'action', 'encodeNonAscii'])
+const ALLOWED_OPTIONS = new Set(['operation', 'mode', 'action', 'encodeNonAscii', 'entityStyle'])
 
 // Deliberately explicit: decoding is a text substitution, never HTML parsing.
 const NAMED_ENTITIES: Readonly<Record<string, string>> = Object.freeze({
@@ -56,7 +56,7 @@ function assertWellFormedUnicode(value: string): void {
   }
 }
 
-function getOptions(options: Record<string, string>): { operation: 'encode' | 'decode'; encodeNonAscii: boolean } {
+function getOptions(options: Record<string, string>): { operation: 'encode' | 'decode'; encodeNonAscii: boolean; entityStyle: 'named' | 'decimal' | 'hex' } {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('HTML entity options must be an object containing string values.')
   }
@@ -80,11 +80,18 @@ function getOptions(options: Record<string, string>): { operation: 'encode' | 'd
   if (encodeNonAscii !== 'true' && encodeNonAscii !== 'false') {
     throw new Error('HTML entity option "encodeNonAscii" must be "true" or "false".')
   }
+  const entityStyle = options.entityStyle ?? 'named'
+  if (entityStyle !== 'named' && entityStyle !== 'decimal' && entityStyle !== 'hex') {
+    throw new Error('HTML entity option "entityStyle" must be "named", "decimal", or "hex".')
+  }
   const operation = (aliases[0] || 'encode') as 'encode' | 'decode'
   if (operation === 'decode' && encodeNonAscii === 'true') {
     throw new Error('HTML entity option "encodeNonAscii" applies only to encode operations.')
   }
-  return { operation, encodeNonAscii: encodeNonAscii === 'true' }
+  if (operation === 'decode' && entityStyle !== 'named') {
+    throw new Error('HTML entity option "entityStyle" applies only to encode operations.')
+  }
+  return { operation, encodeNonAscii: encodeNonAscii === 'true', entityStyle }
 }
 
 function appendBounded(parts: string[], value: string, currentLength: number, limit: number): number {
@@ -94,16 +101,23 @@ function appendBounded(parts: string[], value: string, currentLength: number, li
   return nextLength
 }
 
-function encode(input: string, encodeNonAscii: boolean): string {
+function encode(input: string, encodeNonAscii: boolean, entityStyle: 'named' | 'decimal' | 'hex'): string {
   if (input.length > MAX_TEXT_LENGTH) throw new RangeError('HTML entity text exceeds the 1 MiB processing limit.')
   assertWellFormedUnicode(input)
 
   const parts: string[] = []
   let outputLength = 0
   for (const character of input) {
-    const replacement = ENCODED_CHARACTERS[character]
     const codePoint = character.codePointAt(0) as number
-    const encoded = replacement ?? (encodeNonAscii && codePoint > 0x7f ? `&#x${codePoint.toString(16).toUpperCase()};` : character)
+    const replacement = ENCODED_CHARACTERS[character]
+    const numericReference = entityStyle === 'decimal'
+      ? `&#${codePoint};`
+      : `&#x${codePoint.toString(16).toUpperCase()};`
+    const encoded = replacement
+      ? entityStyle === 'named' ? replacement : numericReference
+      : encodeNonAscii && codePoint > 0x7f
+        ? numericReference
+        : character
     outputLength = appendBounded(parts, encoded, outputLength, MAX_OUTPUT_LENGTH)
   }
   return parts.join('')
@@ -175,7 +189,7 @@ function decode(input: string): string {
 export function transformHtmlEntities(input: string, options: Record<string, string>): string {
   if (typeof input !== 'string') throw new Error('HTML entity input must be text.')
   const parsed = getOptions(options)
-  return parsed.operation === 'encode' ? encode(input, parsed.encodeNonAscii) : decode(input)
+  return parsed.operation === 'encode' ? encode(input, parsed.encodeNonAscii, parsed.entityStyle) : decode(input)
 }
 
 export function run(input: string, options: Record<string, string> = {}): string {

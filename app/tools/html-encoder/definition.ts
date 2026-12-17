@@ -13,6 +13,7 @@ export const tool: ToolDefinition = {
   "exampleInput": "<div title=\"hello & welcome\">A &amp; B</div>",
   "defaultOptions": {
     "operation": "encode",
+    "entityStyle": "named",
     "encodeNonAscii": "false"
   },
   "outputExtension": "txt"

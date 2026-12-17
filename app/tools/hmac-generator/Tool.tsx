@@ -4,15 +4,20 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { runTool } from '@/app/lib/tools/toolEngine'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { HMAC_ALGORITHMS, HMAC_ENCODINGS, MAX_INPUT_BYTES, MAX_SECRET_KEY_BYTES, truncateUtf8, utf8ByteLength } from './logic'
+import { HMAC_ALGORITHMS, HMAC_ENCODINGS, MAX_INPUT_BYTES, MAX_SECRET_KEY_BYTES, MAX_SIGNATURE_CHARS, truncateUtf8, utf8ByteLength, verify } from './logic'
 import type { HmacAlgorithm, HmacEncoding } from './logic'
 import { tool } from './definition'
+
+type HmacMode = 'generate' | 'verify'
 
 export default function Tool() {
   const [input, setInput] = useState(tool.exampleInput)
   const [secretKey, setSecretKey] = useState('')
   const [algorithm, setAlgorithm] = useState<HmacAlgorithm>('SHA-256')
   const [encoding, setEncoding] = useState<HmacEncoding>('hex')
+  const [mode, setMode] = useState<HmacMode>('generate')
+  const [verificationSignature, setVerificationSignature] = useState('')
+  const [verificationResult, setVerificationResult] = useState<boolean | null>(null)
   const [output, setOutput] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -28,6 +33,7 @@ export default function Tool() {
     operationId.current += 1
     setBusy(false)
     setOutput('')
+    setVerificationResult(null)
     setError('')
     setCopied(false)
   }
@@ -37,14 +43,20 @@ export default function Tool() {
     const currentOperation = ++operationId.current
     setError('')
     setOutput('')
+    setVerificationResult(null)
     setCopied(false)
     setBusy(true)
     try {
-      const result = await runTool(tool.id, input, { secretKey, algorithm, encoding })
-      if (operationId.current === currentOperation) setOutput(result)
+      if (mode === 'verify') {
+        const matches = await verify(input, verificationSignature, { secretKey, algorithm, encoding })
+        if (operationId.current === currentOperation) setVerificationResult(matches)
+      } else {
+        const result = await runTool(tool.id, input, { secretKey, algorithm, encoding })
+        if (operationId.current === currentOperation) setOutput(result)
+      }
     } catch (cause) {
       if (operationId.current === currentOperation) {
-        setError(cause instanceof Error ? cause.message : 'Could not generate the HMAC.')
+        setError(cause instanceof Error ? cause.message : 'Could not process the HMAC.')
       }
     } finally {
       if (operationId.current === currentOperation) setBusy(false)
@@ -77,16 +89,33 @@ export default function Tool() {
     setBusy(false)
     setInput('')
     setSecretKey('')
+    setVerificationSignature('')
+    setVerificationResult(null)
     setOutput('')
     setError('')
     setCopied(false)
     setShowSecretKey(false)
     setLimitNotice('')
+    setMode('generate')
   }
 
   return (
     <div className="space-y-4">
       <form onSubmit={event => void handleSubmit(event)}>
+        <fieldset className="mb-4">
+          <legend className="mb-2 text-sm font-semibold text-primary">HMAC action</legend>
+          <div className="flex flex-wrap gap-4">
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-primary">
+              <input type="radio" name="hmac-mode" value="generate" checked={mode === 'generate'} onChange={() => { invalidateCurrentResult(); setMode('generate') }} className="accent-current" />
+              Generate signature
+            </label>
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-primary">
+              <input type="radio" name="hmac-mode" value="verify" checked={mode === 'verify'} onChange={() => { invalidateCurrentResult(); setMode('verify') }} className="accent-current" />
+              Verify signature
+            </label>
+          </div>
+        </fieldset>
+
         <div className="grid gap-4 lg:grid-cols-2">
           <ToolPanel>
             <label htmlFor="hmac-input" className="mb-3 block text-sm font-semibold text-primary">Message</label>
@@ -157,7 +186,7 @@ export default function Tool() {
                 </select>
               </div>
               <div>
-                <label htmlFor="hmac-encoding" className="mb-2 block text-sm font-medium text-primary">Output encoding</label>
+                <label htmlFor="hmac-encoding" className="mb-2 block text-sm font-medium text-primary">Signature encoding</label>
                 <select
                   id="hmac-encoding"
                   value={encoding}
@@ -171,10 +200,30 @@ export default function Tool() {
           </ToolPanel>
         </div>
 
+        {mode === 'verify' && (
+          <ToolPanel>
+            <label htmlFor="hmac-signature" className="mb-2 block text-sm font-semibold text-primary">Signature to verify</label>
+            <input
+              id="hmac-signature"
+              type="text"
+              value={verificationSignature}
+              maxLength={MAX_SIGNATURE_CHARS}
+              onChange={event => { invalidateCurrentResult(); setVerificationSignature(event.currentTarget.value) }}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={`Paste ${encoding} signature`}
+              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
+              aria-describedby="hmac-signature-hint"
+            />
+            <p id="hmac-signature-hint" className="mt-2 text-xs text-secondary">Paste the complete signature in the selected {encoding} encoding. Invalid formats are reported as non-matching.</p>
+          </ToolPanel>
+        )}
+
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="submit" disabled={busy} className="btn btn-primary min-h-10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50">
-            <i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-key'}`} aria-hidden="true" />
-            {busy ? 'Generating…' : 'Generate HMAC'}
+            <i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : mode === 'verify' ? 'fa-shield-halved' : 'fa-key'}`} aria-hidden="true" />
+            {busy ? 'Processing…' : mode === 'verify' ? 'Verify HMAC' : 'Generate HMAC'}
           </button>
           <button type="button" onClick={clear} className="btn btn-outline text-sm">Clear</button>
         </div>
@@ -182,30 +231,39 @@ export default function Tool() {
 
       {error && <p role="alert" className="rounded-lg border border-red-300/50 bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
 
-      <ToolPanel>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <label htmlFor="hmac-output" className="text-sm font-semibold text-primary">HMAC output</label>
-          <span role="status" aria-live="polite" aria-atomic="true" className="text-xs text-secondary">
-            {busy ? 'Generating…' : output ? `${output.length.toLocaleString()} characters generated` : 'Ready'}
-          </span>
-        </div>
-        <textarea
-          id="hmac-output"
-          value={output}
-          readOnly
-          spellCheck={false}
-          placeholder="Your HMAC will appear here…"
-          className="min-h-28 w-full resize-y rounded-lg border border-border bg-input-readonly p-3 font-mono text-sm text-primary placeholder:text-secondary focus:outline-none"
-        />
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => void copyOutput()} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40">
-            <i className={`fa-solid ${copied ? 'fa-check' : 'fa-copy'}`} aria-hidden="true" />{copied ? 'Copied' : 'Copy'}
-          </button>
-          <button type="button" onClick={downloadOutput} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40">
-            <i className="fa-solid fa-download" aria-hidden="true" />Download
-          </button>
-        </div>
-      </ToolPanel>
+      {mode === 'verify' ? (
+        <ToolPanel>
+          <h2 className="mb-3 text-sm font-semibold text-primary">Verification result</h2>
+          <p role="status" aria-live="polite" aria-atomic="true" className={`rounded-lg border px-4 py-3 text-sm ${verificationResult === true ? 'border-green-300/50 bg-green-50 text-green-800 dark:bg-green-950/30 dark:text-green-300' : verificationResult === false ? 'border-red-300/50 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300' : 'border-border bg-input-readonly text-secondary'}`}>
+            {busy ? 'Verifying signature…' : verificationResult === true ? 'Signature is valid for this message and key.' : verificationResult === false ? 'Signature does not match this message and key.' : 'Paste a signature and choose Verify HMAC.'}
+          </p>
+        </ToolPanel>
+      ) : (
+        <ToolPanel>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <label htmlFor="hmac-output" className="text-sm font-semibold text-primary">Generated HMAC</label>
+            <span role="status" aria-live="polite" aria-atomic="true" className="text-xs text-secondary">
+              {busy ? 'Generating…' : output ? `${output.length.toLocaleString()} characters generated` : 'Ready'}
+            </span>
+          </div>
+          <textarea
+            id="hmac-output"
+            value={output}
+            readOnly
+            spellCheck={false}
+            placeholder="Your HMAC will appear here…"
+            className="min-h-28 w-full resize-y rounded-lg border border-border bg-input-readonly p-3 font-mono text-sm text-primary placeholder:text-secondary focus:outline-none"
+          />
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => void copyOutput()} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40">
+              <i className={`fa-solid ${copied ? 'fa-check' : 'fa-copy'}`} aria-hidden="true" />{copied ? 'Copied' : 'Copy'}
+            </button>
+            <button type="button" onClick={downloadOutput} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40">
+              <i className="fa-solid fa-download" aria-hidden="true" />Download
+            </button>
+          </div>
+        </ToolPanel>
+      )}
 
       <p className="text-xs leading-5 text-secondary">
         HMAC is a message authentication code, not encryption or a password hash. The message and key are processed locally with browser Web Crypto and are not sent anywhere. Clear the key when finished.

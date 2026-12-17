@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'hmac-generator',
   name: 'HMAC Generator',
-  description: 'Generate SHA-256, SHA-384, or SHA-512 HMACs locally with a secret key and browser Web Crypto.',
+  description: 'Generate and verify SHA-256, SHA-384, or SHA-512 HMAC signatures locally with browser Web Crypto.',
   icon: 'fa-solid fa-key',
   color: '#ec4899',
   badge: '',

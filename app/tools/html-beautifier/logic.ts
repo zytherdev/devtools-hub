@@ -97,7 +97,23 @@ function isLayoutWhitespace(token: Token | undefined): boolean {
   return Boolean(token && token.kind === 'text' && /^\s*$/.test(token.raw))
 }
 
-function beautifyMarkup(source: string): string {
+type Indentation = '2' | '4' | 'tab'
+
+function getIndentation(options: Record<string, string>): string {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error('HTML formatting options must be an object.')
+  }
+  for (const key of Object.keys(options)) {
+    if (key !== 'indentation') throw new Error(`Unknown HTML formatting option: ${key}.`)
+  }
+  const indentation = (options.indentation ?? '2') as Indentation
+  if (!['2', '4', 'tab'].includes(indentation)) {
+    throw new Error('Indentation must be 2 spaces, 4 spaces, or a tab.')
+  }
+  return indentation === 'tab' ? '\t' : ' '.repeat(Number(indentation))
+}
+
+function beautifyMarkup(source: string, indentation: string): string {
   const tokens = tokenize(source)
   const stack: string[] = []
   const output: string[] = []
@@ -112,7 +128,7 @@ function beautifyMarkup(source: string): string {
     output.push(value)
   }
 
-  const indent = (depth: number) => '  '.repeat(depth)
+  const indent = (depth: number) => indentation.repeat(depth)
   const inPreservedText = () => stack.some((tag) => preservedTextTags.has(tag))
 
   for (let index = 0; index < tokens.length; index++) {
@@ -175,11 +191,10 @@ function beautifyMarkup(source: string): string {
   return output.join('').trim()
 }
 
-export function run(input: string, _options: Record<string, string>): string {
-  void _options
+export function run(input: string, options: Record<string, string> = {}): string {
   if (!input.trim()) throw new Error('Paste HTML markup to format.')
   if (input.length > MAX_INPUT_LENGTH) {
     throw new Error(`HTML input exceeds the ${MAX_INPUT_LENGTH.toLocaleString()} character limit.`)
   }
-  return beautifyMarkup(input)
+  return beautifyMarkup(input, getIndentation(options))
 }

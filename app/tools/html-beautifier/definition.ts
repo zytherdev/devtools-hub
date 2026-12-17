@@ -11,6 +11,6 @@ export const tool: ToolDefinition = {
   "categoryId": "html",
   "status": "implemented",
   "exampleInput": "<main><h1>Tools</h1><p>Format this markup.</p><ul><li>Fast</li><li>Private</li></ul></main>",
-  "defaultOptions": {},
-  "outputExtension": "txt"
+  "defaultOptions": { "indentation": "2" },
+  "outputExtension": "html"
 }

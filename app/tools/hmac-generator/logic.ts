@@ -10,6 +10,7 @@ const DEFAULT_ALGORITHM: HmacAlgorithm = 'SHA-256'
 const DEFAULT_ENCODING: HmacEncoding = 'hex'
 export const MAX_INPUT_BYTES = 1024 * 1024
 export const MAX_SECRET_KEY_BYTES = 64 * 1024
+export const MAX_SIGNATURE_CHARS = 128
 const ALLOWED_OPTIONS = new Set(['secretKey', 'algorithm', 'encoding'])
 
 export function utf8ByteLength(value: string): number {
@@ -111,27 +112,79 @@ function encodeDigest(digest: ArrayBuffer, encoding: HmacEncoding): string {
     : base64
 }
 
-/** Generate an HMAC locally with browser Web Crypto; neither the input nor key is sent elsewhere. */
-export async function run(input: string, options: ToolOptions = {}): Promise<string> {
-  const { secretKey, algorithm, encoding } = validateOptions(options)
-  if (typeof input !== 'string') throw new TypeError('HMAC input must be text.')
-  const inputBytes = encodeUtf8(input, 'HMAC input', MAX_INPUT_BYTES)
-  const keyBytes = encodeUtf8(secretKey, 'Secret key', MAX_SECRET_KEY_BYTES)
-  const subtle = globalThis.crypto?.subtle
-  if (!subtle || typeof subtle.importKey !== 'function' || typeof subtle.sign !== 'function') {
-    throw new Error('Browser Web Crypto is unavailable. Use a secure browser context to generate HMACs.')
+function decodeSignature(signature: string, encoding: HmacEncoding): Uint8Array | null {
+  if (signature.length === 0 || signature.length > MAX_SIGNATURE_CHARS) return null
+  if (encoding === 'hex') {
+    if (!/^(?:[0-9a-fA-F]{2})+$/.test(signature)) return null
+    return Uint8Array.from(signature.match(/.{2}/g) ?? [], pair => Number.parseInt(pair, 16))
   }
 
+  const isBase64Url = encoding === 'base64url'
+  const pattern = isBase64Url ? /^[A-Za-z0-9_-]+$/ : /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
+  if (!pattern.test(signature)) return null
+  const base64 = isBase64Url
+    ? signature.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (signature.length % 4)) % 4)
+    : signature
+
   try {
-    const key = await subtle.importKey(
-      'raw',
-      toArrayBuffer(keyBytes),
-      { name: 'HMAC', hash: { name: algorithm } },
-      false,
-      ['sign'],
-    )
+    const binary = atob(base64)
+    const bytes = Uint8Array.from(binary, character => character.charCodeAt(0))
+    return encodeDigest(toArrayBuffer(bytes), encoding) === signature ? bytes : null
+  } catch {
+    return null
+  }
+}
+
+function getSubtleCrypto(): SubtleCrypto {
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle || typeof subtle.importKey !== 'function' || typeof subtle.sign !== 'function' || typeof subtle.verify !== 'function') {
+    throw new Error('Browser Web Crypto is unavailable. Use a secure browser context to generate or verify HMACs.')
+  }
+  return subtle
+}
+
+async function importHmacKey(subtle: SubtleCrypto, keyBytes: Uint8Array, algorithm: HmacAlgorithm, usage: KeyUsage[]): Promise<CryptoKey> {
+  try {
+    return await subtle.importKey('raw', toArrayBuffer(keyBytes), { name: 'HMAC', hash: { name: algorithm } }, false, usage)
+  } catch {
+    throw new Error(`The ${algorithm} HMAC algorithm is unavailable in this browser.`)
+  }
+}
+
+function prepare(input: string, options: unknown) {
+  if (typeof input !== 'string') throw new TypeError('HMAC input must be text.')
+  const validated = validateOptions(options)
+  return {
+    ...validated,
+    inputBytes: encodeUtf8(input, 'HMAC input', MAX_INPUT_BYTES),
+    keyBytes: encodeUtf8(validated.secretKey, 'Secret key', MAX_SECRET_KEY_BYTES),
+  }
+}
+
+/** Generate an HMAC locally with browser Web Crypto; neither the input nor key is sent elsewhere. */
+export async function run(input: string, options: ToolOptions = {}): Promise<string> {
+  const { algorithm, encoding, inputBytes, keyBytes } = prepare(input, options)
+  const subtle = getSubtleCrypto()
+  const key = await importHmacKey(subtle, keyBytes, algorithm, ['sign'])
+  try {
     const signature = await subtle.sign('HMAC', key, toArrayBuffer(inputBytes))
     return encodeDigest(signature, encoding)
+  } catch {
+    throw new Error(`The ${algorithm} HMAC algorithm is unavailable in this browser.`)
+  }
+}
+
+/** Verify a pasted, correctly encoded HMAC locally without comparing secret-dependent strings. */
+export async function verify(input: string, signature: string, options: ToolOptions = {}): Promise<boolean> {
+  if (typeof signature !== 'string') throw new TypeError('HMAC signature must be text.')
+  const { algorithm, encoding, inputBytes, keyBytes } = prepare(input, options)
+  const signatureBytes = decodeSignature(signature, encoding)
+  if (!signatureBytes) return false
+
+  const subtle = getSubtleCrypto()
+  const key = await importHmacKey(subtle, keyBytes, algorithm, ['verify'])
+  try {
+    return await subtle.verify('HMAC', key, toArrayBuffer(signatureBytes), toArrayBuffer(inputBytes))
   } catch {
     throw new Error(`The ${algorithm} HMAC algorithm is unavailable in this browser.`)
   }

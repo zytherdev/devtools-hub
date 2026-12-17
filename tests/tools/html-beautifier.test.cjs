@@ -21,6 +21,15 @@ test('formats nested block markup and rejects empty input', () => {
   assert.throws(() => run('  ', {}), /Paste HTML/i)
 })
 
+test('supports selectable two-space, four-space, and tab indentation', () => {
+  const input = '<main><section><p>Ready</p></section></main>'
+  assert.equal(run(input), '<main>\n  <section>\n    <p>Ready</p>\n  </section>\n</main>')
+  assert.equal(run(input, { indentation: '4' }), '<main>\n    <section>\n        <p>Ready</p>\n    </section>\n</main>')
+  assert.equal(run(input, { indentation: 'tab' }), '<main>\n\t<section>\n\t\t<p>Ready</p>\n\t</section>\n</main>')
+  assert.throws(() => run(input, { indentation: '3' }), /Indentation must be/i)
+  assert.throws(() => run(input, { printWidth: '80' }), /Unknown HTML formatting option/i)
+})
+
 test('preserves inline text and whitespace between inline elements', () => {
   const input = '<p>Hello <strong>wide world</strong>! <em>Keep this space</em></p>'
   assert.equal(run(input, {}), input)
