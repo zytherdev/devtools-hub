@@ -6,7 +6,7 @@ const MAX_JSON_DEPTH = 64
 const MAX_JSON_NODES = 20_000
 const MAX_TOKEN_LENGTH = 256 * 1024
 const MAX_EXPIRATION_SECONDS = 10 * 365 * 24 * 60 * 60
-const ALLOWED_OPTIONS = new Set(['secret', 'header', 'expiresIn'])
+const ALLOWED_OPTIONS = new Set(['secret', 'header', 'expiresIn', 'includeIssuedAt'])
 const textEncoder = new TextEncoder()
 
 type JsonObject = Record<string, unknown>
@@ -192,7 +192,7 @@ function encodeBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
 }
 
-function parseOptions(options: Record<string, string>): { secret: string; header: JsonObject; expiresIn?: number } {
+function parseOptions(options: Record<string, string>): { secret: string; header: JsonObject; expiresIn?: number; includeIssuedAt: boolean } {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('JWT Generator options must be an object containing string values.')
   }
@@ -236,7 +236,10 @@ function parseOptions(options: Record<string, string>): { secret: string; header
       throw new RangeError('JWT "expiresIn" must not exceed 10 years (315,360,000 seconds).')
     }
   }
-  return { secret, header, expiresIn }
+  if (options.includeIssuedAt !== undefined && options.includeIssuedAt !== 'true' && options.includeIssuedAt !== 'false') {
+    throw new Error('JWT Generator option "includeIssuedAt" must be "true" or "false".')
+  }
+  return { secret, header, expiresIn, includeIssuedAt: options.includeIssuedAt === 'true' }
 }
 
 /** Generate a compact HS256 JWT locally. This does not contact a service or expose the signing secret. */
@@ -244,13 +247,20 @@ export async function generateJwt(input: string, options: Record<string, string>
   if (typeof input !== 'string') throw new Error('JWT payload input must be text containing a JSON object.')
   if (!input.trim()) throw new Error('Paste a JSON object to use as the JWT payload.')
   if (input.length > MAX_PAYLOAD_LENGTH) throw new RangeError('JWT payload exceeds the 128 KiB processing limit.')
-  const { secret, header, expiresIn } = parseOptions(options)
+  const { secret, header, expiresIn, includeIssuedAt } = parseOptions(options)
   const payload = parseJsonObject(input, 'JWT payload')
+  if (includeIssuedAt && Object.prototype.hasOwnProperty.call(payload, 'iat')) {
+    throw new Error('JWT payload already contains "iat"; remove it or disable the "includeIssuedAt" option.')
+  }
   if (expiresIn !== undefined) {
     if (Object.prototype.hasOwnProperty.call(payload, 'exp')) {
       throw new Error('JWT payload already contains "exp"; remove it or omit the "expiresIn" option.')
     }
-    payload.exp = Math.floor(Date.now() / 1000) + expiresIn
+  }
+  if (includeIssuedAt || expiresIn !== undefined) {
+    const now = Math.floor(Date.now() / 1000)
+    if (includeIssuedAt) payload.iat = now
+    if (expiresIn !== undefined) payload.exp = now + expiresIn
   }
 
   const encodedHeader = encodeBase64Url(textEncoder.encode(JSON.stringify(header)))

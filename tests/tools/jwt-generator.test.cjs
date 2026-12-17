@@ -22,6 +22,7 @@ test('JWT generator creates a compact local HS256 token', async () => {
   const decoded = JSON.parse(decode(token, {}))
   assert.equal(decoded.header.alg, 'HS256')
   assert.equal(decoded.payload.sub, 'demo')
+  assert.equal(Object.hasOwn(decoded.payload, 'iat'), false)
   assert.equal(decoded.security.signatureVerified, false)
 })
 
@@ -44,4 +45,19 @@ test('JWT generator rejects integers that JSON number handling would silently ro
   const token = await run('{"id":9007199254740991}', { secret })
   const decoded = JSON.parse(decode(token, {}))
   assert.equal(decoded.payload.id, Number.MAX_SAFE_INTEGER)
+})
+
+test('JWT generator can add an issued-at NumericDate without overwriting claims', async () => {
+  const secret = '0123456789abcdef0123456789abcdef'
+  const before = Math.floor(Date.now() / 1000)
+  const token = await run('{"sub":"demo"}', { secret, includeIssuedAt: 'true', expiresIn: '60' })
+  const decoded = JSON.parse(decode(token, {}))
+  const after = Math.floor(Date.now() / 1000)
+
+  assert.ok(decoded.payload.iat >= before && decoded.payload.iat <= after)
+  assert.equal(decoded.payload.exp, decoded.payload.iat + 60)
+  await assert.rejects(
+    run('{"iat":123}', { secret, includeIssuedAt: 'true' }),
+    /already contains "iat"; remove it or disable/i,
+  )
 })

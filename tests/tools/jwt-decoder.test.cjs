@@ -26,6 +26,32 @@ test('JWT decoder marks data untrusted and redacts credential-like claims', () =
   assert.equal(decoded.security.trusted, false)
 })
 
+test('JWT decoder provides an informational NumericDate breakdown for registered time claims', () => {
+  const now = Math.floor(Date.now() / 1000)
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')
+  const payload = Buffer.from(JSON.stringify({ exp: now - 1, nbf: now + 60, iat: now + 3600 })).toString('base64url')
+  const decoded = JSON.parse(run(`${header}.${payload}.AA`, {}))
+
+  assert.equal(decoded.claimAnalysis.temporal.exp.status, 'expired')
+  assert.equal(decoded.claimAnalysis.temporal.exp.timestamp, new Date((now - 1) * 1000).toISOString())
+  assert.equal(decoded.claimAnalysis.temporal.nbf.status, 'not-yet-valid')
+  assert.equal(decoded.claimAnalysis.temporal.iat.status, 'future-issued')
+  assert.match(decoded.claimAnalysis.evaluatedAt, /^\d{4}-\d\d-\d\dT/)
+  assert.match(decoded.claimAnalysis.note, /informational snapshot only/i)
+  assert.equal(decoded.security.signatureVerified, false)
+})
+
+test('JWT decoder labels malformed and unrenderable NumericDate claims instead of treating them as valid', () => {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256' })).toString('base64url')
+  const payload = Buffer.from(JSON.stringify({ exp: 'tomorrow', nbf: null, iat: 1e20 })).toString('base64url')
+  const decoded = JSON.parse(run(`${header}.${payload}.AA`, {}))
+
+  assert.equal(decoded.claimAnalysis.temporal.exp.status, 'invalid')
+  assert.equal(decoded.claimAnalysis.temporal.nbf.status, 'invalid')
+  assert.equal(decoded.claimAnalysis.temporal.iat.status, 'out-of-range')
+  assert.equal(decoded.claimAnalysis.temporal.iat.timestamp, null)
+})
+
 test('JWT decoder rejects malformed compact tokens', () => {
   assert.throws(() => run('not-a-jwt', {}), /expected exactly three/i)
 })

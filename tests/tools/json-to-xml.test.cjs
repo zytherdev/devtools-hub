@@ -17,6 +17,14 @@ test('JSON to XML escapes scalar text and repeats array element names', () => {
   assert.equal(output, '<?xml version="1.0" encoding="UTF-8"?>\n<catalog><name>A &amp; B &lt;tag&gt;</name><items>1</items><items>2</items><empty></empty></catalog>')
 })
 
+test('maps -property keys to escaped XML attributes and #text to mixed element content', () => {
+  const output = run('{"user":{"-id":"A & \\"B\\"","-active":true,"-empty":null,"role":"admin","#text":"Ada <Lovelace>"}}', {})
+  assert.equal(output, '<?xml version="1.0" encoding="UTF-8"?>\n<root><user id="A &amp; &quot;B&quot;" active="true" empty=""><role>admin</role>Ada &lt;Lovelace&gt;</user></root>')
+  assert.throws(() => run('{"user":{"-bad key":"x"}}', {}), /attribute name.*supported XML name/i)
+  assert.throws(() => run('{"user":{"-id":{"nested":1}}}', {}), /attribute.*scalar JSON value/i)
+  assert.throws(() => run('{"user":{"#text":["not","scalar"]}}', {}), /#text value.*scalar JSON value/i)
+})
+
 test('rejects invalid XML root and property names rather than silently renaming them', () => {
   assert.throws(() => run('{"x":1}', { rootName: '1invalid' }), /root element.*supported XML name/i)
   assert.throws(() => run('{"bad key":1}', {}), /element name.*supported XML name/i)

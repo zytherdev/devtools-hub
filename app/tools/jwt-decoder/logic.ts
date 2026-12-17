@@ -104,6 +104,32 @@ function redactSensitiveClaims(value: unknown): unknown {
   return visit(value)
 }
 
+type TemporalClaimName = 'exp' | 'nbf' | 'iat'
+type TemporalClaimStatus = 'missing' | 'invalid' | 'out-of-range' | 'expired' | 'active' | 'not-yet-valid' | 'future-issued' | 'issued'
+
+function inspectTemporalClaim(
+  payload: Record<string, unknown>,
+  name: TemporalClaimName,
+  nowSeconds: number,
+): { value: number | null; timestamp: string | null; status: TemporalClaimStatus } {
+  if (!Object.prototype.hasOwnProperty.call(payload, name)) {
+    return { value: null, timestamp: null, status: 'missing' }
+  }
+
+  const value = payload[name]
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return { value: null, timestamp: null, status: 'invalid' }
+  }
+
+  const timestampMs = value * 1000
+  const timestamp = Math.abs(timestampMs) <= 8.64e15 ? new Date(timestampMs).toISOString() : null
+  if (timestamp === null) return { value, timestamp: null, status: 'out-of-range' }
+
+  if (name === 'exp') return { value, timestamp, status: nowSeconds >= value ? 'expired' : 'active' }
+  if (name === 'nbf') return { value, timestamp, status: nowSeconds < value ? 'not-yet-valid' : 'active' }
+  return { value, timestamp, status: nowSeconds < value ? 'future-issued' : 'issued' }
+}
+
 /** Decode a compact JWT locally for inspection; this does not verify its signature or trustworthiness. */
 export function decodeJwt(input: string, options: Record<string, string>): string {
   if (typeof input !== 'string') throw new Error('JWT input must be text.')
@@ -131,9 +157,21 @@ export function decodeJwt(input: string, options: Record<string, string>): strin
     throw new Error('JWT with alg "none" must have an empty signature segment.')
   }
 
+  const now = Date.now()
+  const nowSeconds = now / 1000
+
   const result = {
     header: redactSensitiveClaims(header),
     payload: redactSensitiveClaims(payload),
+    claimAnalysis: {
+      evaluatedAt: new Date(now).toISOString(),
+      temporal: {
+        exp: inspectTemporalClaim(payload, 'exp', nowSeconds),
+        nbf: inspectTemporalClaim(payload, 'nbf', nowSeconds),
+        iat: inspectTemporalClaim(payload, 'iat', nowSeconds),
+      },
+      note: 'Temporal claim statuses are an informational snapshot only. They do not validate the JWT, account for application-specific clock leeway, or establish trust.',
+    },
     signature: {
       present: encodedSignature.length > 0,
       encodedLength: encodedSignature.length,
