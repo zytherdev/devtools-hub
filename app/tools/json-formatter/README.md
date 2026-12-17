@@ -24,7 +24,7 @@ Formatting and key sorting accept indentation from 0 to 10 spaces; the UI offers
 
 CSV cells are quoted and embedded quotes doubled, so delimiters, quotes, and line breaks remain within their field. Values such as `0`, `false`, and `null` are emitted as text rather than being replaced by empty strings. Columns are the union of keys in the input objects; missing cells are empty. Nested arrays and objects are compact JSON text in their cell.
 
-Input is limited to 1,000,000 characters, parsed JSON nesting is limited to 100 levels, and generated output is limited to 5,000,000 characters. Unescape rejects malformed JSON escapes and unescaped control characters instead of silently leaving them in place.
+Input is limited to 1,000,000 characters, parsed JSON nesting is limited to 100 levels, and generated output is limited to 5,000,000 characters. Validate checks JSON syntax; transformations additionally reject numeric tokens whose value would change when represented by JavaScript numbers (for example, `9007199254740993`, `1e400`, or `-0`). Quote such values to preserve them as text. This avoids silently rounding large numbers or turning overflow/underflow into `null` or `0`. Unescape rejects malformed JSON escapes and unescaped control characters instead of silently leaving them in place.
 
 ## Example input
 

@@ -55,8 +55,9 @@ export default function JSONFormatter() {
         setIsValid(true)
         setStatus('Valid JSON.')
       } catch (cause) {
+        setIsValid(true)
         setError(cause instanceof Error ? cause.message : 'Could not format the validated JSON.')
-        setStatus('Could not process the input.')
+        setStatus('Valid JSON syntax; could not produce the formatted output.')
       }
       return
     }
@@ -271,6 +272,7 @@ export default function JSONFormatter() {
         <ul className="space-y-1 text-sm text-secondary">
           <li>Press <kbd className="rounded border border-border bg-input px-1.5 py-0.5">Ctrl</kbd> or <kbd className="rounded border border-border bg-input px-1.5 py-0.5">⌘</kbd> + <kbd className="rounded border border-border bg-input px-1.5 py-0.5">Enter</kbd> to process.</li>
           <li>Processing happens locally in your browser; input is not uploaded.</li>
+          <li>Numbers that JavaScript cannot preserve exactly are rejected to avoid silent rounding; quote them to keep their exact digits as text.</li>
           <li>CSV formula protection prefixes spreadsheet formula-like cells with an apostrophe; disable it only when you explicitly need the original cell contents.</li>
           <li>CSV accepts a non-empty array of objects; YAML output uses the installed YAML serializer.</li>
         </ul>

@@ -34,6 +34,19 @@ test('reports different-length arrays as one changed value and handles equality'
   assert.deepEqual(JSON.parse(implementation.run('{"before":{"x":1},"after":{"x":1}}')), { added: [], removed: [], changed: [] })
 })
 
+test('treats negative zero as equal to zero, which JSON output cannot distinguish', () => {
+  assert.deepEqual(JSON.parse(implementation.run('{"before":-0,"after":0}')), { added: [], removed: [], changed: [] })
+})
+
+test('enforces depth and node limits inside added or removed subtrees', () => {
+  let deeplyNested = 0
+  for (let index = 0; index < 51; index += 1) deeplyNested = [deeplyNested]
+  assert.throws(() => implementation.run(JSON.stringify({ before: {}, after: { added: deeplyNested } })), /maximum depth/)
+
+  const manyNodes = new Array(100_001).fill(0)
+  assert.throws(() => implementation.run(JSON.stringify({ before: {}, after: { added: manyNodes } })), /100,000-node limit/)
+})
+
 test('rejects malformed payloads, options, excessive depth, and oversized input', () => {
   for (const input of ['', '{', '[]', '{"before":1}', '{"before":1,"after":2,"extra":3}']) assert.throws(() => implementation.run(input, {}))
   assert.throws(() => implementation.run('{"before":1,"after":2}', { extra: 'x' }), /does not accept options/)

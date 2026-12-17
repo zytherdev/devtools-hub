@@ -19,7 +19,7 @@ function checkInput(code: string): void {
   if (code.length > MAX_INPUT_CHARS) throw new Error(`Input exceeds the ${MAX_INPUT_CHARS.toLocaleString()} character limit.`)
 }
 
-function parseJSON(code: string): JsonValue {
+function parseJSON(code: string, options: { requireExactNumbers?: boolean } = {}): JsonValue {
   checkInput(code)
   if (!code.trim()) throw new Error('Input is empty.')
 
@@ -30,8 +30,68 @@ function parseJSON(code: string): JsonValue {
     throw new Error(`Invalid JSON: ${(cause as Error).message}`)
   }
 
+  if (options.requireExactNumbers !== false) assertExactJSONNumbers(code)
   assertJSONDepth(parsed)
   return parsed
+}
+
+function normalizeDecimal(token: string): string | null {
+  const exponentIndex = token.search(/[eE]/)
+  const mantissa = exponentIndex === -1 ? token : token.slice(0, exponentIndex)
+  const exponent = exponentIndex === -1 ? 0 : Number(token.slice(exponentIndex + 1))
+  if (!Number.isFinite(exponent)) return null
+
+  const negative = mantissa.startsWith('-')
+  const unsigned = negative ? mantissa.slice(1) : mantissa
+  const [whole, fraction = ''] = unsigned.split('.')
+  let digits = `${whole}${fraction}`.replace(/^0+/, '')
+  if (!digits) return '0'
+
+  const withoutTrailingZeros = digits.replace(/0+$/, '')
+  const trailingZeroCount = digits.length - withoutTrailingZeros.length
+  digits = withoutTrailingZeros
+  const power = exponent - fraction.length + trailingZeroCount
+  return `${negative ? '-' : ''}${digits}e${power}`
+}
+
+function assertExactJSONNumbers(code: string): void {
+  const numberPattern = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y
+  let index = 0
+
+  while (index < code.length) {
+    const character = code[index]
+    if (character === '"') {
+      index += 1
+      while (index < code.length) {
+        if (code[index] === '\\') {
+          index += 2
+        } else if (code[index++] === '"') {
+          break
+        }
+      }
+      continue
+    }
+
+    if (character === '-' || (character >= '0' && character <= '9')) {
+      numberPattern.lastIndex = index
+      const match = numberPattern.exec(code)
+      if (match) {
+        const token = match[0]
+        const value = Number(token)
+        if (
+          !Number.isFinite(value) ||
+          (token.startsWith('-') && value === 0) ||
+          normalizeDecimal(token) !== normalizeDecimal(String(value))
+        ) {
+          throw new Error('A JSON number cannot be represented exactly by JavaScript without changing its value. Quote the value to preserve it as text.')
+        }
+        index = numberPattern.lastIndex
+        continue
+      }
+    }
+
+    index += 1
+  }
 }
 
 function assertJSONDepth(value: JsonValue): void {
@@ -74,7 +134,7 @@ export function minifyJSON(code: string): string {
 
 export function validateJSON(code: string): { valid: boolean; error?: string } {
   try {
-    parseJSON(code)
+    parseJSON(code, { requireExactNumbers: false })
     return { valid: true }
   } catch (cause) {
     return { valid: false, error: (cause as Error).message }

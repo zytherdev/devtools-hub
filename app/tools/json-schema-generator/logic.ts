@@ -99,6 +99,8 @@ function validateJson(input: string, options: Record<string, string>): string {
 
   const data = parseJson(input, 'input') as JsonValue
   const schema = parseJson(schemaText, 'schema') as AnySchema
+  assertExactJsonNumbers(input, 'JSON input')
+  assertExactJsonNumbers(schemaText, 'JSON Schema')
   assertJsonBounds(data, 'JSON input')
   assertJsonBounds(schema, 'JSON Schema')
 
@@ -144,6 +146,63 @@ function parseJson(input: string, label: string): unknown {
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'unknown parse error'
     throw new Error(`Invalid JSON ${label}: ${detail}`)
+  }
+}
+
+function normalizeDecimal(token: string): string | null {
+  const exponentIndex = token.search(/[eE]/)
+  const mantissa = exponentIndex === -1 ? token : token.slice(0, exponentIndex)
+  const exponent = exponentIndex === -1 ? 0 : Number(token.slice(exponentIndex + 1))
+  if (!Number.isFinite(exponent)) return null
+
+  const negative = mantissa.startsWith('-')
+  const unsigned = negative ? mantissa.slice(1) : mantissa
+  const [whole, fraction = ''] = unsigned.split('.')
+  let digits = `${whole}${fraction}`.replace(/^0+/, '')
+  if (!digits) return '0'
+
+  const withoutTrailingZeros = digits.replace(/0+$/, '')
+  const trailingZeroCount = digits.length - withoutTrailingZeros.length
+  digits = withoutTrailingZeros
+  const power = exponent - fraction.length + trailingZeroCount
+  return `${negative ? '-' : ''}${digits}e${power}`
+}
+
+/** Prevent JSON.parse rounding or overflowing numeric tokens before Ajv sees them. */
+function assertExactJsonNumbers(source: string, label: string): void {
+  const numberPattern = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y
+  let index = 0
+
+  while (index < source.length) {
+    const character = source[index]
+    if (character === '"') {
+      index += 1
+      while (index < source.length) {
+        if (source[index] === '\\') index += 2
+        else if (source[index++] === '"') break
+      }
+      continue
+    }
+
+    if (character === '-' || (character >= '0' && character <= '9')) {
+      numberPattern.lastIndex = index
+      const match = numberPattern.exec(source)
+      if (match) {
+        const token = match[0]
+        const value = Number(token)
+        if (
+          !Number.isFinite(value) ||
+          (token.startsWith('-') && value === 0) ||
+          normalizeDecimal(token) !== normalizeDecimal(String(value))
+        ) {
+          throw new Error(`${label} contains a number that JavaScript would change while parsing (${token}). Revise the value to avoid precision loss.`)
+        }
+        index = numberPattern.lastIndex
+        continue
+      }
+    }
+
+    index += 1
   }
 }
 

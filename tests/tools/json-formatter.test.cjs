@@ -37,6 +37,24 @@ test('JSON validation rejects invalid syntax, raw controls, and empty input', ()
   assert.throws(() => run('{"ok":}', { mode: 'format' }), /Invalid JSON/)
 })
 
+test('JSON transformations reject numeric values that JavaScript serialization would change', () => {
+  for (const source of [
+    '{"n":9007199254740993}',
+    '{"n":1e400}',
+    '{"n":0.10000000000000001}',
+    '{"n":1e-400}',
+    '{"n":-0}',
+  ]) {
+    assert.equal(validateJSON(source).valid, true, source)
+    assert.throws(() => run(source, { mode: 'format' }), /cannot be represented exactly/, source)
+    assert.throws(() => run(source, { mode: 'validate' }), /cannot be represented exactly/, source)
+  }
+
+  const exactValues = '{"large":9007199254740992,"exponent":1e20,"fraction":0.1,"small":5e-324,"text":"9007199254740993"}'
+  assert.deepEqual(JSON.parse(formatJSON(exactValues)), JSON.parse(exactValues))
+  assert.equal(validateJSON(exactValues).valid, true)
+})
+
 test('JSON string escaping encodes every control and unescaping rejects malformed escapes', () => {
   const original = 'quote " slash \\ controls: \u0000\b\f\n\r\t\u001f'
   const escaped = escapeJSON(original)

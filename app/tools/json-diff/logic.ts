@@ -16,6 +16,26 @@ function pointer(path: string, key: string | number): string {
   return `${path}/${String(key).replace(/~/g, '~0').replace(/\//g, '~1')}`
 }
 
+function validateTree(root: unknown, state: { nodes: number }): void {
+  const pending: Array<{ value: unknown; depth: number }> = [{ value: root, depth: 0 }]
+  while (pending.length > 0) {
+    const current = pending.pop()!
+    state.nodes += 1
+    if (state.nodes > MAX_NODES) throw new Error(`Comparison exceeds the ${MAX_NODES.toLocaleString('en-US')}-node limit.`)
+    if (current.depth > MAX_DEPTH) throw new Error(`Comparison exceeds the maximum depth of ${MAX_DEPTH}.`)
+
+    if (Array.isArray(current.value)) {
+      for (let index = current.value.length - 1; index >= 0; index -= 1) {
+        pending.push({ value: current.value[index], depth: current.depth + 1 })
+      }
+    } else if (isObject(current.value)) {
+      for (const key of Object.keys(current.value)) {
+        pending.push({ value: current.value[key], depth: current.depth + 1 })
+      }
+    }
+  }
+}
+
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string') throw new Error('Input must be text.')
   if (input.length > MAX_INPUT_CHARACTERS) throw new Error(`Input must be no more than ${MAX_INPUT_CHARACTERS.toLocaleString('en-US')} characters.`)
@@ -28,6 +48,10 @@ export function run(input: string, options: ToolOptions = {}): string {
     throw new Error('Input must contain exactly the before and after properties.')
   }
 
+  const validation = { nodes: 0 }
+  validateTree(parsed.before, validation)
+  validateTree(parsed.after, validation)
+
   const added: Difference[] = []
   const removed: Difference[] = []
   const changed: Difference[] = []
@@ -37,7 +61,8 @@ export function run(input: string, options: ToolOptions = {}): string {
     visited += 1
     if (visited > MAX_NODES) throw new Error(`Comparison exceeds the ${MAX_NODES.toLocaleString('en-US')}-node limit.`)
     if (depth > MAX_DEPTH) throw new Error(`Comparison exceeds the maximum depth of ${MAX_DEPTH}.`)
-    if (Object.is(before, after)) return
+    // JSON serialization cannot preserve the distinction between -0 and 0.
+    if (before === after) return
 
     if (isObject(before) && isObject(after)) {
       const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()

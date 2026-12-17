@@ -53,6 +53,25 @@ test('validation supports Draft 7 and standard format checks', () => {
   assert.equal(JSON.parse(run('"not a date"', { mode: 'validate', schema: draft7 })).valid, false)
 })
 
+test('validation rejects numeric tokens that JavaScript parsing would round or overflow', () => {
+  for (const data of ['9007199254740993', '1e400', '1e-400', '-0']) {
+    assert.throws(
+      () => run(data, { mode: 'validate', schema: '{"type":"number"}' }),
+      /JSON input contains a number that JavaScript would change/,
+      data,
+    )
+  }
+
+  assert.throws(
+    () => run('0', { mode: 'validate', schema: '{"const":9007199254740993}' }),
+    /JSON Schema contains a number that JavaScript would change/,
+  )
+
+  const safeNumbers = '{"integer":9007199254740992,"decimal":0.1,"text":"9007199254740993"}'
+  const schema = '{"type":"object","properties":{"integer":{"type":"integer"},"decimal":{"type":"number"},"text":{"type":"string"}}}'
+  assert.equal(JSON.parse(run(safeNumbers, { mode: 'validate', schema })).valid, true)
+})
+
 test('validation rejects malformed schemas, malformed data, and unresolved external references', () => {
   assert.throws(() => run('{"x":1}', { mode: 'validate' }), /schema option/)
   assert.throws(() => run('{', { mode: 'validate', schema: '{"type":"object"}' }), /Invalid JSON input/)

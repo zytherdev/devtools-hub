@@ -35,7 +35,7 @@ JSON Schema:
 
 ## Limits, privacy, and security
 
-The input is limited to 1 MB; schemas are limited to 250 KB. Both are checked for a maximum depth of 100 and 100,000 nodes. Validation runs locally in the browser using Ajv and `ajv-formats`; no input or schema is uploaded. External `$ref` schemas are not downloaded or resolved from the network. Use schemas you trust: JSON Schema regular-expression patterns are executable validation expressions and may consume significant local CPU.
+The input is limited to 1 MB; schemas are limited to 250 KB. Both are checked for a maximum depth of 100 and 100,000 nodes. Validation runs locally in the browser using Ajv and `ajv-formats`; no input or schema is uploaded. External `$ref` schemas are not downloaded or resolved from the network. To avoid validating rounded approximations, validation rejects JSON number tokens JavaScript would change while parsing (for example, unsafe large integers, overflow/underflow, and negative zero); revise those values before validating. Use schemas you trust: JSON Schema regular-expression patterns are executable validation expressions and may consume significant local CPU.
 
 ## Files
 
