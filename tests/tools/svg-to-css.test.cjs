@@ -59,6 +59,21 @@ test('percent-encodes URI-sensitive SVG text and survives URI decoding', () => {
   assert.equal(decodeURIComponent(encoded), source)
 })
 
+test('supports UTF-8 Base64 data URLs in every CSS output mode', () => {
+  const source = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>café 🧪 #1</text></svg>'
+  const formats = ['background-image', 'mask-image', 'content', 'url']
+
+  for (const format of formats) {
+    const output = implementation.run(source, { format, encoding: 'base64' })
+    assert.match(output, /data:image\/svg\+xml;base64,/)
+    const encoded = output.match(/data:image\/svg\+xml;base64,([^"\s)]+)/)?.[1]
+    assert.ok(encoded, `${format} output should contain a Base64 payload`)
+    assert.equal(Buffer.from(encoded, 'base64').toString('utf8'), source)
+  }
+
+  assert.throws(() => implementation.run(source, { encoding: 'invalid' }), /Encoding must be/)
+})
+
 test('structural scanner rejects malformed XML and reports its scope honestly', () => {
   const malformed = [
     '<svg viewBox="0 0 1 1"><g></svg>',

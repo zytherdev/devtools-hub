@@ -1,7 +1,9 @@
 export type SVGOutputFormat = 'background-image' | 'mask-image' | 'content' | 'url'
+export type SVGDataEncoding = 'percent' | 'base64'
 
 export interface SVGConversionOptions {
   format: SVGOutputFormat
+  encoding: SVGDataEncoding
   addPrefix: boolean
   prefix: string
   optimize: boolean
@@ -12,6 +14,7 @@ export const MAX_SVG_INPUT_LENGTH = 200_000
 
 export const defaultSVGOptions: SVGConversionOptions = {
   format: 'background-image',
+  encoding: 'percent',
   addPrefix: true,
   prefix: 'icon',
   optimize: true,
@@ -19,6 +22,7 @@ export const defaultSVGOptions: SVGConversionOptions = {
 }
 
 const validFormats = new Set<SVGOutputFormat>(['background-image', 'mask-image', 'content', 'url'])
+const validEncodings = new Set<SVGDataEncoding>(['percent', 'base64'])
 const validEntities = new Set(['amp', 'lt', 'gt', 'apos', 'quot'])
 
 function isXMLSpace(character: string): boolean {
@@ -273,6 +277,7 @@ function normalizeOptions(options: Partial<SVGConversionOptions>): SVGConversion
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Options must be an object.')
   const opts = { ...defaultSVGOptions, ...options }
   if (!validFormats.has(opts.format)) throw new Error('Format must be background-image, mask-image, content, or url.')
+  if (!validEncodings.has(opts.encoding)) throw new Error('Encoding must be percent or base64.')
   if (typeof opts.addPrefix !== 'boolean' || typeof opts.optimize !== 'boolean' || typeof opts.minify !== 'boolean') {
     throw new Error('addPrefix, optimize, and minify options must be boolean.')
   }
@@ -291,23 +296,24 @@ export function svgToCSS(svg: string, options: Partial<SVGConversionOptions> = {
   const opts = normalizeOptions(options)
   inspectSVG(svg)
   const processed = opts.optimize ? compressSVG(svg) : svg.trim()
-  const encoded = encodeSVG(processed)
+  const encoded = encodeSVG(processed, opts.encoding)
+  const dataURI = `data:image/svg+xml${opts.encoding === 'base64' ? ';base64' : ''},${encoded}`
   const className = opts.addPrefix ? `.${opts.prefix}` : ''
   const selector = className || ':root'
   let css: string
 
   switch (opts.format) {
     case 'background-image':
-      css = `${selector} {\n  background-image: url("data:image/svg+xml,${encoded}");\n  background-repeat: no-repeat;\n  background-size: contain;\n}`
+      css = `${selector} {\n  background-image: url("${dataURI}");\n  background-repeat: no-repeat;\n  background-size: contain;\n}`
       break
     case 'mask-image':
-      css = `${selector} {\n  mask-image: url("data:image/svg+xml,${encoded}");\n  mask-size: contain;\n  mask-repeat: no-repeat;\n  -webkit-mask-image: url("data:image/svg+xml,${encoded}");\n  -webkit-mask-size: contain;\n  -webkit-mask-repeat: no-repeat;\n}`
+      css = `${selector} {\n  mask-image: url("${dataURI}");\n  mask-size: contain;\n  mask-repeat: no-repeat;\n  -webkit-mask-image: url("${dataURI}");\n  -webkit-mask-size: contain;\n  -webkit-mask-repeat: no-repeat;\n}`
       break
     case 'content':
-      css = `${className ? `${className}::before` : ':root::before'} {\n  content: url("data:image/svg+xml,${encoded}");\n}`
+      css = `${className ? `${className}::before` : ':root::before'} {\n  content: url("${dataURI}");\n}`
       break
     case 'url':
-      css = `url("data:image/svg+xml,${encoded}")`
+      css = `url("${dataURI}")`
       break
   }
 
@@ -318,8 +324,19 @@ function minifyCSS(css: string): string {
   return css.replace(/\s+/g, ' ').replace(/\s*([{}:;])\s*/g, '$1').trim()
 }
 
-export function encodeSVG(svg: string): string {
-  return encodeURIComponent(svg).replace(/[!'()*]/g, character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)
+export function encodeSVG(svg: string, encoding: SVGDataEncoding = 'percent'): string {
+  if (encoding === 'percent') {
+    return encodeURIComponent(svg).replace(/[!'()*]/g, character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)
+  }
+  if (encoding !== 'base64') throw new Error('Encoding must be percent or base64.')
+
+  const bytes = new TextEncoder().encode(svg)
+  let binary = ''
+  // Keep each spread below engine argument-count limits, even at the input cap.
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
+  }
+  return btoa(binary)
 }
 
 export function isValidSVG(svg: string): boolean {

@@ -130,8 +130,14 @@ export default function TextStatisticsTool() {
       {statistics && (
         <ToolPanel className="mt-4 p-4 sm:p-5">
           <h2 className="mb-4 text-sm font-semibold text-primary">Text statistics</h2>
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             <div><dt className="text-sm text-secondary">Words</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.words.toLocaleString()}</dd></div>
+            <div><dt className="text-sm text-secondary">Unique words</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.uniqueWords.toLocaleString()}</dd><dd className="text-xs text-secondary">Case-insensitive</dd></div>
+            <div><dt className="text-sm text-secondary">Sentences</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.sentences.toLocaleString()}</dd></div>
+            <div><dt className="text-sm text-secondary">Average word length</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.averageWordLength.toLocaleString()}</dd><dd className="text-xs text-secondary">Grapheme clusters</dd></div>
+            <div><dt className="text-sm text-secondary">Average sentence length</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.averageSentenceWords.toLocaleString()}</dd><dd className="text-xs text-secondary">Words per sentence</dd></div>
+            <div><dt className="text-sm text-secondary">Shortest sentence</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.shortestSentenceWords.toLocaleString()}</dd><dd className="text-xs text-secondary">Words</dd></div>
+            <div><dt className="text-sm text-secondary">Longest sentence</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.longestSentenceWords.toLocaleString()}</dd><dd className="text-xs text-secondary">Words</dd></div>
             <div><dt className="text-sm text-secondary">Characters</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.characters.toLocaleString()}</dd><dd className="text-xs text-secondary">Grapheme clusters, including whitespace</dd></div>
             <div><dt className="text-sm text-secondary">Characters excluding whitespace</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.charactersWithoutWhitespace.toLocaleString()}</dd></div>
             <div><dt className="text-sm text-secondary">Lines</dt><dd className="mt-1 text-2xl font-semibold text-primary">{statistics.lines.toLocaleString()}</dd></div>
@@ -147,6 +153,7 @@ export default function TextStatisticsTool() {
         <h2 id="text-statistics-notes-title" className="mb-2 text-sm font-semibold text-primary">Counting details and privacy</h2>
         <ul className="space-y-1 text-sm text-secondary">
           <li>Words follow Unicode word boundaries and count word-like segments; punctuation and spaces are not words.</li>
+          <li>Unique words are normalized and compared without regard to case. Sentence counts use Unicode sentence boundaries where supported; average word length is measured in grapheme clusters.</li>
           <li>Characters are grapheme clusters, so a joined emoji or a base letter with combining marks counts as one character. The second character count excludes whitespace-only clusters.</li>
           <li>CRLF, LF, CR, and Unicode line separators each divide lines. Empty input has zero lines; a final line break adds an empty final line.</li>
           <li>A paragraph is a group of one or more nonblank lines. Reading time rounds up to whole minutes at the selected words-per-minute rate.</li>

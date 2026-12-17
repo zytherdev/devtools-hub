@@ -16,6 +16,8 @@ export const CASE_MODES = [
 
 export type CaseMode = (typeof CASE_MODES)[number]
 
+type CaseSettings = { mode: CaseMode; locale?: string }
+
 const TOKEN_PATTERN = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu
 const MARK_PATTERN = /^\p{M}$/u
 const NUMBER_PATTERN = /^\p{N}$/u
@@ -32,6 +34,14 @@ function isUpper(character: string): boolean {
 
 function isLower(character: string): boolean {
   return LOWER_PATTERN.test(character)
+}
+
+function lowercase(value: string, locale?: string): string {
+  return locale ? value.toLocaleLowerCase(locale) : value.toLowerCase()
+}
+
+function uppercase(value: string, locale?: string): string {
+  return locale ? value.toLocaleUpperCase(locale) : value.toUpperCase()
 }
 
 function splitWordBoundaries(word: string): string[] {
@@ -85,22 +95,38 @@ function tokenize(input: string): string[] {
   return tokens.flatMap(splitWordBoundaries)
 }
 
-function lowercaseFirstCharacter(value: string): string {
+function lowercaseFirstCharacter(value: string, locale?: string): string {
   const [first, ...rest] = [...value]
-  return first === undefined ? '' : first.toLowerCase() + rest.join('').toLowerCase()
+  return first === undefined ? '' : lowercase(first, locale) + lowercase(rest.join(''), locale)
 }
 
-function uppercaseFirstCharacter(value: string): string {
+function uppercaseFirstCharacter(value: string, locale?: string): string {
   const [first, ...rest] = [...value]
-  return first === undefined ? '' : first.toUpperCase() + rest.join('').toLowerCase()
+  return first === undefined ? '' : uppercase(first, locale) + lowercase(rest.join(''), locale)
 }
 
-function validateOptions(options: ToolOptions): CaseMode {
-  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
-    throw new Error('Options must be an object containing only the mode option.')
+function normalizeLocale(value: unknown): string | undefined {
+  if (value === undefined || value === '') return undefined
+  if (typeof value !== 'string' || value.trim() !== value) {
+    throw new Error('Invalid locale. Use a valid BCP 47 language tag or leave it blank.')
   }
 
-  const unknownOptions = Object.keys(options).filter(key => key !== 'mode')
+  try {
+    const [locale] = Intl.getCanonicalLocales(value)
+    if (locale) return locale
+  } catch {
+    // Use the converter's stable validation message below for malformed tags.
+  }
+
+  throw new Error('Invalid locale. Use a valid BCP 47 language tag or leave it blank.')
+}
+
+function validateOptions(options: ToolOptions): CaseSettings {
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error('Options must be an object containing only the mode and locale options.')
+  }
+
+  const unknownOptions = Object.keys(options).filter(key => key !== 'mode' && key !== 'locale')
   if (unknownOptions.length > 0) {
     throw new Error(`Unknown option${unknownOptions.length > 1 ? 's' : ''}: ${unknownOptions.join(', ')}.`)
   }
@@ -110,44 +136,44 @@ function validateOptions(options: ToolOptions): CaseMode {
     throw new Error(`Invalid mode. Choose one of: ${CASE_MODES.join(', ')}.`)
   }
 
-  return mode as CaseMode
+  return { mode: mode as CaseMode, locale: normalizeLocale(options.locale) }
 }
 
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string') throw new Error('Input must be a string.')
   if (input.length > MAX_INPUT_LENGTH) {
     let codePointCount = 0
-    for (const _codePoint of input) {
-      codePointCount += 1
+    for (const codePoint of input) {
+      codePointCount += Number(codePoint.length > 0)
       if (codePointCount > MAX_INPUT_LENGTH) {
         throw new Error(`Input exceeds the ${MAX_INPUT_LENGTH.toLocaleString('en-US')}-code-point limit.`)
       }
     }
   }
 
-  const mode = validateOptions(options)
-  if (mode === 'lower') return input.toLowerCase()
-  if (mode === 'upper') return input.toUpperCase()
+  const { mode, locale } = validateOptions(options)
+  if (mode === 'lower') return lowercase(input, locale)
+  if (mode === 'upper') return uppercase(input, locale)
   if (mode === 'sentence') {
-    return input.toLowerCase().replace(/\p{L}/u, character => character.toUpperCase())
+    return lowercase(input, locale).replace(/\p{L}/u, character => uppercase(character, locale))
   }
 
   const words = tokenize(input)
   switch (mode) {
     case 'camel':
       return words.map((word, index) => index === 0
-        ? lowercaseFirstCharacter(word)
-        : uppercaseFirstCharacter(word)).join('')
+        ? lowercaseFirstCharacter(word, locale)
+        : uppercaseFirstCharacter(word, locale)).join('')
     case 'pascal':
-      return words.map(uppercaseFirstCharacter).join('')
+      return words.map(word => uppercaseFirstCharacter(word, locale)).join('')
     case 'snake':
-      return words.map(word => word.toLowerCase()).join('_')
+      return words.map(word => lowercase(word, locale)).join('_')
     case 'kebab':
-      return words.map(word => word.toLowerCase()).join('-')
+      return words.map(word => lowercase(word, locale)).join('-')
     case 'constant':
-      return words.map(word => word.toUpperCase()).join('_')
+      return words.map(word => uppercase(word, locale)).join('_')
     case 'title':
-      return words.map(uppercaseFirstCharacter).join(' ')
+      return words.map(word => uppercaseFirstCharacter(word, locale)).join(' ')
     default:
       throw new Error('Unsupported case mode.')
   }

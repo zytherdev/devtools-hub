@@ -7,6 +7,12 @@ export const MAX_WORDS_PER_MINUTE = 1_000
 
 export type TextStatistics = {
   words: number
+  uniqueWords: number
+  sentences: number
+  averageWordLength: number
+  averageSentenceWords: number
+  shortestSentenceWords: number
+  longestSentenceWords: number
   characters: number
   charactersWithoutWhitespace: number
   lines: number
@@ -18,6 +24,7 @@ export type TextStatistics = {
 const LINE_BREAK_PATTERN = /\r\n|[\n\r\u0085\u2028\u2029]/
 const UNICODE_WHITESPACE_ONLY_PATTERN = /^\p{White_Space}*$/u
 const FALLBACK_WORD_PATTERN = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’\-\u2010-\u2015][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu
+const FALLBACK_SENTENCE_PATTERN = /[.!?。！？]+[’'”")\]]*\s+/u
 
 function validateInput(input: string): void {
   if (typeof input !== 'string') throw new Error('Input must be a string.')
@@ -56,25 +63,55 @@ function validateOptions(options: ToolOptions): { includeReadingTime: boolean; w
   return { includeReadingTime: includeValue === 'true', wordsPerMinute }
 }
 
-function countWords(input: string): number {
-  if (typeof Intl.Segmenter === 'function') {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
-    let count = 0
-    for (const segment of segmenter.segment(input)) {
-      if (segment.isWordLike) count += 1
-    }
-    return count
+function createWordSegmenter(): Intl.Segmenter | undefined {
+  return typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'word' })
+    : undefined
+}
+
+function getWordTokens(input: string, segmenter: Intl.Segmenter | undefined = createWordSegmenter()): string[] {
+  if (segmenter) {
+    return [...segmenter.segment(input)]
+      .filter(segment => segment.isWordLike)
+      .map(segment => segment.segment)
   }
   // Fallback for older runtimes: Unicode letters/numbers, combining marks, and
   // internal apostrophes/hyphens make a token; other punctuation separates it.
-  return [...input.matchAll(FALLBACK_WORD_PATTERN)].length
+  return [...input.matchAll(FALLBACK_WORD_PATTERN)].map(match => match[0])
 }
 
-function countCharacters(input: string): { characters: number; charactersWithoutWhitespace: number } {
+function countSentences(input: string, wordSegmenter: Intl.Segmenter | undefined): number[] {
+  if (typeof Intl.Segmenter === 'function') {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: 'sentence' })
+    const sentenceWordCounts: number[] = []
+    for (const { segment } of segmenter.segment(input)) {
+      const words = getWordTokens(segment, wordSegmenter).length
+      if (words > 0) sentenceWordCounts.push(words)
+    }
+    return sentenceWordCounts
+  }
+
+  return input
+    .split(FALLBACK_SENTENCE_PATTERN)
+    .map(sentence => getWordTokens(sentence, wordSegmenter).length)
+    .filter(words => words > 0)
+}
+
+function createGraphemeSegmenter(): Intl.Segmenter | undefined {
+  return typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : undefined
+}
+
+function countGraphemes(input: string, segmenter: Intl.Segmenter | undefined): number {
+  if (segmenter) return [...segmenter.segment(input)].length
+  return [...input].length
+}
+
+function countCharacters(input: string, segmenter: Intl.Segmenter | undefined): { characters: number; charactersWithoutWhitespace: number } {
   let characters = 0
   let charactersWithoutWhitespace = 0
-  if (typeof Intl.Segmenter === 'function') {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  if (segmenter) {
     for (const { segment } of segmenter.segment(input)) {
       characters += 1
       if (!UNICODE_WHITESPACE_ONLY_PATTERN.test(segment)) charactersWithoutWhitespace += 1
@@ -105,22 +142,40 @@ function countLinesAndParagraphs(input: string): { lines: number; paragraphs: nu
   return { lines: lines.length, paragraphs }
 }
 
+function roundedAverage(total: number, count: number): number {
+  return count === 0 ? 0 : Math.round((total / count) * 100) / 100
+}
+
 export function analyzeText(input: string, options: ToolOptions = {}): TextStatistics {
   validateInput(input)
   const validatedOptions = validateOptions(options)
-  const { characters, charactersWithoutWhitespace } = countCharacters(input)
+  const wordSegmenter = createWordSegmenter()
+  const words = getWordTokens(input, wordSegmenter)
+  const sentenceWordCounts = countSentences(input, wordSegmenter)
+  const graphemeSegmenter = createGraphemeSegmenter()
+  const { characters, charactersWithoutWhitespace } = countCharacters(input, graphemeSegmenter)
   const { lines, paragraphs } = countLinesAndParagraphs(input)
-  const words = countWords(input)
+  const wordLengthTotal = words.reduce((total, word) => total + countGraphemes(word, graphemeSegmenter), 0)
+  const uniqueWords = new Set(words.map(word => word.normalize('NFKC').toLowerCase())).size
+  const totalSentenceWords = sentenceWordCounts.reduce((total, count) => total + count, 0)
+  const shortestSentenceWords = sentenceWordCounts.reduce((shortest, count) => Math.min(shortest, count), Infinity)
+  const longestSentenceWords = sentenceWordCounts.reduce((longest, count) => Math.max(longest, count), 0)
 
   return {
-    words,
+    words: words.length,
+    uniqueWords,
+    sentences: sentenceWordCounts.length,
+    averageWordLength: roundedAverage(wordLengthTotal, words.length),
+    averageSentenceWords: roundedAverage(totalSentenceWords, sentenceWordCounts.length),
+    shortestSentenceWords: Number.isFinite(shortestSentenceWords) ? shortestSentenceWords : 0,
+    longestSentenceWords,
     characters,
     charactersWithoutWhitespace,
     lines,
     paragraphs,
     ...(validatedOptions.includeReadingTime
       ? {
-          readingTimeMinutes: words === 0 ? 0 : Math.ceil(words / validatedOptions.wordsPerMinute),
+          readingTimeMinutes: words.length === 0 ? 0 : Math.ceil(words.length / validatedOptions.wordsPerMinute),
           wordsPerMinute: validatedOptions.wordsPerMinute,
         }
       : {}),
@@ -130,6 +185,12 @@ export function analyzeText(input: string, options: ToolOptions = {}): TextStati
 export function formatStatistics(statistics: TextStatistics): string {
   const lines = [
     `Words: ${statistics.words.toLocaleString()}`,
+    `Unique words (case-insensitive): ${statistics.uniqueWords.toLocaleString()}`,
+    `Sentences: ${statistics.sentences.toLocaleString()}`,
+    `Average word length: ${statistics.averageWordLength.toLocaleString()} characters`,
+    `Average sentence length: ${statistics.averageSentenceWords.toLocaleString()} words`,
+    `Shortest sentence: ${statistics.shortestSentenceWords.toLocaleString()} words`,
+    `Longest sentence: ${statistics.longestSentenceWords.toLocaleString()} words`,
     `Characters (grapheme clusters, including whitespace): ${statistics.characters.toLocaleString()}`,
     `Characters (excluding whitespace): ${statistics.charactersWithoutWhitespace.toLocaleString()}`,
     `Lines: ${statistics.lines.toLocaleString()}`,

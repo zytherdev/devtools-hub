@@ -50,6 +50,14 @@ test('lower and upper modes convert the full string while preserving punctuation
   assert.equal(run('Café Is! 42?', { mode: 'upper' }), 'CAFÉ IS! 42?')
 })
 
+test('locale option applies language-specific Unicode casing and allows multi-character mappings', () => {
+  assert.equal(run('istanbul', { mode: 'upper', locale: 'tr' }), 'İSTANBUL')
+  assert.equal(run('I İ ı i', { mode: 'lower', locale: 'tr' }), 'ı i ı i')
+  assert.equal(run('istanbul izmir', { mode: 'title', locale: 'tr' }), 'İstanbul İzmir')
+  assert.equal(run('straße', { mode: 'upper', locale: 'de' }), 'STRASSE')
+  assert.equal(run('istanbul', { mode: 'upper' }), 'ISTANBUL')
+})
+
 test('Unicode words include accented letters, acronym boundaries, and numeric tokens', () => {
   assert.equal(run('CaféHTTPServer42Name', { mode: 'snake' }), 'café_http_server_42_name')
   assert.equal(run('cafe\u0301 blue', { mode: 'title' }), 'Café Blue')
@@ -82,6 +90,8 @@ test('invalid modes and malformed options are rejected', () => {
   assert.throws(() => run('hello', { mode: 'uppercase' }), /invalid mode/i)
   assert.throws(() => run('hello', { mode: '' }), /invalid mode/i)
   assert.throws(() => run('hello', null), /options must be an object/i)
+  assert.throws(() => run('hello', { mode: 'upper', locale: 'en_US' }), /valid BCP 47 language tag/i)
+  assert.throws(() => run('hello', { mode: 'upper', locale: ' tr ' }), /valid BCP 47 language tag/i)
 })
 
 test('input length limit accepts exactly 100,000 code points and rejects longer input', () => {

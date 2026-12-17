@@ -47,7 +47,7 @@ export default function SVGToCSS() {
 
     try {
       const result = run(input, options)
-      const dataURI = /url\("(data:image\/svg\+xml,[^"]+)"\)/.exec(result)?.[1] ?? ''
+      const dataURI = /url\("(data:image\/svg\+xml(?:;base64)?,[^"]+)"\)/.exec(result)?.[1] ?? ''
       setOutput(result)
       setIsStale(false)
       setPreview(dataURI)
@@ -203,6 +203,13 @@ export default function SVGToCSS() {
               <option value="mask-image">Mask image</option>
               <option value="content">Content pseudo-element</option>
               <option value="url">URL only</option>
+            </select>
+          </label>
+          <label className="text-sm text-secondary">
+            Data URL encoding
+            <select value={options.encoding} onChange={event => updateOption('encoding', event.target.value as SVGConversionOptions['encoding'])} className="mt-1 w-full rounded-lg border border-border bg-input px-3 py-2 text-primary focus:outline-none focus:ring-2 focus:ring-border-focus">
+              <option value="percent">Percent-encoded (readable)</option>
+              <option value="base64">Base64 (UTF-8)</option>
             </select>
           </label>
           <label className="flex items-center gap-2 text-sm text-secondary">
