@@ -33,3 +33,15 @@ test('JWT generator rejects HS256 secrets shorter than 256 UTF-8 bits', async ()
   await assert.rejects(run('{"sub":"demo"}', { secret: 'short-secret' }), /at least 32 UTF-8 bytes \(256 bits\)/)
   assert.equal((await run('{"sub":"demo"}', { secret: 'é'.repeat(16) })).split('.').length, 3)
 })
+
+test('JWT generator rejects integers that JSON number handling would silently round', async () => {
+  const secret = '0123456789abcdef0123456789abcdef'
+  await assert.rejects(
+    run('{"id":9007199254740993}', { secret }),
+    /integer outside JavaScript's exact safe-integer range.*use a JSON string/i,
+  )
+
+  const token = await run('{"id":9007199254740991}', { secret })
+  const decoded = JSON.parse(decode(token, {}))
+  assert.equal(decoded.payload.id, Number.MAX_SAFE_INTEGER)
+})

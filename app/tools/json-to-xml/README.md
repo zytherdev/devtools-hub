@@ -2,7 +2,7 @@
 
 **Status:** Implemented
 
-Convert JSON data to XML format. Maintains structure and attributes.
+Convert JSON values into XML elements. Object properties become child elements; array items repeat the containing element name; scalar values become escaped text. This converter does **not** map values to XML attributes or support namespaces.
 
 ## Availability
 
@@ -10,11 +10,25 @@ Available at /json-to-xml. The connected processor downloads results as .xml.
 
 ## Example input
 
-The catalog sample is stored in [definition.ts](definition.ts) and can be loaded from the tool page. Its JSON representation is:
+The catalog sample is stored in [definition.ts](definition.ts):
 
 ~~~json
-"{\n  \"catalog\": { \"item\": [{ \"id\": 1 }, { \"id\": 2 }] }\n}"
+{
+  "catalog": { "item": [{ "id": 1 }, { "id": 2 }] }
+}
 ~~~
+
+With the default `rootName` of `root`, the output contains a `<root>` document element and repeated `<item>` elements. A top-level object contributes its properties directly beneath that root; a top-level array or scalar is wrapped in `<item>`.
+
+## Validation and limits
+
+- Input must be non-empty, valid JSON, and no larger than 1,048,576 JavaScript characters.
+- XML element names use a conservative ASCII subset: start with an English letter or `_`, followed by English letters, digits, `.`, `_`, or `-`. Colons/namespaces and other Unicode XML names are not supported. Invalid property names fail with an error rather than being silently renamed and losing meaning.
+- XML 1.0-forbidden control characters (including unpaired surrogate code units) are rejected. Text is escaped before output.
+- Nesting is limited to 100 levels, JSON values to 100,000, and generated output to 4,194,304 JavaScript characters.
+- `null` becomes an empty element, and empty arrays emit no elements, so those cases are not distinguishable from every possible XML representation. Non-finite numbers and integer values outside JavaScript's safe-integer range are rejected. Fractional JSON numbers still use JavaScript number parsing and may be rounded; use JSON strings where exact numeric text matters.
+
+Errors are thrown to the connected tool UI for display; there is no network request in the transformation logic. Site hosting and asset requests are described in the project privacy page. Review the implementation before using sensitive data.
 
 ## Default options
 
@@ -26,18 +40,11 @@ The options panel starts with this JSON:
 }
 ~~~
 
-Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepted keys, aliases, validation, and input/output limits; focused tests show representative behavior.
-
-## Processing and privacy
-
-The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
-
 ## Contribution files
 
 - [definition.ts](definition.ts): metadata, category, status, sample input, defaults, and output extension.
-- [logic.ts](logic.ts): typed run(input, options) entry point and input validation.
+- [logic.ts](logic.ts): validation, limits, JSON-to-XML mapping, escaping, and typed run(input, options) entry point.
 - [Tool.tsx](Tool.tsx): UI entry connected through [componentRegistry](../componentRegistry.ts).
-- lib/: helpers private to this tool, when needed.
 - Focused tests: [tests/tools/json-to-xml.test.cjs](../../../tests/tools/json-to-xml.test.cjs).
 
-Before submitting changes, run npm run check. See [Adding a tool](../../../docs/adding-a-tool.md) and [Architecture](../../../docs/architecture.md).
+Before submitting changes, run `node --test tests/tools/json-to-xml.test.cjs`. See [Adding a tool](../../../docs/adding-a-tool.md) and [Architecture](../../../docs/architecture.md).

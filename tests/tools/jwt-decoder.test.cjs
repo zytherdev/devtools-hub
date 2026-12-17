@@ -29,3 +29,14 @@ test('JWT decoder marks data untrusted and redacts credential-like claims', () =
 test('JWT decoder rejects malformed compact tokens', () => {
   assert.throws(() => run('not-a-jwt', {}), /expected exactly three/i)
 })
+
+test('JWT decoder requires an empty signature for alg=none', () => {
+  const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url')
+  const payload = Buffer.from(JSON.stringify({ sub: 'demo' })).toString('base64url')
+
+  assert.throws(() => run(`${header}.${payload}.AA`, {}), /alg "none" must have an empty signature/i)
+
+  const decoded = JSON.parse(run(`${header}.${payload}.`, {}))
+  assert.equal(decoded.signature.present, false)
+  assert.equal(decoded.security.signatureVerified, false)
+})

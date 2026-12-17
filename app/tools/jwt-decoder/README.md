@@ -29,7 +29,7 @@ Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepte
 ## Processing and privacy
 
 The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
-Decoding is not signature verification. Issuer, audience, expiration, and trust are not verified; credential-like claims are redacted in the displayed result.
+Decoding is not signature verification. Issuer, audience, expiration, and trust are not verified; credential-like claims are redacted in the displayed result. An unsecured JWT using `alg: "none"` must have an empty signature segment.
 
 ## Contribution files
 

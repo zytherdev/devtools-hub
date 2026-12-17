@@ -127,6 +127,9 @@ export function decodeJwt(input: string, options: Record<string, string>): strin
   if (typeof header.alg !== 'string' || !header.alg.trim()) {
     throw new Error('JWT header must contain a non-empty string "alg" field.')
   }
+  if (header.alg === 'none' && encodedSignature.length > 0) {
+    throw new Error('JWT with alg "none" must have an empty signature segment.')
+  }
 
   const result = {
     header: redactSensitiveClaims(header),

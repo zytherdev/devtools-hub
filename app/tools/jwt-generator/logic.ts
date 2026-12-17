@@ -146,6 +146,9 @@ class StrictJsonParser {
     this.index += match[0].length
     const value = Number(match[0])
     if (!Number.isFinite(value)) this.fail('contains a number outside the finite JSON range')
+    if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+      this.fail('contains an integer outside JavaScript\'s exact safe-integer range; use a JSON string to preserve its digits')
+    }
     return value
   }
 

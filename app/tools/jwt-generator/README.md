@@ -33,6 +33,8 @@ Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepte
 The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
 Generation supports HS256 only and requires a secret of at least 32 UTF-8 bytes (256 bits), consistent with the minimum key size in the HS256 specification. Use a cryptographically random secret; it is processed in the browser and is not sent to a signing service. This minimum does not make hard-coded or publicly shared secrets safe.
 
+Payload and header inputs must be JSON objects. The parser rejects duplicate keys and integers outside JavaScript's exact safe-integer range rather than silently changing their digits during serialization; represent larger identifiers as JSON strings. Generated tokens are signed locally but are not automatically verified for issuer, audience, or application-specific policy. The token is not encrypted: its header and payload are readable by anyone who has it.
+
 ## Contribution files
 
 - [definition.ts](definition.ts): metadata, category, status, sample input, defaults, and output extension.
