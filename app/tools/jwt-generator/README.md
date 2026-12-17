@@ -31,7 +31,7 @@ Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepte
 ## Processing and privacy
 
 The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
-Generation supports HS256 only and requires an explicit secret. Use a strong secret; it is processed in the browser and is not sent to a signing service.
+Generation supports HS256 only and requires a secret of at least 32 UTF-8 bytes (256 bits), consistent with the minimum key size in the HS256 specification. Use a cryptographically random secret; it is processed in the browser and is not sent to a signing service. This minimum does not make hard-coded or publicly shared secrets safe.
 
 ## Contribution files
 

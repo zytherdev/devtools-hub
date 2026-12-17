@@ -56,7 +56,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md), then follow the [step-by-step gui
 
 ## Privacy
 
-Many transformations run in the browser. Tools that perform an external lookup must disclose that behavior. The site also loads its icon stylesheet from cdnjs, and its hosting provider may process standard request metadata. See the [Privacy Policy](https://devtools.zyther.dev/privacy) for the current application-level summary.
+Many transformations run in the browser. Tools that perform an external lookup must disclose that behavior. The currency converter contacts Frankfurter only after you request a reference rate; only the currency pair is sent, while the amount stays in your browser. Font Awesome assets are bundled locally, so the interface does not request its icon stylesheet from cdnjs. Hosting providers may still process standard request metadata. See the [Privacy Policy](https://devtools.zyther.dev/privacy) for the current application-level summary.
 
 ## License
 

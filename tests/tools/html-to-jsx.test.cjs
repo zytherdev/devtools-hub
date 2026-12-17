@@ -66,7 +66,14 @@ test('round-trips normal attribute/style/text content through the conversion out
   assert.match(output, /className="card"/)
   assert.match(output, /style=\{ marginTop: "0", color: "red" \}/)
   assert.match(output, /"A & B"/)
-  assert.match(output, /<input disabled \/>/)
+  assert.ok(output.includes('<input disabled />'))
+})
+
+test('does not emit a string-valued JSX style prop when style conversion is disabled', () => {
+  for (const options of [{ convertStyle: false }, { inlineStyle: false }]) {
+    assert.throws(() => implementation.run('<div style="color: red">x</div>', options), /JSX style props must be objects/)
+  }
+  assert.equal(implementation.run('<div>x</div>', { convertStyle: false }), '<div>\n  {"x"}\n</div>')
 })
 
 test('rejects invalid markup and invalid conversion options with useful errors', () => {

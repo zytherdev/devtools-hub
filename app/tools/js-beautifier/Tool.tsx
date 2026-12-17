@@ -87,7 +87,7 @@ export default function JSBeautifier() {
           <label htmlFor="js-beautifier-input" className="text-sm font-semibold text-primary">Input</label>
           <button type="button" onClick={() => { setSyntax('tsx'); setInput(sample); invalidateResult(); setStatus('Example loaded as TSX.') }} className="text-xs font-medium text-secondary hover:text-primary">Load sample</button>
         </div>
-        <textarea id="js-beautifier-input" value={input} onChange={event => { setInput(event.target.value); invalidateResult() }} spellCheck={false} placeholder="Paste JavaScript, JSX, TypeScript, or TSX code…" className="min-h-80 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary focus:outline-none focus:ring-2 focus:ring-[#347a58]" />
+        <textarea id="js-beautifier-input" value={input} onChange={event => { setInput(event.target.value); invalidateResult() }} spellCheck={false} placeholder="Paste JavaScript, JSX, TypeScript, or TSX code…" className="min-h-80 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
         <p className="mt-2 text-right text-xs text-secondary">{input.length.toLocaleString()} / 100,000 characters</p>
       </section>
       <section className="tool-panel p-4 sm:p-5">

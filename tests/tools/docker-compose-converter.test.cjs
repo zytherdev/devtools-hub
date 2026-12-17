@@ -41,6 +41,7 @@ test('converts publish, environment, env files and volumes while validating thei
   assert.throws(() => run('run -v data:relative image'), /absolute path/i)
   assert.throws(() => run('run -v :/data image'), /volume source/i)
   assert.throws(() => run('run -v data:/data:invalid image'), /volume options/i)
+  assert.throws(() => run('run -p 999.999.999.999:80:80 image'), /Invalid published IP address/i)
 })
 
 test('maps the supported runtime, resource and metadata flags', () => {
@@ -52,7 +53,8 @@ test('maps the supported runtime, resource and metadata flags', () => {
   assert.equal(service.user, '1000:1000')
   assert.equal(service.hostname, 'api')
   assert.equal(service.entrypoint, '/bin/sh')
-  assert.equal(service.cpus, '1.5')
+  assert.equal(service.cpus, 1.5)
+  assert.equal(typeof service.cpus, 'number')
   assert.equal(service.mem_limit, '512m')
   assert.deepEqual(service.labels, ['team=infra'])
   assert.equal(service.platform, 'linux/amd64')

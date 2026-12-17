@@ -27,6 +27,7 @@ test('accepts practical dot-atom addresses and normalizes only the domain', () =
   assert.match(result.message, /DNS, mailbox existence, and deliverability were not checked/)
 
   assert.equal(parse(run('a_b%tag@example.xn--p1ai')).valid, true)
+  assert.equal(parse(run('user@xn--bcher-kva.example')).valid, true)
 })
 
 test('returns clear invalid results for malformed local parts and domains', () => {
@@ -45,6 +46,7 @@ test('returns clear invalid results for malformed local parts and domains', () =
     ['user@exa_mple.com', /Domain labels/],
     ['user@example..com', /labels must not be empty/],
     ['user@example.c', /final domain label/],
+    ['user@example.xn--a', /IDNA punycode labels/],
     ['user@例え.テスト', /ASCII characters/],
   ]
   for (const [address, reason] of invalidAddresses) {

@@ -35,6 +35,7 @@ export const STATUS_CODES: readonly StatusCodeEntry[] = [
   entry(101, 'Switching Protocols', 'The server is switching protocols as requested by the client.'),
   entry(102, 'Processing', 'The server has accepted the request and is still processing it; no final response is available yet.'),
   entry(103, 'Early Hints', 'The server is sending preliminary response headers, often to help the client preload resources.'),
+  entry(104, 'Upload Resumption Supported', 'Temporary IANA registration for resumable uploads, expiring on 2027-11-13; verify the current registry before relying on it.'),
 
   entry(200, 'OK', 'The request succeeded.'),
   entry(201, 'Created', 'The request succeeded and created one or more resources.'),
@@ -53,6 +54,7 @@ export const STATUS_CODES: readonly StatusCodeEntry[] = [
   entry(303, 'See Other', 'The response points to another URI that the client should retrieve, typically with GET.'),
   entry(304, 'Not Modified', 'The cached representation is still valid, so the client can use its stored copy.'),
   entry(305, 'Use Proxy', 'The resource must be accessed through the proxy specified by the response; this status is deprecated.'),
+  entry(306, '(Unused)', 'Reserved as unused by the IANA HTTP Status Code Registry; do not use for new responses.'),
   entry(307, 'Temporary Redirect', 'The resource is temporarily available at another URI, and the client must preserve the request method.'),
   entry(308, 'Permanent Redirect', 'The resource has a new permanent URI, and the client must preserve the request method.'),
 
@@ -74,7 +76,7 @@ export const STATUS_CODES: readonly StatusCodeEntry[] = [
   entry(415, 'Unsupported Media Type', 'The server refuses the request because its content format is not supported.'),
   entry(416, 'Range Not Satisfiable', 'The requested byte range cannot be supplied for the target resource.'),
   entry(417, 'Expectation Failed', 'The server cannot meet the expectations stated in the request Expect header.'),
-  entry(418, "I'm a teapot", 'A humorous status code defined by the Hyper Text Coffee Pot Control Protocol.'),
+  entry(418, '(Unused)', 'Reserved as unused by RFC 9110 and the IANA registry; the former April Fools joke is not its current registered meaning.'),
   entry(421, 'Misdirected Request', 'The request was sent to a server that cannot produce an authoritative response for its target.'),
   entry(422, 'Unprocessable Content', 'The content type and syntax are understood, but the server cannot process the contained instructions.'),
   entry(423, 'Locked', 'The source or destination resource is locked; defined for WebDAV.'),
@@ -95,7 +97,7 @@ export const STATUS_CODES: readonly StatusCodeEntry[] = [
   entry(506, 'Variant Also Negotiates', 'The server has an internal configuration error in transparent content negotiation.'),
   entry(507, 'Insufficient Storage', 'The server cannot store the representation needed to complete the request; defined for WebDAV.'),
   entry(508, 'Loop Detected', 'The server detected an infinite loop while processing a request; defined for WebDAV.'),
-  entry(510, 'Not Extended', 'The request requires further extensions that the server does not support.'),
+  entry(510, 'Not Extended (Obsoleted)', 'Obsoleted in the IANA registry; avoid using this status code.'),
   entry(511, 'Network Authentication Required', 'The client needs to authenticate to gain network access; commonly used by intercepting proxies.'),
 ]
 

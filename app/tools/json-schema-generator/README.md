@@ -2,46 +2,44 @@
 
 **Status:** Implemented
 
-Generate JSON Schema from your JSON data. Validate and document your API responses.
+Infer a JSON Schema from sample JSON, or validate JSON data against a supplied JSON Schema. Validation supports Draft 7 and Draft 2020-12, including common formats such as `date-time`, `email`, and `uri`.
 
-## Availability
+## Generate a schema
 
-Available at /json-schema-generator. The connected processor downloads results as .json.
+Paste one JSON value, select **Generate**, and choose the schema draft and inference options. Generation supports observed required properties (or none), `additionalProperties`, a title, and indentation. Arrays with mixed item types receive an `anyOf` schema. This is structural inference from one sample, not a guarantee that all future data follows the inferred schema.
 
-## Example input
+## Validate data
 
-The catalog sample is stored in [definition.ts](definition.ts) and can be loaded from the tool page. Its JSON representation is:
+Select **Validate**, provide JSON data and a JSON Schema, then choose the draft when the schema does not declare `$schema`. If `$schema` is present, Draft 7 or 2020-12 is selected from that declaration. Results are JSON with a `valid` boolean and, on failure, the first validation error with its instance and schema paths.
+
+Validation example — input data:
 
 ~~~json
-"{\n  \"name\": \"Ada\",\n  \"active\": true,\n  \"roles\": [\"editor\", \"admin\"]\n}"
+{"name":"Ada","active":true}
 ~~~
 
-## Default options
-
-The options panel starts with this JSON:
+JSON Schema:
 
 ~~~json
 {
-  "draft": "2020-12",
-  "required": "observed",
-  "additionalProperties": "true",
-  "indent": "2",
-  "title": "Example"
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["name", "active"],
+  "properties": {
+    "name": {"type": "string"},
+    "active": {"type": "boolean"}
+  },
+  "additionalProperties": false
 }
 ~~~
 
-Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepted keys, aliases, validation, and input/output limits; focused tests show representative behavior.
+## Limits, privacy, and security
 
-## Processing and privacy
+The input is limited to 1 MB; schemas are limited to 250 KB. Both are checked for a maximum depth of 100 and 100,000 nodes. Validation runs locally in the browser using Ajv and `ajv-formats`; no input or schema is uploaded. External `$ref` schemas are not downloaded or resolved from the network. Use schemas you trust: JSON Schema regular-expression patterns are executable validation expressions and may consume significant local CPU.
 
-The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
+## Files
 
-## Contribution files
-
-- [definition.ts](definition.ts): metadata, category, status, sample input, defaults, and output extension.
-- [logic.ts](logic.ts): typed run(input, options) entry point and input validation.
-- [Tool.tsx](Tool.tsx): UI entry connected through [componentRegistry](../componentRegistry.ts).
-- lib/: helpers private to this tool, when needed.
+- [definition.ts](definition.ts): tool metadata and defaults.
+- [logic.ts](logic.ts): bounded inference and Draft 7/2020-12 validation.
+- [Tool.tsx](Tool.tsx): dedicated generate/validate interface.
 - Focused tests: [tests/tools/json-schema-generator.test.cjs](../../../tests/tools/json-schema-generator.test.cjs).
-
-Before submitting changes, run npm run check. See [Adding a tool](../../../docs/adding-a-tool.md) and [Architecture](../../../docs/architecture.md).

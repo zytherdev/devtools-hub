@@ -2,6 +2,19 @@ import { decodeBase64, encodeBase64 } from '@/app/lib/tools/base64'
 
 const MAX_BYTES = 64 * 1024 * 1024
 
+function assertWellFormedUnicode(input: string): void {
+  for (let index = 0; index < input.length; index += 1) {
+    const code = input.charCodeAt(index)
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = input.charCodeAt(index + 1)
+      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new Error('Text contains an unpaired UTF-16 surrogate and cannot be encoded as UTF-8.')
+      index += 1
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      throw new Error('Text contains an unpaired UTF-16 surrogate and cannot be encoded as UTF-8.')
+    }
+  }
+}
+
 function assertUtf8SizeWithinLimit(input: string): void {
   let byteLength = 0
   for (let i = 0; i < input.length; i++) {
@@ -23,6 +36,7 @@ function assertUtf8SizeWithinLimit(input: string): void {
 export function transformBase64(input: string, options: Record<string, string>): string {
   const operation = options.operation ?? options.mode ?? options.action ?? 'encode'
   if (operation === 'encode') {
+    assertWellFormedUnicode(input)
     assertUtf8SizeWithinLimit(input)
     return encodeBase64(new TextEncoder().encode(input), {
       urlSafe: options.urlSafe === 'true',

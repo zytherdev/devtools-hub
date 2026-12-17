@@ -17,7 +17,7 @@ const { run } = require('../../app/tools/jwt-generator/logic.ts')
 const { run: decode } = require('../../app/tools/jwt-decoder/logic.ts')
 
 test('JWT generator creates a compact local HS256 token', async () => {
-  const token = await run('{"sub":"demo"}', { secret: 'local-test-secret' })
+  const token = await run('{"sub":"demo"}', { secret: '0123456789abcdef0123456789abcdef' })
   assert.equal(token.split('.').length, 3)
   const decoded = JSON.parse(decode(token, {}))
   assert.equal(decoded.header.alg, 'HS256')
@@ -27,4 +27,9 @@ test('JWT generator creates a compact local HS256 token', async () => {
 
 test('JWT generator requires an explicit secret', async () => {
   await assert.rejects(run('{"sub":"demo"}', {}), /secret.*required/i)
+})
+
+test('JWT generator rejects HS256 secrets shorter than 256 UTF-8 bits', async () => {
+  await assert.rejects(run('{"sub":"demo"}', { secret: 'short-secret' }), /at least 32 UTF-8 bytes \(256 bits\)/)
+  assert.equal((await run('{"sub":"demo"}', { secret: 'é'.repeat(16) })).split('.').length, 3)
 })

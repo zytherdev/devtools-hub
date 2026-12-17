@@ -56,7 +56,7 @@ function runOperations(suite: BenchmarkSuiteId, iterations: number): number {
     case 'array-map':
       for (let i = 0; i < iterations; i += 1) {
         const mapped = NUMBERS.map(value => value * 2)
-        checksum += mapped[i % mapped.length]
+        checksum += mapped.reduce((sum, value) => sum + value, 0)
       }
       break
     case 'json-roundtrip':

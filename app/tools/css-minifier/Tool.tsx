@@ -96,7 +96,7 @@ export default function CSSMinifier() {
             }}
             spellCheck={false}
             placeholder="Paste your CSS here…"
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#347a58] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
           />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={minify} className="btn btn-primary text-sm"><i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />Minify</button>

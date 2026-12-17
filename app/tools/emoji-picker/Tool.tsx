@@ -41,7 +41,7 @@ export default function Tool() {
           autoComplete="off"
           spellCheck={false}
           placeholder="Try smile, coffee, travel, or heart"
-          className="w-full rounded-xl border border-border bg-input px-4 py-3 text-sm text-primary placeholder:text-secondary focus:border-[#347a58] focus:outline-none"
+          className="w-full rounded-xl border border-border bg-input px-4 py-3 text-sm text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
           aria-describedby="emoji-picker-search-hint"
         />
         <p id="emoji-picker-search-hint" className="mt-1 text-xs text-secondary">Search is limited to {MAX_QUERY_LENGTH} characters and runs entirely in this browser.</p>

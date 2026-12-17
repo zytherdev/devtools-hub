@@ -23,7 +23,11 @@ test('numeric lookups are exact and search text is case-insensitive across metad
   assert.deepEqual(searchStatusCodes('tOo MaNy ReQuEsTs').map(item => item.code), [429])
   assert.deepEqual(searchStatusCodes('client error').map(item => item.category), Array(29).fill('4xx'))
   assert.equal(searchStatusCodes('226').at(0).categoryLabel, 'Successful')
-  assert.equal(searchStatusCodes('306').length, 0)
+  assert.equal(searchStatusCodes('104')[0].title, 'Upload Resumption Supported')
+  assert.equal(searchStatusCodes('306')[0].title, '(Unused)')
+  assert.equal(searchStatusCodes('418')[0].title, '(Unused)')
+  assert.match(searchStatusCodes('418')[0].description, /RFC 9110/)
+  assert.equal(searchStatusCodes('510')[0].title, 'Not Extended (Obsoleted)')
 })
 
 test('category options filter results and JSON output includes query, category, and entries', () => {
@@ -37,7 +41,7 @@ test('category options filter results and JSON output includes query, category, 
 })
 
 test('the curated catalog is bounded, sorted, unique, and has consistent category metadata', () => {
-  assert.equal(STATUS_CODES.length, 62)
+  assert.equal(STATUS_CODES.length, 64)
   assert.deepEqual(STATUS_CODES.map(item => item.code), [...STATUS_CODES.map(item => item.code)].sort((a, b) => a - b))
   assert.equal(new Set(STATUS_CODES.map(item => item.code)).size, STATUS_CODES.length)
   for (const item of STATUS_CODES) {

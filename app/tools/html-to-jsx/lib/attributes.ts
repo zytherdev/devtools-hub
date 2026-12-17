@@ -25,9 +25,11 @@ export function generateAttributes(attributes: HTMLAttribute[], options: Attribu
     if (/^on[a-z]/i.test(name) || normalizedName === 'srcdoc') continue
     if (URL_ATTRIBUTES.has(normalizedName) && typeof value === 'string' && isBlockedURL(value)) continue
 
-    if (normalizedName === 'style' && typeof value === 'string' && options.convertStyle) {
-      if (options.inlineStyle) result.push(`style=${cssToObject(value)}`)
-      else result.push(`style="${escapeAttribute(value)}"`)
+    if (normalizedName === 'style' && typeof value === 'string') {
+      if (!options.convertStyle || !options.inlineStyle) {
+        throw new Error('JSX style props must be objects. Enable inline style conversion or remove the style attribute.')
+      }
+      result.push(`style=${cssToObject(value)}`)
       continue
     }
 

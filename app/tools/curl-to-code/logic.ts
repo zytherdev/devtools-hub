@@ -96,6 +96,7 @@ export function parseCurl(curlCommand: string): CurlToCodeOptions | null {
     if (['-A', '--user-agent'].includes(name)) {
       const [value, next] = take(i, inline)
       if (value === undefined) return null
+      if (Object.keys(result.headers).some(key => key.toLowerCase() === 'user-agent')) return null
       result.headers['User-Agent'] = value; i = next; continue
     }
     if (['-X', '--request'].includes(name)) {
@@ -113,12 +114,14 @@ export function parseCurl(curlCommand: string): CurlToCodeOptions | null {
       const key = value.slice(0, colon).trim()
       const headerValue = value.slice(colon + 1).trim()
       if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(key) || /[\r\n]/.test(headerValue)) return null
+      if (Object.keys(result.headers).some(existing => existing.toLowerCase() === key.toLowerCase())) return null
       result.headers[key] = headerValue
       i = next; continue
     }
     if (['-d', '--data', '--data-raw', '--data-binary'].includes(name)) {
       const [value, next] = take(i, inline)
       if (value === undefined) return null
+      if (value.startsWith('@') && ['-d', '--data', '--data-binary'].includes(name)) return null
       result.data = result.data === undefined ? value : `${result.data}&${value}`
       hasBody = true; i = next; continue
     }
@@ -154,10 +157,9 @@ export function parseCurl(curlCommand: string): CurlToCodeOptions | null {
   try { const parsed = new URL(result.url); if (!['http:', 'https:'].includes(parsed.protocol)) return null }
   catch { return null }
   if (result.data !== undefined && result.formData) return null
+  if ((result.auth || result.bearerToken) && Object.keys(result.headers).some(key => key.toLowerCase() === 'authorization')) return null
+  if (result.auth && result.bearerToken) return null
   if (hasBody && !hasExplicitMethod) result.method = 'POST'
-  for (const [key, value] of Object.entries(result.headers)) {
-    if (key.toLowerCase() === 'authorization' && /^Bearer\s+/i.test(value)) result.bearerToken = value.replace(/^Bearer\s+/i, '')
-  }
   return result
 }
 

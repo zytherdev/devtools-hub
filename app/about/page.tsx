@@ -14,7 +14,7 @@ export default function AboutPage() {
       title="About DevTools Hub"
       description="A community-maintained collection of practical utilities for everyday development."
       icon="fa-solid fa-circle-info"
-      color="#347a58"
+      color="#595be7"
     >
       <section className="tool-panel p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-primary">What is DevTools Hub?</h2>
@@ -37,7 +37,7 @@ export default function AboutPage() {
       <section className="tool-panel p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-primary">Privacy by design</h2>
         <p className="mt-3 text-sm leading-6 text-secondary">
-          Many transformations run locally in your browser. A tool that needs an external lookup must make that network behavior clear; see the <Link href="/privacy" className="font-medium text-[#347a58] hover:underline">privacy policy</Link> before using tools with sensitive data.
+          Many transformations run locally in your browser. A tool that needs an external lookup must make that network behavior clear; see the <Link href="/privacy" className="font-medium text-[#595be7] hover:underline">privacy policy</Link> before using tools with sensitive data.
         </p>
       </section>
 

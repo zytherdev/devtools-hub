@@ -110,3 +110,15 @@ test('rejects malformed, unsupported, unsafe, and oversized input', () => {
   assert.equal(parseCurl(`curl https://api.example.com ${' '.repeat(100_001)}`), null)
   assert.equal(parseCurl('curl https://api.example.com -d x=1 -F x=2'), null)
 })
+
+test('rejects file-backed data and duplicate headers instead of silently changing request semantics', () => {
+  for (const command of [
+    'curl https://api.example.com -d @payload.json',
+    'curl https://api.example.com --data-binary @payload.bin',
+    'curl https://api.example.com -H "Accept: application/json" -H "accept: text/plain"',
+    'curl https://api.example.com -A one -H "user-agent: two"',
+    'curl https://api.example.com -H "Authorization: Bearer token" --bearer other',
+    'curl https://api.example.com -u user:pass -H "Authorization: Basic other"',
+  ]) assert.equal(parseCurl(command), null, command)
+  assert.equal(parseCurl('curl https://api.example.com --data-raw @literal')?.data, '@literal')
+})

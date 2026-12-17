@@ -16,7 +16,7 @@ export default function CSSBeautifier() {
           type="checkbox"
           checked={endWithNewline}
           onChange={event => setEndWithNewline(event.target.checked)}
-          className="h-4 w-4 rounded border-border accent-[#347a58]"
+          className="h-4 w-4 rounded border-border accent-[#595be7]"
         />
         End output with a newline
       </label>

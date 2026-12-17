@@ -18,6 +18,12 @@ test('formats common clauses, comma-separated fields, and multiple statements', 
   assert.match(output, /^SELECT id,\n  name\nFROM users\nWHERE active = true\nORDER BY name;\nUPDATE users\nSET name = 'Ada'\nWHERE id = 1;$/)
 })
 
+test('preserves decimal and scientific-notation numeric literals', () => {
+  const output = run('select 1e-3,1.25,.5,2E+6 from measurements')
+  assert.match(output, /SELECT 1e-3,\n  1\.25,\n  \.5,\n  2E\+6\nFROM measurements/)
+  assert.doesNotMatch(output, /1e - 3/)
+})
+
 test('preserves quoted strings, quoted identifiers, and comment contents', () => {
   const input = `select 'where ORDER BY -- keep' as "from", \`select\` from [users] -- ORDER BY stays\nwhere note = 'it''s WHERE'; /* JOIN remains */`
   const output = run(input, { keywordCase: 'upper' })

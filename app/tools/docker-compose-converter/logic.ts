@@ -115,6 +115,9 @@ function validatePort(value: string): string {
   if (host && !/^\[[0-9a-fA-F:.%]+\]$/.test(host) && !/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)) {
     throw new Error(`Invalid published IP address: ${host}.`)
   }
+  if (host && !host.startsWith('[') && host.split('.').some(octet => Number(octet) > 255)) {
+    throw new Error(`Invalid published IP address: ${host}.`)
+  }
   return `${host ? `${host}:` : ''}${hostPort}:${containerPort}${protocolSplit[1] ? `/${protocolSplit[1]}` : ''}`
 }
 
@@ -141,11 +144,11 @@ function validateMemory(value: string): string {
   return value
 }
 
-function validateCpus(value: string): string {
+function validateCpus(value: string): number {
   if (!/^\d+(?:\.\d+)?$/.test(value) || !Number.isFinite(Number(value)) || Number(value) <= 0) {
     throw new Error(`Invalid CPU value: ${value}.`)
   }
-  return value
+  return Number(value)
 }
 
 export function run(input: string, _options: ToolOptions = {}): string {

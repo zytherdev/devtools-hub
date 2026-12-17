@@ -21,7 +21,7 @@ export function CategoryTools({ tools }: CategoryToolsProps) {
         <label className="relative block w-full max-w-lg">
           <span className="sr-only">Search this category</span>
           <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-sm text-secondary" aria-hidden="true" />
-          <input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search this category…" className="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-4 text-sm text-primary shadow-sm placeholder:text-secondary focus:border-[#347a58] focus:outline-none" />
+          <input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search this category…" className="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-4 text-sm text-primary shadow-sm placeholder:text-secondary focus:border-[#595be7] focus:outline-none" />
         </label>
         <div className="flex items-center justify-between gap-3 sm:justify-end">
           <p className="text-sm text-secondary"><span className="font-semibold text-primary">{filteredTools.length}</span> catalog entries</p>
@@ -40,7 +40,7 @@ export function CategoryTools({ tools }: CategoryToolsProps) {
           <span className="text-2xl text-muted"><i className="fa-solid fa-magnifying-glass" aria-hidden="true" /></span>
           <h2 className="mt-3 font-semibold text-primary">No tools found</h2>
           <p className="mt-1 text-sm text-secondary">Try another search or clear the filter.</p>
-          <button type="button" onClick={() => setQuery('')} className="mt-4 text-sm font-semibold text-[#347a58]">Clear search</button>
+          <button type="button" onClick={() => setQuery('')} className="mt-4 text-sm font-semibold text-[#595be7]">Clear search</button>
         </div>
       )}
     </section>

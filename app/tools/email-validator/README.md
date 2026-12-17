@@ -6,7 +6,7 @@ Email Validator checks the local syntax of one email address. It validates a pra
 
 ## Usage
 
-Enter one address, for example `alex.lee+updates@example.co.uk`. The validator accepts common local-part characters, including `+`, and permits dots between non-empty local-part atoms. The domain must have at least two labels; every label must follow hostname label rules, and the final label must be a 2- to 63-letter suffix or a syntactically valid punycode label. Domain names are lowercased in the `normalized` field; the original input and local-part casing are preserved.
+Enter one address, for example `alex.lee+updates@example.co.uk`. The validator accepts common local-part characters, including `+`, and permits dots between non-empty local-part atoms. The domain must have at least two labels; every label must follow hostname label rules, and any `xn--` label is checked with the browser's URL/IDNA implementation rather than only checked for shape. The final label must be a 2- to 63-letter suffix or a valid punycode label. Domain names are lowercased in the `normalized` field; the original input and local-part casing are preserved.
 
 Valid results include `valid: true`, the parsed `localPart` and `domain`, a normalized address, and a syntax-only message. Invalid address syntax returns `valid: false`, a human-readable `reason`, and `normalized: null`. Empty input, input over 320 characters, and unsupported options produce an error. The `options` object must be empty; no options are currently supported.
 

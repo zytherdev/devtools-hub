@@ -24,6 +24,7 @@ function parseBrowser(ua: string): MatchResult | null {
   return firstMatch(ua, [
     [/(?:EdgA|EdgiOS|Edg)\/([\d.]+)/i, 'Microsoft Edge'],
     [/Edge\/([\d.]+)/i, 'Microsoft Edge'],
+    [/Opera\/9\.80.*\bVersion\/([\d.]+)/i, 'Opera'],
     [/(?:OPR|Opera)\/([\d.]+)/i, 'Opera'],
     [/SamsungBrowser\/([\d.]+)/i, 'Samsung Internet'],
     [/(?:UCBrowser|UC Browser)\/([\d.]+)/i, 'UC Browser'],

@@ -16,7 +16,7 @@ export default function ContributingPage() {
       title="Contributing"
       description="Help improve the tool catalog, shared interface, documentation, and implementation quality."
       icon="fa-solid fa-handshake"
-      color="#347a58"
+      color="#595be7"
     >
       <section className={cardClass}>
         <h2 className="text-lg font-semibold text-primary">Quick start</h2>
@@ -60,7 +60,7 @@ export default function ContributingPage() {
           <a href="https://github.com/zytherdev/devtools-hub/blob/main/docs/tool-coverage.md" target="_blank" rel="noopener noreferrer" className="btn btn-outline text-sm">Implementation coverage</a>
           <a href="https://github.com/zytherdev/devtools-hub/issues" target="_blank" rel="noopener noreferrer" className="btn btn-primary text-sm">Open an issue</a>
         </div>
-        <p className="mt-4 text-xs text-secondary">The <Link href="/" className="font-medium text-[#347a58] hover:underline">tool catalog</Link> includes planned entries too; consult the coverage guide before choosing work.</p>
+        <p className="mt-4 text-xs text-secondary">The <Link href="/" className="font-medium text-[#595be7] hover:underline">tool catalog</Link> includes planned entries too; consult the coverage guide before choosing work.</p>
       </section>
     </ContentPage>
   )

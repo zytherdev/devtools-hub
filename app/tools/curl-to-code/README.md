@@ -6,7 +6,7 @@ Converts a supported cURL command into JavaScript (`fetch`), Python (`requests`)
 
 ## Supported input
 
-Common `curl` commands using an HTTP(S) URL, `-X`/`--request`, `-I`/`--head`, `-H`/`--header`, `-A`/`--user-agent`, `-d`/`--data`/`--data-raw`/`--data-binary`, `-F`/`--form`, `-u`/`--user`, and `--bearer` are supported. Repeated multipart fields are retained in their original order. File-based form fields (`@file` or `<file`) are not supported.
+Common `curl` commands using an HTTP(S) URL, `-X`/`--request`, `-I`/`--head`, `-H`/`--header`, `-A`/`--user-agent`, `-d`/`--data`/`--data-raw`/`--data-binary`, `-F`/`--form`, `-u`/`--user`, and `--bearer` are supported. Repeated multipart fields are retained in their original order. File-backed form/data fields (`@file` or `<file`) and duplicate headers (including different casing) are rejected rather than silently overwritten; `--data-raw @literal` remains ordinary literal text.
 
 The parser rejects unknown options and options whose behavior the generators cannot faithfully express, including redirects (`-L`/`--location`), fail-on-HTTP-error (`-f`/`--fail`), timeouts, retries, and `--compressed`. Other unsupported cURL features (for example, proxy configuration, cookies, output files, and URL-encoded query mode) are rejected rather than silently omitted. Input is limited to 100,000 characters.
 

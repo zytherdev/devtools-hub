@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'currency-converter',
   name: 'Currency Converter',
-  description: 'Convert currencies using only the rate you provide; no external exchange rates are fetched.',
+  description: 'Convert currencies with optional Frankfurter reference rates or a custom rate; amounts stay in your browser.',
   icon: 'fa-solid fa-dollar-sign',
   color: '#10b981',
   badge: '',

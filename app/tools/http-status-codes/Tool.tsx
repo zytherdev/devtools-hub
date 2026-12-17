@@ -52,7 +52,7 @@ export default function Tool() {
               maxLength={MAX_QUERY_LENGTH}
               placeholder="Try 404, redirect, or authentication"
               autoComplete="off"
-              className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#347a58]"
+              className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]"
               aria-describedby="http-status-search-help"
               aria-invalid={Boolean(error)}
             />
@@ -64,7 +64,7 @@ export default function Tool() {
               id="http-status-category"
               value={category}
               onChange={event => setCategory(event.target.value as 'all' | StatusCategory)}
-              className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#347a58]"
+              className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]"
             >
               {categoryOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
@@ -96,7 +96,7 @@ export default function Tool() {
           <p className="text-sm text-secondary">{error ? 'Correct the search to see matching status codes.' : 'No matching status codes in this curated reference.'}</p>
         </ToolPanel>
       )}
-      <p className="text-xs leading-5 text-secondary">Local, offline reference with {STATUS_CODES.length} curated standardized codes. Unregistered, vendor-specific, and extension-only codes are not included.</p>
+      <p className="text-xs leading-5 text-secondary">Offline curated snapshot of {STATUS_CODES.length} IANA registry entries, last updated 8 December 2026. It is not a live registry; unassigned, vendor-specific, and extension-only codes are not included. <a href="https://www.iana.org/assignments/http-status-codes" target="_blank" rel="noreferrer" className="underline underline-offset-2">Source: IANA HTTP Status Code Registry</a>.</p>
     </div>
   )
 }

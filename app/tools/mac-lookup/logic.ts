@@ -32,10 +32,13 @@ export function normalizeOui(input: string): string {
   const acceptedFormat =
     /^[0-9a-f]{6}$/i.test(value) ||
     /^[0-9a-f]{12}$/i.test(value) ||
-    /^[0-9a-f]{2}(?::[0-9a-f]{2}){2,5}$/i.test(value) ||
-    /^[0-9a-f]{2}(?:-[0-9a-f]{2}){2,5}$/i.test(value) ||
-    /^[0-9a-f]{2}(?:\.[0-9a-f]{2}){2,5}$/i.test(value) ||
-    /^[0-9a-f]{4}(?:\.[0-9a-f]{4}){1,2}$/i.test(value)
+    /^[0-9a-f]{2}(?::[0-9a-f]{2}){2}$/i.test(value) ||
+    /^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$/i.test(value) ||
+    /^[0-9a-f]{2}(?:-[0-9a-f]{2}){2}$/i.test(value) ||
+    /^[0-9a-f]{2}(?:-[0-9a-f]{2}){5}$/i.test(value) ||
+    /^[0-9a-f]{2}(?:\.[0-9a-f]{2}){2}$/i.test(value) ||
+    /^[0-9a-f]{2}(?:\.[0-9a-f]{2}){5}$/i.test(value) ||
+    /^[0-9a-f]{4}(?:\.[0-9a-f]{4}){2}$/i.test(value)
 
   if (!acceptedFormat) {
     throw new MacLookupError('invalid', 'Enter a valid 24-bit OUI or 48-bit MAC using hexadecimal digits, colons, dashes, or Cisco-style dots.')

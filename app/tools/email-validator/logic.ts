@@ -20,6 +20,17 @@ type ValidationResult = {
   message: string
 }
 
+function isValidDomainLabel(label: string): boolean {
+  if (!DOMAIN_LABEL.test(label)) return false
+  if (!label.toLowerCase().startsWith('xn--')) return true
+  try {
+    const normalized = new URL(`http://${label}.invalid/`).hostname.toLowerCase()
+    return normalized.split('.')[0] === label.toLowerCase()
+  } catch {
+    return false
+  }
+}
+
 function validateOptions(options: ToolOptions): void {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('Options must be a JSON object.')
@@ -76,8 +87,8 @@ function getInvalidReason(input: string): { reason: string; localPart: string | 
   if (labels.some(label => label.length > MAX_LABEL_LENGTH)) {
     return { reason: `Each domain label must be ${MAX_LABEL_LENGTH} characters or fewer.`, localPart, domain }
   }
-  if (labels.some(label => !DOMAIN_LABEL.test(label))) {
-    return { reason: 'Domain labels must contain only letters, digits, or internal hyphens.', localPart, domain }
+  if (labels.some(label => !isValidDomainLabel(label))) {
+    return { reason: 'Domain labels must be valid ASCII or IDNA punycode labels.', localPart, domain }
   }
   if (!DOMAIN_SUFFIX.test(labels[labels.length - 1])) {
     return { reason: 'The final domain label must be a 2- to 63-letter suffix or a punycode label.', localPart, domain }

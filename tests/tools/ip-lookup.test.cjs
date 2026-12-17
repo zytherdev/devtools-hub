@@ -72,7 +72,7 @@ test('no request is made before submission or for private, reserved, and special
     '10.0.0.1', '172.16.2.3', '192.168.1.1', '127.0.0.1', '169.254.1.2',
     '100.64.0.1', '192.0.2.1', '198.51.100.1', '203.0.113.1', '224.0.0.1',
     '255.255.255.255', '0.1.2.3', '240.0.0.1', '::', '::1', 'fc00::1',
-    'fe80::1', 'ff02::1', '2001:db8::1', '2002::1', '::ffff:8.8.8.8',
+    'fe80::1', 'ff02::1', '2001:db8::1', '2001:20::1', '2002::1', '::ffff:8.8.8.8',
   ]) {
     await assert.rejects(implementation.lookupIpAddress(input), /private, reserved, or special-use/)
   }

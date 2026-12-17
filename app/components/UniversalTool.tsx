@@ -116,7 +116,7 @@ export function UniversalTool({ tool, slug }: { tool: ToolDefinition; slug: stri
                 void process()
               }
             }}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#347a58] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-secondary">{input.length.toLocaleString()} characters · Ctrl/⌘ + Enter to run</span>

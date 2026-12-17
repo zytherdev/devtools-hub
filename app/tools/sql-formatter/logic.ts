@@ -77,7 +77,14 @@ function tokenize(input: string): Token[] {
       continue
     }
 
-    if (/[A-Za-z_$\u0080-\uFFFF0-9]/.test(char)) {
+    const numeric = /^(?:(?:\d+\.\d+|\.\d+|\d+)(?:[eE][+-]?\d+)?)/.exec(input.slice(i))
+    if (numeric) {
+      tokens.push({ kind: 'word', text: numeric[0] })
+      i += numeric[0].length
+      continue
+    }
+
+    if (/[A-Za-z_$\u0080-\uFFFF]/.test(char)) {
       const start = i++
       while (i < input.length && /[A-Za-z0-9_$\u0080-\uFFFF]/.test(input[i])) i += 1
       tokens.push({ kind: 'word', text: input.slice(start, i) })

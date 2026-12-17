@@ -112,6 +112,12 @@ test('optimization and CSS minification perform distinct transformations', () =>
   assert.equal(decodeURIComponent(encodedDataURI(compactCSS)), decodeURIComponent(encodedDataURI(prettyCSS)))
 })
 
+test('optimization preserves comment-like text inside CDATA while removing XML comments', () => {
+  const source = '<svg viewBox="0 0 1 1"><!-- remove --><text><![CDATA[<!-- keep exactly -->]]></text></svg>'
+  const optimized = implementation.run(source, { format: 'url', optimize: true })
+  assert.equal(decodeURIComponent(encodedDataURI(optimized)), '<svg viewBox="0 0 1 1"><text><![CDATA[<!-- keep exactly -->]]></text></svg>')
+})
+
 test('validates conversion options', () => {
   assert.throws(() => implementation.run(svg, { format: 'invalid' }), /Format must be/)
   assert.throws(() => implementation.run(svg, { prefix: 'not a class' }), /valid identifier/)

@@ -61,7 +61,7 @@ test('sends only the normalized OUI prefix to the fixed HTTPS endpoint', async (
 test('rejects invalid and overlong inputs without contacting the provider', async () => {
   let fetchCalls = 0
   const fetchMock = async () => { fetchCalls += 1; return textResponse('should not be called') }
-  for (const input of ['', 'xyz', '00112233', '00:11-22:33:44:55', '00:11:22:33:44:55:66', 'a'.repeat(33)]) {
+  for (const input of ['', 'xyz', '00112233', '0011.2233', '00:11-22:33:44:55', '00:11:22:33', '00:11:22:33:44', '00:11:22:33:44:55:66', 'a'.repeat(33)]) {
     await assert.rejects(lookupVendor(input, fetchMock), expectCode('invalid'))
   }
   assert.equal(fetchCalls, 0)

@@ -128,6 +128,7 @@ function isPublicAddress(address: ParsedAddress): boolean {
   if (first < 0x2000 || first > 0x3fff) return false
   // Exclude special-protocol assignments, documentation, 6to4, and documentation space.
   if (first === 0x2001 && (groups[1] <= 0x01ff || groups[1] === 0x0db8)) return false
+  if (first === 0x2001 && groups[1] >= 0x0020 && groups[1] <= 0x002f) return false
   if (first === 0x2002) return false
   if (first === 0x3fff && groups[1] <= 0x000f) return false
   return true

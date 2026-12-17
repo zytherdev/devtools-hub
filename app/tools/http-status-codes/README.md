@@ -2,11 +2,11 @@
 
 **Status:** Implemented
 
-Search a curated local reference of standard HTTP status codes, descriptions, and response categories. Results are available directly in the tool page or as formatted JSON through the local `run(input, options)` entry point.
+Search a curated offline snapshot of HTTP Status Code Registry entries, descriptions, and response categories. Results are available directly in the tool page or as formatted JSON through the local `run(input, options)` entry point.
 
 ## Curated coverage
 
-The catalog includes 62 standardized entries grouped by their leading digit: informational (1xx), successful (2xx), redirection (3xx), client error (4xx), and server error (5xx). It covers registered codes commonly defined by HTTP semantics and related standards, including WebDAV and early hints. The list is curated rather than an exhaustive live registry: unassigned values, vendor-specific codes, and extension-only codes are excluded. Some entries are deprecated or reserved, and their descriptions identify that status where relevant.
+The catalog includes 64 curated entries from the [IANA HTTP Status Code Registry](https://www.iana.org/assignments/http-status-codes), last updated 2026-12-08, grouped by their leading digit: informational (1xx), successful (2xx), redirection (3xx), client error (4xx), and server error (5xx). It covers registered codes defined by HTTP semantics and related standards, including WebDAV and early hints. This is not an exhaustive or live registry: unassigned values, vendor-specific codes, and extension-only codes are excluded. Reserved/unused (306 and 418), deprecated (305), temporary (104; current registration expires 2027-11-13), and obsolete (510) entries are labeled in the catalog.
 
 Descriptions are concise reference summaries, not normative protocol guidance. Category metadata follows the first digit of each status code.
 

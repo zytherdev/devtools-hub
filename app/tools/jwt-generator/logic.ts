@@ -1,6 +1,7 @@
 const MAX_PAYLOAD_LENGTH = 128 * 1024
 const MAX_HEADER_LENGTH = 16 * 1024
 const MAX_SECRET_LENGTH = 16 * 1024
+const MIN_SECRET_BYTES = 32
 const MAX_JSON_DEPTH = 64
 const MAX_JSON_NODES = 20_000
 const MAX_TOKEN_LENGTH = 256 * 1024
@@ -204,6 +205,9 @@ function parseOptions(options: Record<string, string>): { secret: string; header
   }
   if (secret.length > MAX_SECRET_LENGTH) throw new RangeError('JWT secret exceeds the 16 KiB processing limit.')
   assertWellFormedUnicode(secret, 'JWT secret')
+  if (textEncoder.encode(secret).length < MIN_SECRET_BYTES) {
+    throw new Error('JWT secret must contain at least 32 UTF-8 bytes (256 bits) for HS256.')
+  }
 
   let header: JsonObject = Object.assign(Object.create(null) as JsonObject, { alg: 'HS256', typ: 'JWT' })
   if (options.header !== undefined) {

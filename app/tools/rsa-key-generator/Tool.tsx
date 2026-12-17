@@ -57,7 +57,7 @@ export default function Tool() {
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="block text-sm font-medium text-primary">
             RSA key size
-            <select value={modulusLength} onChange={event => setModulusLength(event.target.value)} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#347a58] focus:outline-none">
+            <select value={modulusLength} onChange={event => setModulusLength(event.target.value)} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
               <option value="2048">2048 bits</option>
               <option value="3072">3072 bits</option>
               <option value="4096">4096 bits</option>
@@ -65,14 +65,14 @@ export default function Tool() {
           </label>
           <label className="block text-sm font-medium text-primary">
             Key purpose
-            <select value={algorithm} onChange={event => setAlgorithm(event.target.value as 'RSA-OAEP' | 'RSA-PSS')} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#347a58] focus:outline-none">
+            <select value={algorithm} onChange={event => setAlgorithm(event.target.value as 'RSA-OAEP' | 'RSA-PSS')} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
               <option value="RSA-OAEP">RSA-OAEP · encryption</option>
               <option value="RSA-PSS">RSA-PSS · signatures</option>
             </select>
           </label>
           <label className="block text-sm font-medium text-primary">
             Export format
-            <select value={format} onChange={event => setFormat(event.target.value as 'pem' | 'jwk')} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#347a58] focus:outline-none">
+            <select value={format} onChange={event => setFormat(event.target.value as 'pem' | 'jwk')} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
               <option value="pem">PEM (SPKI public / PKCS#8 private)</option>
               <option value="jwk">JSON Web Key (JWK)</option>
             </select>

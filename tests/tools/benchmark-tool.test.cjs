@@ -37,6 +37,14 @@ test('each fixed workload returns bounded timing and summary metrics', () => {
   }
 })
 
+test('array map/reduce checksum includes every mapped array value in warmup and samples', () => {
+  const iterations = 20
+  const samples = 3
+  const result = implementation.runBenchmark('array-map', { iterations: String(iterations), samples: String(samples) })
+  const calls = result.warmupIterations + iterations * samples
+  assert.equal(result.checksum, calls * 16_512)
+})
+
 test('runner uses defaults and honors inclusive iteration and sample boundaries', () => {
   const defaults = implementation.runBenchmark('map-lookup')
   assert.equal(defaults.iterationsPerSample, implementation.DEFAULT_ITERATIONS)

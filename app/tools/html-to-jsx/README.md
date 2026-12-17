@@ -27,7 +27,7 @@ The catalog sample is stored in [definition.ts](definition.ts) and can be loaded
 
 ## Options and limits
 
-The UI lets you preserve comments or whitespace, choose whether empty elements are self-closing, convert inline styles to JSX objects, and choose `className`/`class` and `htmlFor`/`for` attribute spellings. Options are validated by [logic.ts](logic.ts). Input is limited to 100,000 characters, nesting to 100 elements, and generated output to 1,000,000 characters.
+The UI lets you preserve comments or whitespace, choose whether empty elements are self-closing, convert inline styles to JSX objects, and choose `className`/`class` and `htmlFor`/`for` attribute spellings. React JSX requires `style` props to be objects; when style conversion is disabled, markup containing a `style` attribute is rejected instead of emitting code that fails at runtime. Options are validated by [logic.ts](logic.ts). Input is limited to 100,000 characters, nesting to 100 elements, and generated output to 1,000,000 characters.
 
 ## Processing, privacy, and security limitations
 

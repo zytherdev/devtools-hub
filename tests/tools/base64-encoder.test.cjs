@@ -23,3 +23,8 @@ test('Base64 round-trips Unicode text', () => {
 test('Base64 rejects malformed UTF-8 rather than replacing bytes', () => {
   assert.throws(() => run('////', { operation: 'decode' }), /UTF-8|encoded data/i)
 })
+
+test('Base64 rejects unpaired UTF-16 surrogates rather than silently replacing them', () => {
+  assert.throws(() => run('\uD800', { operation: 'encode' }), /unpaired UTF-16 surrogate/i)
+  assert.throws(() => run('\uDC00', { operation: 'encode' }), /unpaired UTF-16 surrogate/i)
+})

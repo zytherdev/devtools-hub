@@ -97,6 +97,7 @@ test('accepts hostname boundaries and rejects URLs, ports, malformed names, and 
   assert.throws(() => run(CERTIFICATE, { hostname: `${maxLengthHostname}a` }), /253-character limit/i)
   assert.throws(() => run(CERTIFICATE, { hostname: 'https://example.test' }), /hostname only/i)
   assert.throws(() => run(CERTIFICATE, { hostname: 'example.test:443' }), /valid DNS hostname/i)
+  assert.throws(() => run(CERTIFICATE, { hostname: '192.000.2.10' }), /canonical IPv4/i)
   assert.throws(() => run(CERTIFICATE, { hostname: 'bad..example.test' }), /valid DNS hostname/i)
   assert.throws(() => run(CERTIFICATE, { hostname: 12 }), /Hostname option must be text/i)
 })

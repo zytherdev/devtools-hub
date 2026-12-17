@@ -235,10 +235,36 @@ function inspectSVG(source: string): { rootAttributes: Map<string, string> } {
 
 export function compressSVG(svg: string): string {
   if (typeof svg !== 'string') return ''
-  return svg
+  const source = svg
     .replace(/^\s*<\?xml\s[^?]*\?>\s*/i, '')
-    .replace(/<!--(?:[^-]|-(?!->))*-->/g, '')
     .trim()
+  let output = ''
+  let index = 0
+  while (index < source.length) {
+    if (source.startsWith('<![CDATA[', index)) {
+      const end = source.indexOf(']]>', index + 9)
+      if (end < 0) return output + source.slice(index)
+      output += source.slice(index, end + 3)
+      index = end + 3
+      continue
+    }
+    if (source.startsWith('<?', index)) {
+      const end = source.indexOf('?>', index + 2)
+      if (end < 0) return output + source.slice(index)
+      output += source.slice(index, end + 2)
+      index = end + 2
+      continue
+    }
+    if (source.startsWith('<!--', index)) {
+      const end = source.indexOf('-->', index + 4)
+      if (end < 0) return output + source.slice(index)
+      index = end + 3
+      continue
+    }
+    output += source[index]
+    index += 1
+  }
+  return output
 }
 
 function normalizeOptions(options: Partial<SVGConversionOptions>): SVGConversionOptions {

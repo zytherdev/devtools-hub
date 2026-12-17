@@ -41,6 +41,7 @@ function fail(message: string): never {
 function ipv4Address(value: string): string | null {
   const parts = value.split('.')
   if (parts.length !== 4 || parts.some(part => !/^\d{1,3}$/.test(part))) return null
+  if (parts.some(part => part.length > 1 && part.startsWith('0'))) return null
   const octets = parts.map(Number)
   if (octets.some(octet => octet < 0 || octet > 255)) return null
   return octets.join('.')
@@ -75,6 +76,9 @@ function normalizeHostname(input: string): NormalizedHost {
 
   const ipv4 = ipv4Address(hostname)
   if (ipv4) return { kind: 'IP', value: ipv4 }
+  if (/^\d+(?:\.\d+){3}$/.test(hostname)) {
+    fail('Enter a canonical IPv4 address with decimal octets from 0 to 255 and no leading zeroes.')
+  }
 
   let asciiHostname: string
   try {
