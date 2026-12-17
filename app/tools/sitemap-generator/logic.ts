@@ -2,6 +2,7 @@ import type { ToolOptions } from '@/app/tools/types'
 
 const MAX_INPUT_CHARACTERS = 5_000_000
 const MAX_URLS = 50_000
+const MAX_LOCATION_CHARACTERS = 2_047
 const FREQUENCIES = new Set(['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never'])
 
 function escapeXml(value: string): string {
@@ -41,7 +42,11 @@ export function run(input: string, options: ToolOptions = {}): string {
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {
       throw new Error('Sitemap URLs must use HTTP(S) and must not contain credentials or fragments.')
     }
-    return url.href
+    const location = url.href
+    if (location.length > MAX_LOCATION_CHARACTERS) {
+      throw new Error(`Each sitemap URL must be shorter than 2,048 characters after normalization (maximum ${MAX_LOCATION_CHARACTERS.toLocaleString('en-US')}).`)
+    }
+    return location
   }))]
 
   const records = locations.map(location => {

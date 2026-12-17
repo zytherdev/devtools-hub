@@ -45,3 +45,13 @@ test('rejects empty input and excessive URL counts', () => {
   assert.throws(() => implementation.run('  \n ', {}), /at least one/)
   assert.throws(() => implementation.run(Array(50_001).fill('https://example.com').join('\n'), {}), /at most 50,000/)
 })
+
+test('enforces the sitemap location length limit on normalized URLs', () => {
+  const prefix = 'https://example.com/'
+  const atLimit = `${prefix}${'a'.repeat(2_047 - prefix.length)}`
+  const output = implementation.run(atLimit, {})
+  assert.match(output, new RegExp(`<loc>${atLimit}</loc>`))
+
+  const overLimit = `${prefix}${'a'.repeat(2_048 - prefix.length)}`
+  assert.throws(() => implementation.run(overLimit, {}), /shorter than 2,048 characters after normalization/)
+})

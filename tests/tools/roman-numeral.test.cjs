@@ -27,6 +27,10 @@ test('converts canonical Roman numerals to Arabic and accepts lowercase', () => 
   assert.equal(implementation.run('MMMCMXCIX', { mode: 'roman-to-arabic' }), '3999')
 })
 
+test('rejects Unicode characters that uppercase to ASCII Roman letters', () => {
+  assert.throws(() => implementation.run('ı', { mode: 'roman-to-arabic' }), /Enter a Roman numeral/)
+})
+
 test('rejects out-of-range Arabic numbers and noncanonical Roman forms', () => {
   for (const input of ['0', '4000', '-1', '01', '1.5']) assert.throws(() => implementation.run(input, { mode: 'arabic-to-roman' }))
   for (const input of ['IIII', 'IC', 'VV', 'MMMM', 'ABC', '']) assert.throws(() => implementation.run(input, { mode: 'roman-to-arabic' }))

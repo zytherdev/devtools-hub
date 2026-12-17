@@ -6,7 +6,7 @@ Generates an XML sitemap from website URLs, one per line. The result follows the
 
 ## Usage and options
 
-Each URL must be absolute and use `http` or `https`. URLs with credentials or fragments are rejected. Duplicate entries are normalized and removed.
+Each URL must be absolute and use `http` or `https`. URLs with credentials or fragments are rejected. Duplicate entries are normalized and removed. The normalized URL in each `<loc>` must be shorter than 2,048 characters (maximum 2,047).
 
 Default options:
 
@@ -22,7 +22,7 @@ Optional values are applied to each URL. Special characters in locations are esc
 
 ## Limits and privacy
 
-Up to 50,000 URLs and 5,000,000 input characters are accepted; output is limited to 10,000,000 characters. Processing is local, without querying or sending URLs to external services.
+Up to 50,000 URLs and 5,000,000 input characters are accepted; each normalized URL is limited to 2,047 characters and output to 10,000,000 characters. Processing is local, without querying or sending URLs to external services.
 
 ## Contribution files
 

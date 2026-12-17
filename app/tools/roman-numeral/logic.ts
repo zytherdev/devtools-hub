@@ -17,7 +17,7 @@ function toRoman(value: number): string {
 }
 
 function fromRoman(input: string): number {
-  const roman = input.toUpperCase()
+  const roman = input.replace(/[a-z]/g, character => String.fromCharCode(character.charCodeAt(0) - 32))
   if (roman.length === 0 || roman.length > 15 || !/^[IVXLCDM]+$/.test(roman)) throw new Error('Enter a Roman numeral using I, V, X, L, C, D, and M.')
   let total = 0
   let index = 0

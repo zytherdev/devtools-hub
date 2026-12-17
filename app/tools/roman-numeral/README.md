@@ -18,7 +18,7 @@ From Roman to Arabic numerals:
 {"mode":"roman-to-arabic"}
 ~~~
 
-Roman numeral input accepts `I`, `V`, `X`, `L`, `C`, `D`, `M` in uppercase or lowercase, but requires canonical notation (for example, `IV`, not `IIII`). Zero, negative numbers, fractions, and values above 3999 are not representable by this converter.
+Roman numeral input accepts the ASCII characters `I`, `V`, `X`, `L`, `C`, `D`, `M` in uppercase or lowercase, but requires canonical notation (for example, `IV`, not `IIII`). Visually similar Unicode characters are rejected. Zero, negative numbers, fractions, and values above 3999 are not representable by this converter.
 
 ## Limits and privacy
 
