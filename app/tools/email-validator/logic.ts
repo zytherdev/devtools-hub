@@ -20,11 +20,66 @@ type ValidationResult = {
   message: string
 }
 
+function decodePunycodeLabel(label: string): string | null {
+  const input = label.slice(4).toLowerCase()
+  const delimiter = input.lastIndexOf('-')
+  const output: number[] = []
+  let cursor = 0
+  let i = 0
+
+  if (delimiter >= 0) {
+    for (const character of input.slice(0, delimiter)) output.push(character.charCodeAt(0))
+    cursor = delimiter + 1
+  }
+
+  let n = 128
+  let bias = 72
+  while (cursor < input.length) {
+    const oldI = i
+    let weight = 1
+    for (let k = 36; ; k += 36) {
+      if (cursor >= input.length) return null
+      const code = input.charCodeAt(cursor++)
+      const digit = code >= 48 && code <= 57 ? code - 22 : code >= 65 && code <= 90 ? code - 65 : code >= 97 && code <= 122 ? code - 97 : -1
+      if (digit < 0) return null
+      if (digit > Math.floor((Number.MAX_SAFE_INTEGER - i) / weight)) return null
+      i += digit * weight
+      const threshold = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias
+      if (digit < threshold) break
+      const factor = 36 - threshold
+      if (weight > Math.floor(Number.MAX_SAFE_INTEGER / factor)) return null
+      weight *= factor
+    }
+
+    const points = output.length + 1
+    let delta = i - oldI
+    delta = oldI === 0 ? Math.floor(delta / 700) : Math.floor(delta / 2)
+    delta += Math.floor(delta / points)
+    let k = 0
+    while (delta > 455) {
+      delta = Math.floor(delta / 35)
+      k += 36
+    }
+    bias = k + Math.floor((36 * delta) / (delta + 38))
+
+    n += Math.floor(i / points)
+    i %= points
+    if (n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return null
+    output.splice(i, 0, n)
+    i += 1
+  }
+
+  if (!output.some(point => point > 0x7f)) return null
+  return String.fromCodePoint(...output)
+}
+
 function isValidDomainLabel(label: string): boolean {
   if (!DOMAIN_LABEL.test(label)) return false
   if (!label.toLowerCase().startsWith('xn--')) return true
   try {
-    const normalized = new URL(`http://${label}.invalid/`).hostname.toLowerCase()
+    const unicodeLabel = decodePunycodeLabel(label)
+    if (!unicodeLabel) return false
+    const normalized = new URL(`http://${unicodeLabel}.invalid/`).hostname.toLowerCase()
     return normalized.split('.')[0] === label.toLowerCase()
   } catch {
     return false

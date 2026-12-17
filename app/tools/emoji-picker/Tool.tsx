@@ -1,22 +1,31 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { EMOJI_CATEGORIES, filterEmojis, MAX_QUERY_LENGTH, type EmojiFilterCategory } from './logic'
+import { EMOJI_CATEGORIES, EMOJI_CATALOG, filterEmojis, MAX_QUERY_LENGTH, type EmojiFilterCategory } from './logic'
 
 export default function Tool() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<EmojiFilterCategory>('all')
   const [feedback, setFeedback] = useState<{ kind: 'status' | 'error'; message: string } | null>(null)
+  const [isCopying, setIsCopying] = useState(false)
+  const copyInFlight = useRef(false)
   const matches = useMemo(() => filterEmojis(query, category), [query, category])
 
   async function copyEmoji(emoji: string, name: string) {
+    if (copyInFlight.current) return
+    copyInFlight.current = true
+    setIsCopying(true)
+    setFeedback({ kind: 'status', message: `Copying ${name}…` })
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable.')
       await navigator.clipboard.writeText(emoji)
       setFeedback({ kind: 'status', message: `${name} copied to clipboard.` })
     } catch {
-      setFeedback({ kind: 'error', message: 'Could not access the clipboard. Check your browser permissions and try again.' })
+      setFeedback({ kind: 'error', message: 'Clipboard access is unavailable or was denied. Try a secure context (HTTPS or localhost) and check browser permissions.' })
+    } finally {
+      copyInFlight.current = false
+      setIsCopying(false)
     }
   }
 
@@ -45,6 +54,7 @@ export default function Tool() {
           aria-describedby="emoji-picker-search-hint"
         />
         <p id="emoji-picker-search-hint" className="mt-1 text-xs text-secondary">Search is limited to {MAX_QUERY_LENGTH} characters and runs entirely in this browser.</p>
+        <p className="mt-2 text-xs text-secondary">This curated catalog contains {EMOJI_CATALOG.length} common emoji, not the complete Unicode set; many skin-tone, family, profession, and regional-flag variants are not included.</p>
 
         <div className="mt-4" role="group" aria-label="Filter emojis by category">
           <p className="mb-2 text-sm font-medium text-primary">Category</p>
@@ -58,7 +68,7 @@ export default function Tool() {
                   setCategory(id)
                   setFeedback(null)
                 }}
-                className={`rounded-full border px-3 py-1.5 text-sm transition focus:outline-none focus:ring-2 focus:ring-border-focus ${category === id ? 'border-primary bg-primary text-white' : 'border-border bg-input text-secondary hover:bg-hover hover:text-primary'}`}
+                className={`min-h-11 rounded-full border px-3 py-1.5 text-sm transition focus:outline-none focus:ring-2 focus:ring-border-focus ${category === id ? 'border-primary bg-primary text-white' : 'border-border bg-input text-secondary hover:bg-hover hover:text-primary'}`}
               >
                 {label}
               </button>
@@ -81,7 +91,8 @@ export default function Tool() {
                 aria-label={`Copy ${name} (${emoji})`}
                 title={`${name} — copy emoji`}
                 onClick={() => void copyEmoji(emoji, name)}
-                className="flex aspect-square min-h-12 items-center justify-center rounded-xl border border-border bg-input text-2xl transition hover:border-primary hover:bg-hover focus:outline-none focus:ring-2 focus:ring-border-focus"
+                disabled={isCopying}
+                className="flex aspect-square min-h-12 items-center justify-center rounded-xl border border-border bg-input text-2xl transition hover:border-primary hover:bg-hover focus:outline-none focus:ring-2 focus:ring-border-focus disabled:cursor-wait disabled:opacity-60"
               >
                 <span aria-hidden="true">{emoji}</span>
               </button>

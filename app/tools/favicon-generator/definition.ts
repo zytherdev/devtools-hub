@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   "id": "favicon-generator",
   "name": "Favicon Generator",
-  "description": "Create favicons from any image. Generate all sizes and formats for your website.",
+  "description": "Create a text-based SVG favicon with a background color and rounded or circular shape.",
   "icon": "fa-solid fa-star",
   "color": "#f59e0b",
   "badge": "",

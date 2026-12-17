@@ -8,7 +8,7 @@ Search a curated local emoji catalog by category or keyword, then copy an emoji 
 
 The picker includes a bounded set of common emoji across nine groups: smileys, people, animals, food, travel, activities, objects, symbols, and flags. It is not a complete Unicode emoji catalog, and it does not claim exhaustive coverage of skin-tone, family, profession, or regional-flag variants. Names and keywords are hand-curated for everyday search terms.
 
-The page filters as you type, category buttons are keyboard-accessible and expose their selected state, and each result has a descriptive accessible name. Selecting a result copies its emoji character and announces success or a clipboard-permission error.
+The page filters as you type, category buttons are keyboard-accessible and expose their selected state, and each result has a descriptive accessible name. The page also states the catalog's exact size and coverage limits, so the curated subset is not mistaken for the full Unicode emoji set. Selecting a result announces when copying is in progress, temporarily disables the result buttons to avoid competing clipboard writes, then announces success or an error. Clipboard access can be unavailable in an insecure browser context or denied by browser permissions; there is no fallback that sends data elsewhere.
 
 ## Example input
 

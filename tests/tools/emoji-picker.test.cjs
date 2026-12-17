@@ -71,3 +71,13 @@ test('picker UI exposes labeled search, selected category controls, result names
   assert.match(uiSource, /role=\{feedback\?\.kind === 'error' \? 'alert' : 'status'\}/)
   assert.doesNotMatch(uiSource, /PlannedTool|fetch\s*\(/)
 })
+
+test('picker discloses catalog coverage and prevents concurrent clipboard writes accessibly', () => {
+  assert.match(uiSource, /\{EMOJI_CATALOG\.length\} common emoji/)
+  assert.match(uiSource, /not the complete Unicode set/)
+  assert.match(uiSource, /if \(copyInFlight\.current\) return/)
+  assert.match(uiSource, /Copying \$\{name\}…/)
+  assert.match(uiSource, /disabled=\{isCopying\}/)
+  assert.match(uiSource, /secure context \(HTTPS or localhost\)/)
+  assert.match(uiSource, /min-h-11/)
+})

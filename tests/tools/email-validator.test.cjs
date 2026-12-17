@@ -47,6 +47,7 @@ test('returns clear invalid results for malformed local parts and domains', () =
     ['user@example..com', /labels must not be empty/],
     ['user@example.c', /final domain label/],
     ['user@example.xn--a', /IDNA punycode labels/],
+    ['user@xn--invalid-.com', /IDNA punycode labels/],
     ['user@例え.テスト', /ASCII characters/],
   ]
   for (const [address, reason] of invalidAddresses) {

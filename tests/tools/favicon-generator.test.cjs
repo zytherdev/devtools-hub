@@ -21,3 +21,14 @@ test('Favicon Generator returns a safe SVG preview with validated controls', () 
   assert.match(output, /&lt;&amp;/)
   assert.match(output, /<circle /)
 })
+
+test('Favicon Generator removes XML-forbidden controls and retains valid emoji', () => {
+  const output = run('\u0000😀<', {})
+  assert.match(output, /<title id="favicon-title">😀&lt; favicon<\/title>/)
+  assert.match(output, />😀&lt;<\/text>/)
+  assert.doesNotMatch(output, /\u0000/)
+})
+
+test('Favicon Generator rejects oversized text before generating SVG', () => {
+  assert.throws(() => run('a'.repeat(4097), {}), /4096 characters or fewer/)
+})
