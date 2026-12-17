@@ -281,7 +281,25 @@ export default function BoxShadowGenerator() {
                 </div>
                 {colorError
                   ? <p id="shadow-color-error" role="alert" className="mt-2 text-sm text-red-600 dark:text-red-300">{colorError}</p>
-                  : <p id="shadow-color-help" className="mt-2 text-xs text-secondary">The picker shows RGB only; use the text field for alpha transparency.</p>}
+                  : <p id="shadow-color-help" className="mt-2 text-xs text-secondary">The picker shows RGB only. Adjust opacity below or use the text field for other CSS color formats.</p>}
+                <div className="mt-3">
+                  <label htmlFor="shadow-opacity" className="mb-1 block text-sm text-secondary">
+                    Opacity: {currentShadow ? Math.round(BoxShadow.colorOpacity(currentShadow.color) * 100) : 100}%
+                  </label>
+                  <input
+                    id="shadow-opacity"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={currentShadow ? Math.round(BoxShadow.colorOpacity(currentShadow.color) * 100) : 100}
+                    onChange={event => {
+                      if (currentShadow) handleShadowChange('color', BoxShadow.colorWithOpacity(currentShadow.color, Number(event.target.value) / 100))
+                    }}
+                    disabled={!currentShadow}
+                    className="w-full accent-primary disabled:cursor-not-allowed"
+                  />
+                </div>
               </div>
               <div>
                 <span className="mb-1 block text-sm text-secondary">Inset</span>

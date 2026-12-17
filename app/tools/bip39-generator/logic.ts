@@ -31,6 +31,11 @@ export function maskMnemonic(mnemonic: string): string {
   return mnemonic.trim().split(/\s+/).map(() => '•••••').join(' ')
 }
 
+export function getMnemonicWordEntries(mnemonic: string): Array<{ position: number; word: string }> {
+  if (typeof mnemonic !== 'string' || mnemonic.trim().length === 0) return []
+  return mnemonic.trim().split(/\s+/).map((word, index) => ({ position: index + 1, word }))
+}
+
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string' || input.length !== 0) {
     throw new Error('BIP39 Mnemonic Generator does not accept input text.')

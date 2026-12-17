@@ -11,6 +11,14 @@ type Attribute = { oid: string; name: string; value: string }
 type DistinguishedName = { displayName: string; attributes: Attribute[] }
 type San = { type: string; value: string }
 type PublicKeyMetadata = { algorithm: string; oid: string; keySizeBits?: number; curve?: string; exponent?: number }
+type BasicConstraints = { ca: boolean; pathLengthConstraint?: number }
+type ExtendedKeyUsage = { oid: string; name: string }
+type CertificateExtensions = {
+  basicConstraints: BasicConstraints | null
+  keyUsage: string[] | null
+  extendedKeyUsage: ExtendedKeyUsage[] | null
+  subjectAlternativeNames: San[]
+}
 
 const OID_NAMES: Record<string, string> = {
   '2.5.4.3': 'CN', '2.5.4.6': 'C', '2.5.4.7': 'L', '2.5.4.8': 'ST',
@@ -34,6 +42,13 @@ const SIGNATURE_NAMES: Record<string, string> = {
   '1.2.840.113549.1.1.13': 'SHA-512 with RSA', '1.2.840.10045.4.3.2': 'ECDSA with SHA-256',
   '1.2.840.10045.4.3.3': 'ECDSA with SHA-384', '1.2.840.10045.4.3.4': 'ECDSA with SHA-512',
   '1.3.101.112': 'Ed25519', '1.3.101.113': 'Ed448',
+}
+const KEY_USAGE_NAMES = ['digitalSignature', 'contentCommitment', 'keyEncipherment', 'dataEncipherment', 'keyAgreement', 'keyCertSign', 'cRLSign', 'encipherOnly', 'decipherOnly']
+const EXTENDED_KEY_USAGE_NAMES: Record<string, string> = {
+  '2.5.29.37.0': 'Any Extended Key Usage', '1.3.6.1.5.5.7.3.1': 'TLS Web Server Authentication',
+  '1.3.6.1.5.5.7.3.2': 'TLS Web Client Authentication', '1.3.6.1.5.5.7.3.3': 'Code Signing',
+  '1.3.6.1.5.5.7.3.4': 'Email Protection', '1.3.6.1.5.5.7.3.8': 'Time Stamping',
+  '1.3.6.1.5.5.7.3.9': 'OCSP Signing',
 }
 const X25519_BITS = 255
 
@@ -272,18 +287,75 @@ function parseSan(encoded: Uint8Array, budget: { count: number }): San[] {
   }
   return result
 }
-function readExtensions(bytes: Uint8Array, node: Tlv, budget: { count: number }): San[] {
+function parseBasicConstraints(encoded: Uint8Array, budget: { count: number }): BasicConstraints {
+  const root = readTlv(encoded, 0, encoded.length)
+  if (root.tag !== 0x30 || root.end !== encoded.length) fail('Malformed DER certificate: invalid Basic Constraints extension.')
+  const fields = children(encoded, root, 1, budget)
+  if (fields.length > 2) fail('Malformed DER certificate: invalid Basic Constraints fields.')
+  let ca = false, pathLengthConstraint: number | undefined
+  let index = 0
+  if (fields[index]?.tag === 0x01) {
+    const value = content(encoded, fields[index++])
+    if (value.length !== 1 || (value[0] !== 0x00 && value[0] !== 0xff)) fail('Malformed DER certificate: invalid Basic Constraints CA boolean.')
+    ca = value[0] === 0xff
+  }
+  if (fields[index]) {
+    const raw = positiveInteger(encoded, fields[index++])
+    let value = 0
+    for (const byte of raw) {
+      value = value * 256 + byte
+      if (!Number.isSafeInteger(value)) fail('Malformed DER certificate: Basic Constraints path length is too large.')
+    }
+    pathLengthConstraint = value
+    if (!ca) fail('Malformed DER certificate: path length constraint requires CA=true.')
+  }
+  if (index !== fields.length) fail('Malformed DER certificate: invalid Basic Constraints fields.')
+  return pathLengthConstraint === undefined ? { ca } : { ca, pathLengthConstraint }
+}
+function parseKeyUsage(encoded: Uint8Array): string[] {
+  const node = readTlv(encoded, 0, encoded.length)
+  if (node.tag !== 0x03 || node.end !== encoded.length) fail('Malformed DER certificate: invalid Key Usage extension.')
+  const bits = readBitString(encoded, node)
+  const unused = content(encoded, node)[0]
+  const bitCount = bits.length * 8 - unused
+  if (bitCount < 1 || bitCount > KEY_USAGE_NAMES.length) fail('Malformed DER certificate: Key Usage must contain between 1 and 9 bits.')
+  const result: string[] = []
+  for (let index = 0; index < bitCount; index++) if ((bits[index >> 3] & (0x80 >> (index & 7))) !== 0) result.push(KEY_USAGE_NAMES[index])
+  return result
+}
+function parseExtendedKeyUsage(encoded: Uint8Array, budget: { count: number }): ExtendedKeyUsage[] {
+  const root = readTlv(encoded, 0, encoded.length)
+  if (root.tag !== 0x30 || root.end !== encoded.length) fail('Malformed DER certificate: invalid Extended Key Usage extension.')
+  const usages = children(encoded, root, 1, budget)
+  if (!usages.length) fail('Malformed DER certificate: Extended Key Usage must contain at least one purpose.')
+  return usages.map(item => {
+    const value = oid(encoded, item)
+    return { oid: value, name: EXTENDED_KEY_USAGE_NAMES[value] ?? `Unknown (${value})` }
+  })
+}
+function readExtensions(bytes: Uint8Array, node: Tlv, budget: { count: number }): CertificateExtensions {
   expectTag(node, 0xa3, 'the extensions field')
   const wrapper = children(bytes, node, 1, budget)
   if (wrapper.length !== 1 || wrapper[0].tag !== 0x30) fail('Malformed DER certificate: invalid extensions container.')
-  const result: San[] = []
+  const result: CertificateExtensions = { basicConstraints: null, keyUsage: null, extendedKeyUsage: null, subjectAlternativeNames: [] }
+  const seen = new Set<string>()
   for (const extension of children(bytes, wrapper[0], 2, budget)) {
     expectTag(extension, 0x30, 'an extension sequence')
     const fields = children(bytes, extension, 3, budget)
     const extensionOid = oid(bytes, fields[0])
     const valueIndex = fields[1]?.tag === 0x01 ? 2 : 1
     if (fields.length !== valueIndex + 1 || fields[valueIndex]?.tag !== 0x04) fail('Malformed DER certificate: invalid extension value.')
-    if (extensionOid === '2.5.29.17') result.push(...parseSan(content(bytes, fields[valueIndex]), budget))
+    if (fields[1]?.tag === 0x01) {
+      const critical = content(bytes, fields[1])
+      if (critical.length !== 1 || (critical[0] !== 0x00 && critical[0] !== 0xff)) fail('Malformed DER certificate: invalid extension critical boolean.')
+    }
+    if (seen.has(extensionOid)) fail(`Malformed DER certificate: duplicate extension ${extensionOid}.`)
+    seen.add(extensionOid)
+    const value = content(bytes, fields[valueIndex])
+    if (extensionOid === '2.5.29.17') result.subjectAlternativeNames.push(...parseSan(value, budget))
+    else if (extensionOid === '2.5.29.19') result.basicConstraints = parseBasicConstraints(value, budget)
+    else if (extensionOid === '2.5.29.15') result.keyUsage = parseKeyUsage(value)
+    else if (extensionOid === '2.5.29.37') result.extendedKeyUsage = parseExtendedKeyUsage(value, budget)
   }
   return result
 }
@@ -324,9 +396,9 @@ export function decodeCertificate(input: string | Uint8Array): string {
   const notBefore = parseTime(bytes, validity[0]), notAfter = parseTime(bytes, validity[1])
   const subject = parseName(bytes, tbs[index++], budget, 1)
   const publicKey = parsePublicKey(bytes, tbs[index++], budget)
-  let subjectAlternativeNames: San[] = []
+  let extensions: CertificateExtensions = { basicConstraints: null, keyUsage: null, extendedKeyUsage: null, subjectAlternativeNames: [] }
   for (; index < tbs.length; index++) {
-    if (tbs[index].tag === 0xa3) subjectAlternativeNames = readExtensions(bytes, tbs[index], budget)
+    if (tbs[index].tag === 0xa3) extensions = readExtensions(bytes, tbs[index], budget)
     else if (tbs[index].tag !== 0x81 && tbs[index].tag !== 0x82) fail('Malformed DER certificate: unexpected TBSCertificate field.')
   }
   const signatureBits = readBitString(bytes, outer[2])
@@ -334,7 +406,9 @@ export function decodeCertificate(input: string | Uint8Array): string {
   const serialNumberHex = Array.from(serial, item => item.toString(16).padStart(2, '0')).join('').toUpperCase()
   const result = {
     format: 'X.509 certificate metadata', subject, issuer, serialNumberHex,
-    validity: { notBefore, notAfter }, subjectAlternativeNames, publicKey,
+    validity: { notBefore, notAfter }, subjectAlternativeNames: extensions.subjectAlternativeNames,
+    basicConstraints: extensions.basicConstraints, keyUsage: extensions.keyUsage,
+    extendedKeyUsage: extensions.extendedKeyUsage, publicKey,
     signatureAlgorithm: { oid: signatureOid, name: SIGNATURE_NAMES[signatureOid] ?? `Unknown (${signatureOid})` },
     security: {
       trustChainValidated: false, signatureVerified: false,

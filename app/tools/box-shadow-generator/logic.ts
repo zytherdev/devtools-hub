@@ -226,3 +226,34 @@ export function colorToPickerHex(color: string): string {
 
   return namedColorHex[value]
 }
+
+/** Read the alpha channel of supported CSS colors; opaque colors return 1. */
+export function colorOpacity(color: string): number {
+  if (!isValidColor(color)) throw new Error('Enter a supported CSS color.')
+  const value = color.trim().toLowerCase()
+
+  if (value.startsWith('#')) {
+    const hex = value.slice(1)
+    if (hex.length === 4) return parseInt(hex[3].repeat(2), 16) / 255
+    if (hex.length === 8) return parseInt(hex.slice(6, 8), 16) / 255
+    return 1
+  }
+
+  if (value === 'transparent') return 0
+  const functional = value.match(/^(?:rgba?|hsla?)\(.*?,\s*(0|1|0?\.\d+)\s*\)$/i)
+  return functional ? Number(functional[1]) : 1
+}
+
+/** Set alpha while retaining the selected color's RGB channels. */
+export function colorWithOpacity(color: string, opacity: number): string {
+  if (!isValidColor(color)) throw new Error('Enter a supported CSS color.')
+  if (typeof opacity !== 'number' || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
+    throw new Error('Opacity must be a finite number from 0 to 1.')
+  }
+
+  const hex = colorToPickerHex(color)
+  const channels = hex.match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i)
+  if (!channels) throw new Error('Enter a supported CSS color.')
+  const alpha = Number(opacity.toFixed(3)).toString()
+  return `rgba(${parseInt(channels[1], 16)}, ${parseInt(channels[2], 16)}, ${parseInt(channels[3], 16)}, ${alpha})`
+}

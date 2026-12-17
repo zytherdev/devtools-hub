@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { maskMnemonic, run } from './logic'
+import { getMnemonicWordEntries, run } from './logic'
 
 const STRENGTHS = [
   { bits: '128', words: 12 },
@@ -85,14 +85,24 @@ export default function Tool() {
             <h2 className="text-sm font-semibold text-primary">English BIP39 phrase</h2>
             <span className="text-xs text-secondary" aria-live="polite">{mnemonic ? `${STRENGTHS.find(option => option.bits === strength)?.words} words` : 'Not generated'}</span>
           </div>
-          <div
-            className="flex min-h-40 items-center rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-7 text-primary"
-            aria-label={mnemonic ? (revealed ? 'Mnemonic phrase revealed' : 'Mnemonic phrase hidden') : 'No mnemonic generated'}
+          <ol
+            aria-label="Mnemonic words in phrase order"
             aria-live="polite"
-            aria-atomic="true"
+            className="grid min-h-40 grid-cols-2 content-center gap-2 rounded-xl border border-border bg-input-readonly p-3 font-mono text-sm text-primary sm:grid-cols-3 xl:grid-cols-4"
           >
-            {mnemonic ? (revealed ? mnemonic : maskMnemonic(mnemonic)) : <span className="text-secondary">Your phrase will appear here, hidden by default.</span>}
-          </div>
+            {mnemonic
+              ? getMnemonicWordEntries(mnemonic).map(({ position, word }) => (
+                <li
+                  key={position}
+                  aria-label={revealed ? `Word ${position}: ${word}` : `Word ${position}: hidden`}
+                  className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg border border-border bg-input px-2.5 py-2"
+                >
+                  <span aria-hidden="true" className="shrink-0 text-xs text-secondary">{position}.</span>
+                  <span className="break-all">{revealed ? word : '•••••'}</span>
+                </li>
+              ))
+              : <li className="col-span-full text-secondary">Your phrase will appear here, hidden by default.</li>}
+          </ol>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => setRevealed(value => !value)} disabled={!mnemonic} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40">
               <i className={`fa-solid ${revealed ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden="true" />{revealed ? 'Hide phrase' : 'Reveal phrase'}

@@ -10,6 +10,12 @@ export default function Tool() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [fileName, setFileName] = useState('')
+  const decoded = result ? JSON.parse(result) as {
+    basicConstraints: { ca: boolean; pathLengthConstraint?: number } | null
+    keyUsage: string[] | null
+    extendedKeyUsage: { oid: string; name: string }[] | null
+    subjectAlternativeNames: { type: string; value: string }[]
+  } : null
 
   function clear() {
     setPem('')
@@ -94,10 +100,40 @@ export default function Tool() {
       </ToolPanel>
 
       {error && <ToolPanel><p role="alert" className="font-medium text-red-600 dark:text-red-300">{error}</p></ToolPanel>}
-      {result && <ToolPanel>
-        <h2 className="mb-3 font-semibold text-primary">Decoded certificate metadata{fileName ? ` — ${fileName}` : ''}</h2>
-        <pre className="max-h-[36rem] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-input p-4 font-mono text-sm text-primary">{result}</pre>
-      </ToolPanel>}
+      {result && decoded && <>
+        <ToolPanel>
+          <h2 className="mb-4 font-semibold text-primary">Certificate extensions{fileName ? ` — ${fileName}` : ''}</h2>
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0 rounded-lg border border-border p-3">
+              <dt className="text-sm font-medium text-secondary">Basic constraints</dt>
+              <dd className="mt-1 break-words text-primary">{decoded.basicConstraints ? <>
+                {decoded.basicConstraints.ca ? 'CA certificate' : 'End-entity certificate'}
+                {decoded.basicConstraints.pathLengthConstraint !== undefined && ` · maximum CA path length ${decoded.basicConstraints.pathLengthConstraint}`}
+              </> : 'Not present'}</dd>
+            </div>
+            <div className="min-w-0 rounded-lg border border-border p-3">
+              <dt className="text-sm font-medium text-secondary">Key usage</dt>
+              <dd className="mt-1 break-words text-primary">{decoded.keyUsage?.length ? decoded.keyUsage.join(', ') : 'Not present'}</dd>
+            </div>
+            <div className="min-w-0 rounded-lg border border-border p-3">
+              <dt className="text-sm font-medium text-secondary">Extended key usage</dt>
+              <dd className="mt-1 break-words text-primary">{decoded.extendedKeyUsage?.length
+                ? decoded.extendedKeyUsage.map(usage => `${usage.name} (${usage.oid})`).join(', ')
+                : 'Not present'}</dd>
+            </div>
+            <div className="min-w-0 rounded-lg border border-border p-3">
+              <dt className="text-sm font-medium text-secondary">Subject alternative names</dt>
+              <dd className="mt-1 break-words text-primary">{decoded.subjectAlternativeNames.length
+                ? decoded.subjectAlternativeNames.map(name => `${name.type}: ${name.value}`).join(', ')
+                : 'Not present'}</dd>
+            </div>
+          </dl>
+          <details className="mt-4">
+            <summary className="cursor-pointer rounded focus:outline-none focus:ring-2 focus:ring-border-focus">Show complete decoded metadata (JSON)</summary>
+            <pre className="mt-3 max-h-[36rem] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-input p-4 font-mono text-sm text-primary">{result}</pre>
+          </details>
+        </ToolPanel>
+      </>}
     </div>
   )
 }

@@ -32,6 +32,46 @@ l47Cdtt5Wr5d9da8mdyTkhmBaDPsdQ8OhH1Xc+fMbpC8gTeCKGvh8npIuqDgWb8G
 n2vn3UdGi7viFDL6A1DwAVe7xRk=
 -----END CERTIFICATE-----`
 const pemToDer = pem => Buffer.from(pem.replace(/-----[^\n]+-----/g, '').replace(/\s/g, ''), 'base64')
+function der(tag, value) {
+  const length = []
+  for (let remaining = value.length; remaining; remaining = Math.floor(remaining / 256)) length.unshift(remaining & 0xff)
+  const header = value.length < 128 ? Buffer.from([tag, value.length]) : Buffer.from([tag, 0x80 | length.length, ...length])
+  return Buffer.concat([header, value])
+}
+function derNode(bytes, offset = 0) {
+  let cursor = offset + 1
+  const firstLength = bytes[cursor++]
+  let length = firstLength
+  if (firstLength >= 0x80) {
+    const count = firstLength & 0x7f
+    length = 0
+    for (let index = 0; index < count; index++) length = length * 256 + bytes[cursor++]
+  }
+  return { tag: bytes[offset], start: offset, contentStart: cursor, end: cursor + length }
+}
+function derChildren(bytes, node) {
+  const result = []
+  for (let offset = node.contentStart; offset < node.end;) {
+    const child = derNode(bytes, offset)
+    result.push(child)
+    offset = child.end
+  }
+  return result
+}
+function withExtensions(certificate, additions) {
+  const bytes = pemToDer(certificate)
+  const outerParts = derChildren(bytes, derNode(bytes))
+  const tbsParts = derChildren(bytes, outerParts[0])
+  const extensionIndex = tbsParts.findIndex(node => node.tag === 0xa3)
+  assert.notEqual(extensionIndex, -1, 'fixture should contain an extensions field')
+  const extensionSequence = derChildren(bytes, tbsParts[extensionIndex])[0]
+  const existing = derChildren(bytes, extensionSequence).map(node => bytes.subarray(node.start, node.end))
+  const nextExtensions = der(0x30, Buffer.concat([...existing, ...additions]))
+  const nextTbs = der(0x30, Buffer.concat(tbsParts.map((node, index) => index === extensionIndex
+    ? der(0xa3, nextExtensions)
+    : bytes.subarray(node.start, node.end))))
+  return der(0x30, Buffer.concat([nextTbs, ...outerParts.slice(1).map(node => bytes.subarray(node.start, node.end))]))
+}
 
 test('certificate-decoder follows the implemented per-tool contract', () => {
   assert.equal(tool.id, 'certificate-decoder')
@@ -56,9 +96,26 @@ test('decodes known PEM subject, issuer, serial, validity, SAN, and RSA key meta
   ])
   assert.deepEqual(result.publicKey, { algorithm: 'RSA', oid: '1.2.840.113549.1.1.1', keySizeBits: 2048, exponent: 65537 })
   assert.equal(result.signatureAlgorithm.name, 'SHA-256 with RSA')
+  assert.deepEqual(result.basicConstraints, { ca: true })
+  assert.equal(result.keyUsage, null)
+  assert.equal(result.extendedKeyUsage, null)
   assert.equal(result.security.signatureVerified, false)
   assert.equal(result.security.trustChainValidated, false)
   assert.match(result.security.warning, /does not verify the certificate signature/i)
+})
+
+test('decodes and names Key Usage and Extended Key Usage extension bits and OIDs', () => {
+  const keyUsage = der(0x30, Buffer.concat([
+    der(0x06, Buffer.from([0x55, 0x1d, 0x0f])),
+    der(0x04, der(0x03, Buffer.from([0x05, 0xa0]))), // digitalSignature and keyEncipherment
+  ]))
+  const extendedKeyUsage = der(0x30, Buffer.concat([
+    der(0x06, Buffer.from([0x55, 0x1d, 0x25])),
+    der(0x04, der(0x30, der(0x06, Buffer.from([0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x01])))),
+  ]))
+  const result = JSON.parse(decodeCertificate(new Uint8Array(withExtensions(CERTIFICATE, [keyUsage, extendedKeyUsage]))))
+  assert.deepEqual(result.keyUsage, ['digitalSignature', 'keyEncipherment'])
+  assert.deepEqual(result.extendedKeyUsage, [{ oid: '1.3.6.1.5.5.7.3.1', name: 'TLS Web Server Authentication' }])
 })
 
 test('DER and PEM decode to the same metadata and agree with Node X509 facts', () => {
@@ -119,6 +176,10 @@ test('UI and documentation keep defaults empty and disclose local handling and n
   assert.match(ui, /not intentionally transmitted, logged, or persisted/i)
   assert.match(ui, /role="status" aria-live="polite"/)
   assert.match(ui, /Reading and decoding certificate locally/)
+  assert.match(ui, /Certificate extensions/)
+  assert.match(ui, /Basic constraints/)
+  assert.match(ui, /Key usage/)
+  assert.match(ui, /Extended key usage/)
   assert.match(ui, /focus-within:ring-2/)
   assert.doesNotMatch(ui, /console\.(?:log|info|debug|warn|error)/)
   assert.doesNotMatch(ui, /defaultValue=/)

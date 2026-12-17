@@ -49,6 +49,18 @@ test('validates supported colors and converts preset RGBA colors to native picke
   assert.throws(() => BoxShadow.colorToPickerHex('invalid'), /supported CSS color/i)
 })
 
+test('reads and updates color opacity while preserving the selected color channels', () => {
+  assert.equal(BoxShadow.colorOpacity('rgba(59, 130, 246, 0.4)'), 0.4)
+  assert.equal(BoxShadow.colorOpacity('#33669980'), 128 / 255)
+  assert.equal(BoxShadow.colorOpacity('hsla(210, 50%, 40%, 0.25)'), 0.25)
+  assert.equal(BoxShadow.colorOpacity('blue'), 1)
+  assert.equal(BoxShadow.colorOpacity('transparent'), 0)
+  assert.equal(BoxShadow.colorWithOpacity('blue', 0.5), 'rgba(0, 0, 255, 0.5)')
+  assert.equal(BoxShadow.colorWithOpacity('rgba(59, 130, 246, 0.4)', 0), 'rgba(59, 130, 246, 0)')
+  assert.throws(() => BoxShadow.colorWithOpacity('blue', 1.1), /opacity.*0 to 1/i)
+  assert.throws(() => BoxShadow.colorOpacity('invalid'), /supported CSS color/i)
+})
+
 test('updateShadow returns immutable changes and rejects invalid runtime input', () => {
   const shadows = [sampleShadow]
   const updated = BoxShadow.updateShadow(shadows, 0, 'offsetX', -50)
@@ -95,4 +107,15 @@ test('applies the preview shadow to a compact sample surface, not the full-width
   assert.ok(stageOpening, 'expected a preview stage')
   assert.doesNotMatch(stageOpening[1], /\bstyle=/, 'the full-width stage should not carry the shadow')
   assert.match(preview, /className="flex h-32 w-48 max-w-full[^\"]*"\s+style=\{\{ boxShadow: cssCode === 'none' \? 'none' : cssCode \}\}/)
+})
+
+test('exposes opacity as a labeled, keyboard-operable range control for the selected layer', () => {
+  const component = fs.readFileSync(
+    path.resolve(__dirname, '../../app/tools/box-shadow-generator/Tool.tsx'),
+    'utf8'
+  )
+  assert.match(component, /<label htmlFor="shadow-opacity"[^>]*>\s*Opacity:/)
+  assert.match(component, /id="shadow-opacity"\s+type="range"\s+min="0"\s+max="100"/)
+  assert.match(component, /BoxShadow\.colorWithOpacity\(currentShadow\.color, Number\(event\.target\.value\) \/ 100\)/)
+  assert.match(component, /disabled=\{!currentShadow\}/)
 })

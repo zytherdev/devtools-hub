@@ -112,12 +112,24 @@ test('masking reveals no words and the UI requires explicit reveal, copy, and cl
   assert.equal(implementation.maskMnemonic(fakePhrase), '••••• ••••• •••••')
   assert.equal(implementation.maskMnemonic(''), '')
   assert.match(toolSource, /useState\(false\)/)
-  assert.match(toolSource, /revealed \? mnemonic : maskMnemonic\(mnemonic\)/)
+  assert.match(toolSource, /revealed \? word : '•••••'/)
   assert.match(toolSource, /Reveal phrase/)
   assert.match(toolSource, /Copy phrase/)
   assert.match(toolSource, /Clear/)
   assert.match(toolSource, /navigator\.clipboard\.writeText\(mnemonic\)/)
   assert.doesNotMatch(toolSource, /localStorage|sessionStorage|analytics|Math\.random/)
+})
+
+test('phrase words are exposed as ordered, one-based entries for the responsive result grid', () => {
+  assert.deepEqual(implementation.getMnemonicWordEntries('  alpha   beta gamma  '), [
+    { position: 1, word: 'alpha' },
+    { position: 2, word: 'beta' },
+    { position: 3, word: 'gamma' },
+  ])
+  assert.deepEqual(implementation.getMnemonicWordEntries('   '), [])
+  assert.match(toolSource, /getMnemonicWordEntries\(mnemonic\)\.map/)
+  assert.match(toolSource, /grid-cols-2.*sm:grid-cols-3.*xl:grid-cols-4/)
+  assert.match(toolSource, /Word \$\{position\}: hidden/)
 })
 
 test('metadata, documentation, and test titles remain English and avoid unsupported service claims', () => {
