@@ -18,6 +18,7 @@ export default function Tool() {
   const [showPassword, setShowPassword] = useState(false)
   const [outputHash, setOutputHash] = useState('')
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'result' | 'error'; message: string } | null>(null)
+  const [progress, setProgress] = useState(0)
   const [busy, setBusy] = useState(false)
 
   function clear() {
@@ -26,6 +27,7 @@ export default function Tool() {
     if (passwordRef.current) passwordRef.current.value = ''
     if (hashRef.current) hashRef.current.value = ''
     setPasswordBytes(0)
+    setProgress(0)
     setOutputHash('')
     setFeedback(operationPending
       ? { kind: 'result', message: 'Inputs and results cleared. The current calculation continues locally, but its result will be discarded.' }
@@ -45,18 +47,25 @@ export default function Tool() {
     activeOperationRef.current = operationId
     setFeedback(null)
     setOutputHash('')
+    setProgress(0)
     setBusy(true)
     try {
       const password = passwordRef.current?.value ?? ''
       if (mode === 'hash') {
-        const generatedHash = await hashPassword(password, Number(cost))
+        const generatedHash = await hashPassword(password, Number(cost), value => {
+          if (operationIdRef.current === operationId) setProgress(Math.round(value * 100))
+        })
         if (operationIdRef.current !== operationId) return
+        setProgress(100)
         setOutputHash(generatedHash)
         setFeedback({ kind: 'success', message: 'Bcrypt hash generated locally. The password field was cleared.' })
       } else {
         const encodedHash = hashRef.current?.value ?? ''
-        const matches = await verifyPassword(password, encodedHash)
+        const matches = await verifyPassword(password, encodedHash, value => {
+          if (operationIdRef.current === operationId) setProgress(Math.round(value * 100))
+        })
         if (operationIdRef.current !== operationId) return
+        setProgress(100)
         setFeedback({
           kind: matches ? 'success' : 'result',
           message: matches ? 'Match: the password matches this bcrypt hash.' : 'No match: the password does not match this bcrypt hash.',
@@ -201,9 +210,26 @@ export default function Tool() {
             </button>
           </div>
           {busy && (
-            <p role="status" aria-live="polite" className="mt-3 text-xs leading-5 text-secondary">
-              Working locally. Higher costs can take longer; clearing discards the result but does not stop the calculation.
-            </p>
+            <div className="mt-3" role="status" aria-live="polite">
+              <div className="mb-1 flex items-center justify-between gap-3 text-xs leading-5 text-secondary">
+                <span>{mode === 'hash' ? 'Generating bcrypt hash locally' : 'Verifying password locally'}</span>
+                <span>{progress}%</span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label={mode === 'hash' ? 'Hash generation progress' : 'Password verification progress'}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+                aria-valuetext={`${progress}% complete`}
+                className="h-2 overflow-hidden rounded-full bg-hover"
+              >
+                <div className="h-full rounded-full bg-primary transition-[width] duration-150" style={{ width: `${progress}%` }} />
+              </div>
+              <p className="mt-2 text-xs leading-5 text-secondary">
+                Higher costs can take longer; clearing discards the result but does not stop the calculation.
+              </p>
+            </div>
           )}
         </form>
       </ToolPanel>

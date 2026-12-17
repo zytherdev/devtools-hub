@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   "id": "base64-encoder",
   "name": "Base64 Encoder/Decoder",
-  "description": "Encode or decode Unicode text as UTF-8 Base64, with URL-safe alphabet and padding controls.",
+  "description": "Encode UTF-8 text or local binary files as Base64, and decode Base64 into original bytes.",
   "icon": "fa-solid fa-lock",
   "color": "#3b82f6",
   "badge": "",

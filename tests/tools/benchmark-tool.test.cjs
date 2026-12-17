@@ -9,14 +9,18 @@ const implementation = require('../../app/tools/benchmark-tool/logic.ts')
 const uiSource = fs.readFileSync(path.join(__dirname, '../../app/tools/benchmark-tool/Tool.tsx'), 'utf8')
 const logicSource = fs.readFileSync(path.join(__dirname, '../../app/tools/benchmark-tool/logic.ts'), 'utf8')
 
-test('benchmark-tool is implemented and connected to the shared tool UI', () => {
+test('benchmark-tool is implemented with dedicated benchmark controls and results', () => {
   assert.equal(tool.id, 'benchmark-tool')
   assert.equal(tool.href, '/benchmark-tool')
   assert.equal(tool.status, 'implemented')
   assert.equal(tool.badge, '')
   assert.equal(tool.exampleInput, 'array-map')
   assert.equal(typeof implementation.run, 'function')
-  assert.match(uiSource, /UniversalTool/)
+  assert.doesNotMatch(uiSource, /UniversalTool|<textarea/)
+  assert.match(uiSource, /JavaScript workload/)
+  assert.match(uiSource, /Measured samples/)
+  assert.match(uiSource, /Individual sample times/)
+  assert.match(uiSource, /aria-describedby/)
 })
 
 test('each fixed workload returns bounded timing and summary metrics', () => {
@@ -31,9 +35,45 @@ test('each fixed workload returns bounded timing and summary metrics', () => {
     assert.ok(Number.isFinite(result.medianMs))
     assert.ok(Number.isFinite(result.meanMs))
     assert.ok(Number.isFinite(result.maximumMs))
+    assert.ok(Number.isFinite(result.sampleStandardDeviationMs))
+    assert.ok(Number.isFinite(result.coefficientOfVariationPercent))
+    assert.ok(['low-variation', 'high-variation'].includes(result.variationAssessment))
     assert.ok(Number.isSafeInteger(result.operationsPerSecond) && result.operationsPerSecond > 0)
     assert.ok(Number.isSafeInteger(result.checksum))
     assert.match(result.note, /results vary/i)
+  }
+})
+
+test('runner reports sample spread and marks a single sample as insufficient for variation', () => {
+  const performanceObject = globalThis.performance
+  const originalNowDescriptor = Object.getOwnPropertyDescriptor(performanceObject, 'now')
+  const runWithTimes = times => {
+    let call = 0
+    Object.defineProperty(performanceObject, 'now', {
+      configurable: true,
+      value: () => times[call++],
+    })
+    return implementation.runBenchmark('string-assembly', { iterations: '1000', samples: String(times.length / 2) })
+  }
+
+  try {
+    const lowSpread = runWithTimes([0, 10, 10, 20, 20, 30])
+    assert.equal(lowSpread.sampleStandardDeviationMs, 0)
+    assert.equal(lowSpread.coefficientOfVariationPercent, 0)
+    assert.equal(lowSpread.variationAssessment, 'low-variation')
+
+    const highSpread = runWithTimes([0, 9, 9, 19, 19, 30])
+    assert.equal(highSpread.sampleStandardDeviationMs, 1)
+    assert.equal(highSpread.coefficientOfVariationPercent, 10)
+    assert.equal(highSpread.variationAssessment, 'high-variation')
+
+    const singleSample = runWithTimes([0, 10])
+    assert.equal(singleSample.sampleStandardDeviationMs, null)
+    assert.equal(singleSample.coefficientOfVariationPercent, null)
+    assert.equal(singleSample.variationAssessment, 'insufficient-samples')
+  } finally {
+    if (originalNowDescriptor) Object.defineProperty(performanceObject, 'now', originalNowDescriptor)
+    else delete performanceObject.now
   }
 })
 
@@ -97,5 +137,5 @@ test('runner rejects timer measurements that cannot support a safe operations-pe
 test('benchmark workloads never evaluate user code or perform network requests', () => {
   assert.doesNotMatch(logicSource, /\beval\s*\(|new\s+Function\s*\(|\bfetch\s*\(/)
   assert.match(logicSource, /does not benchmark API endpoints or user-supplied code/)
-  assert.match(uiSource, /UniversalTool/)
+  assert.doesNotMatch(uiSource, /UniversalTool/)
 })

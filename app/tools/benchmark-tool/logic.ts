@@ -7,6 +7,7 @@ export const MIN_SAMPLES = 1
 export const MAX_SAMPLES = 9
 export const DEFAULT_ITERATIONS = 2_000
 export const DEFAULT_SAMPLES = 5
+export const HIGH_VARIATION_THRESHOLD_PERCENT = 5
 
 export const BENCHMARK_SUITES = [
   { id: 'array-map', name: 'Array map and reduce', description: 'Map a fixed numeric array, then reduce its values.' },
@@ -16,6 +17,7 @@ export const BENCHMARK_SUITES = [
 ] as const
 
 export type BenchmarkSuiteId = (typeof BENCHMARK_SUITES)[number]['id']
+export type VariationAssessment = 'insufficient-samples' | 'low-variation' | 'high-variation'
 
 const NUMBERS = Array.from({ length: 128 }, (_, index) => index + 1)
 const JSON_FIXTURE = '{"name":"benchmark","version":1,"enabled":true,"values":[1,2,3,5,8,13,21,34]}'
@@ -88,6 +90,10 @@ function roundMilliseconds(value: number): number {
   return Math.round(value * 1000) / 1000
 }
 
+function roundPercentage(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
 function median(values: number[]): number {
   const sorted = [...values].sort((left, right) => left - right)
   const middle = Math.floor(sorted.length / 2)
@@ -104,6 +110,9 @@ export type BenchmarkResult = {
   medianMs: number
   meanMs: number
   maximumMs: number
+  sampleStandardDeviationMs: number | null
+  coefficientOfVariationPercent: number | null
+  variationAssessment: VariationAssessment
   operationsPerSecond: number
   checksum: number
   note: string
@@ -137,6 +146,18 @@ export function runBenchmark(input: unknown, options: unknown = {}): BenchmarkRe
   if (!Number.isSafeInteger(operationsPerSecond) || operationsPerSecond < 1) {
     throw new Error('Timer resolution is too low to estimate operations per second. Increase iterations and run again.')
   }
+  const sampleStandardDeviationMs = rawTimes.length > 1
+    ? Math.sqrt(rawTimes.reduce((sum, value) => sum + (value - meanMs) ** 2, 0) / (rawTimes.length - 1))
+    : null
+  const coefficientOfVariationPercent = sampleStandardDeviationMs === null || meanMs === 0
+    ? null
+    : (sampleStandardDeviationMs / meanMs) * 100
+  const variationAssessment: VariationAssessment = coefficientOfVariationPercent === null
+    ? 'insufficient-samples'
+    : coefficientOfVariationPercent > HIGH_VARIATION_THRESHOLD_PERCENT
+      ? 'high-variation'
+      : 'low-variation'
+
   return {
     suite: { ...suite },
     iterationsPerSample: iterations,
@@ -147,6 +168,9 @@ export function runBenchmark(input: unknown, options: unknown = {}): BenchmarkRe
     medianMs: roundMilliseconds(medianMs),
     meanMs: roundMilliseconds(meanMs),
     maximumMs: roundMilliseconds(Math.max(...rawTimes)),
+    sampleStandardDeviationMs: sampleStandardDeviationMs === null ? null : roundMilliseconds(sampleStandardDeviationMs),
+    coefficientOfVariationPercent: coefficientOfVariationPercent === null ? null : roundPercentage(coefficientOfVariationPercent),
+    variationAssessment,
     operationsPerSecond,
     checksum,
     note: 'Browser-local microbenchmark of a fixed workload; results vary with device, browser, load, and JIT state. Compare runs only under similar conditions. This does not benchmark API endpoints or user-supplied code.',

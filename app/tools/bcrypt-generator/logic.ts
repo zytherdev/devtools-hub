@@ -7,6 +7,7 @@ export const DEFAULT_COST = 10
 export const MAX_PASSWORD_BYTES = 72
 
 export type BcryptAction = 'hash' | 'verify'
+export type BcryptProgressCallback = (progress: number) => void
 
 const HASH_PATTERN = /^\$2[ab]\$(\d{2})\$[./A-Za-z0-9]{53}$/
 const OPTION_KEYS = new Set(['action', 'cost', 'hash'])
@@ -70,23 +71,49 @@ function parseOptions(options: ToolOptions = {}): { action: BcryptAction; cost: 
   return { action: 'verify', cost: DEFAULT_COST, hash }
 }
 
-/** Hash a password locally with a fresh random bcrypt salt. */
-export async function hashPassword(password: string, cost = DEFAULT_COST): Promise<string> {
+/** Hash a password locally with a fresh random bcrypt salt and optional progress updates (0–1). */
+export async function hashPassword(
+  password: string,
+  cost = DEFAULT_COST,
+  onProgress?: BcryptProgressCallback,
+): Promise<string> {
   validatePassword(password)
   validateCost(cost)
+  onProgress?.(0)
   try {
-    return await bcrypt.hash(password, cost)
+    const encodedHash = await new Promise<string>((resolve, reject) => {
+      bcrypt.hash(password, cost, (error, result) => {
+        if (error) reject(error)
+        else if (typeof result === 'string') resolve(result)
+        else reject(new Error('Bcrypt did not return a hash.'))
+      }, progress => onProgress?.(Math.max(0, Math.min(1, progress))))
+    })
+    onProgress?.(1)
+    return encodedHash
   } catch {
     throw new Error('Could not generate a bcrypt hash in this browser. Check that secure browser randomness is available.')
   }
 }
 
-/** Verify a password against a bounded, well-formed bcrypt hash locally. */
-export async function verifyPassword(password: string, encodedHash: string): Promise<boolean> {
+/** Verify a password against a bounded, well-formed bcrypt hash locally, with optional progress updates (0–1). */
+export async function verifyPassword(
+  password: string,
+  encodedHash: string,
+  onProgress?: BcryptProgressCallback,
+): Promise<boolean> {
   validatePassword(password)
   validateHash(encodedHash)
+  onProgress?.(0)
   try {
-    return await bcrypt.compare(password, encodedHash)
+    const matches = await new Promise<boolean>((resolve, reject) => {
+      bcrypt.compare(password, encodedHash, (error, result) => {
+        if (error) reject(error)
+        else if (typeof result === 'boolean') resolve(result)
+        else reject(new Error('Bcrypt did not return a verification result.'))
+      }, progress => onProgress?.(Math.max(0, Math.min(1, progress))))
+    })
+    onProgress?.(1)
+    return matches
   } catch {
     throw new Error('Could not verify this bcrypt hash in the current browser.')
   }

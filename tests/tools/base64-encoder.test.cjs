@@ -33,3 +33,13 @@ test('Base64 rejects unpaired UTF-16 surrogates rather than silently replacing t
   assert.throws(() => run('\uD800', { operation: 'encode' }), /unpaired UTF-16 surrogate/i)
   assert.throws(() => run('\uDC00', { operation: 'encode' }), /unpaired UTF-16 surrogate/i)
 })
+
+test('binary Base64 preserves arbitrary bytes and supports URL-safe unpadded output', () => {
+  const { encodeBase64Bytes, decodeBase64Bytes } = implementation
+  const bytes = new Uint8Array([0xfb, 0xff, 0x00, 0xc3, 0x28])
+  const encoded = encodeBase64Bytes(bytes, { urlSafe: 'true', padding: 'false' })
+
+  assert.doesNotMatch(encoded, /[+/=]/)
+  assert.deepEqual(decodeBase64Bytes(encoded, { urlSafe: 'true', allowUnpadded: 'true' }), bytes)
+  assert.deepEqual(decodeBase64Bytes(encodeBase64Bytes(bytes)), bytes)
+})

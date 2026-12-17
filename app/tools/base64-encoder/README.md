@@ -2,7 +2,7 @@
 
 **Status:** Implemented
 
-Encode or decode Unicode text as UTF-8 Base64, with URL-safe alphabet and padding controls.
+Encode UTF-8 text or local binary files as Base64, and decode Base64 into the original bytes. The UI provides explicit URL-safe alphabet, padding, whitespace, and unpadded-input controls.
 
 ## Availability
 
@@ -35,8 +35,8 @@ Defaults are not the complete API contract. [logic.ts](logic.ts) and its Base64 
 ## Processing and privacy
 
 The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
-This tool converts well-formed Unicode text using UTF-8 and rejects unpaired UTF-16 surrogates instead of silently replacing them. It does not read arbitrary binary files.
-Both encoding and decoding are limited to 64 MiB of UTF-8 data; the decoder also caps encoded input before processing. Decoding rejects malformed UTF-8, and a leading U+FEFF is preserved as text. In decode mode, whitespace and missing padding are rejected unless their respective `allowWhitespace` and `allowUnpadded` options are enabled; whitespace tolerance is limited to ASCII whitespace.
+Text input is encoded as UTF-8 and rejects unpaired UTF-16 surrogates rather than silently replacing them. The dedicated file mode reads local binary files as bytes and preserves arbitrary byte values. Decoding returns the original bytes for download, with an optional preview only when they form valid UTF-8 text; a leading U+FEFF is preserved in the preview.
+Encoding and decoded output are limited to 64 MiB; encoded input is also capped before processing. Decoding rejects malformed UTF-8 only for the optional text preview, not for binary output. In decode mode, whitespace and missing padding are rejected unless their respective `allowWhitespace` and `allowUnpadded` options are enabled; whitespace tolerance is limited to ASCII whitespace.
 
 ## Contribution files
 

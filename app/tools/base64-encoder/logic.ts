@@ -32,23 +32,34 @@ function assertUtf8SizeWithinLimit(input: string): void {
   }
 }
 
+/** Encode arbitrary binary bytes as Base64 using the same strict size limit as text. */
+export function encodeBase64Bytes(input: Uint8Array, options: Record<string, string> = {}): string {
+  if (!(input instanceof Uint8Array)) throw new TypeError('Binary input must be a Uint8Array.')
+  return encodeBase64(input, {
+    urlSafe: options.urlSafe === 'true',
+    padding: options.padding !== 'false',
+  })
+}
+
+/** Decode Base64 into arbitrary bytes without coercing binary data to Unicode text. */
+export function decodeBase64Bytes(input: string, options: Record<string, string> = {}): Uint8Array {
+  return decodeBase64(input, {
+    urlSafe: options.urlSafe === 'true',
+    allowWhitespace: options.allowWhitespace === 'true',
+    allowUnpadded: options.allowUnpadded === 'true',
+  })
+}
+
 /** Encode or decode Unicode text as UTF-8 Base64, using fatal UTF-8 decoding. */
 export function transformBase64(input: string, options: Record<string, string>): string {
   const operation = options.operation ?? options.mode ?? options.action ?? 'encode'
   if (operation === 'encode') {
     assertWellFormedUnicode(input)
     assertUtf8SizeWithinLimit(input)
-    return encodeBase64(new TextEncoder().encode(input), {
-      urlSafe: options.urlSafe === 'true',
-      padding: options.padding !== 'false',
-    })
+    return encodeBase64Bytes(new TextEncoder().encode(input), options)
   }
   if (operation === 'decode') {
-    const bytes = decodeBase64(input, {
-      urlSafe: options.urlSafe === 'true',
-      allowWhitespace: options.allowWhitespace === 'true',
-      allowUnpadded: options.allowUnpadded === 'true',
-    })
+    const bytes = decodeBase64Bytes(input, options)
     // Preserve a leading U+FEFF as text instead of silently treating it as a transport BOM.
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
   }

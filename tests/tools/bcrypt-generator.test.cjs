@@ -32,6 +32,21 @@ test('hashing creates a standard bcrypt string and verification matches known an
   assert.equal(await implementation.verifyPassword('incorrect', generated), false)
 })
 
+test('hashing and verification report bounded progress through completion', async () => {
+  const hashProgress = []
+  const generated = await implementation.hashPassword('progress test password', 4, value => hashProgress.push(value))
+  const verifyProgress = []
+  assert.equal(await implementation.verifyPassword('progress test password', generated, value => verifyProgress.push(value)), true)
+
+  for (const reports of [hashProgress, verifyProgress]) {
+    assert.ok(reports.length >= 2)
+    assert.equal(reports[0], 0)
+    assert.equal(reports.at(-1), 1)
+    assert.ok(reports.every(value => Number.isFinite(value) && value >= 0 && value <= 1))
+    assert.ok(reports.every((value, index) => index === 0 || value >= reports[index - 1]))
+  }
+})
+
 test('text-tool API hashes by default and verifies without exposing the password', async () => {
   const generated = await implementation.run('a private test password', { cost: '4' })
   assert.match(generated, /^\$2b\$04\$/)
@@ -80,8 +95,8 @@ test('password UI is masked by default and the documented processing avoids pers
   assert.match(uiSource, /aria-label=\{showPassword\s*\?\s*'Hide password'\s*:\s*'Show password'\}/)
   assert.doesNotMatch(uiSource, /console\.(?:log|info|warn|error)\s*\(/)
   assert.doesNotMatch(uiSource, /\b(?:localStorage|sessionStorage)\b/)
-  assert.match(uiSource, /hashPassword\(password, Number\(cost\)\)/)
-  assert.match(uiSource, /verifyPassword\(password, encodedHash\)/)
+  assert.match(uiSource, /hashPassword\(password, Number\(cost\), value =>/)
+  assert.match(uiSource, /verifyPassword\(password, encodedHash, value =>/)
   assert.match(readme, /does not send the password or hash to an API or network endpoint/i)
   assert.match(readme, /does not put either value in the URL, browser storage, or application logs/i)
   assert.match(readme, /JavaScript cannot reliably erase immutable strings from browser memory/i)
@@ -99,4 +114,7 @@ test('pending UI operations cannot overwrite cleared state and mismatch is annou
   assert.match(uiSource, /role="status" aria-live="polite"[\s\S]*?does not stop the calculation/i)
   assert.match(uiSource, /kind: matches \? 'success' : 'result'/)
   assert.match(uiSource, /role=\{feedback\.kind === 'error' \? 'alert' : 'status'\}/)
+  assert.match(uiSource, /role="progressbar"/)
+  assert.match(uiSource, /aria-valuenow=\{progress\}/)
+  assert.match(uiSource, /aria-valuetext=\{`\$\{progress\}% complete`\}/)
 })
