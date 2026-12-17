@@ -2,11 +2,15 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContentPage } from '@/app/components/ContentPage'
 import { allTools, categories } from '@/app/lib/utils/tools'
+import { createPageMetadata, DEFAULT_SOCIAL_IMAGE } from '@/app/lib/seo'
 
-export const metadata: Metadata = {
-  title: 'About · DevTools Hub',
-  description: 'Learn about the DevTools Hub project, its tool catalog, and how to contribute.',
-}
+export const metadata: Metadata = createPageMetadata({
+  title: 'About',
+  description: 'Learn how the DevTools Hub catalog is maintained, how its tools work, and how to contribute.',
+  path: '/about',
+  imagePath: DEFAULT_SOCIAL_IMAGE,
+  keywords: ['about DevTools Hub', 'open-source developer tools', 'developer tool catalog'],
+})
 
 export default function AboutPage() {
   return (
@@ -14,7 +18,7 @@ export default function AboutPage() {
       title="About DevTools Hub"
       description="A community-maintained collection of practical utilities for everyday development."
       icon="fa-solid fa-circle-info"
-      color="#595be7"
+      color="var(--color-accent)"
     >
       <section className="tool-panel p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-primary">What is DevTools Hub?</h2>
@@ -37,7 +41,7 @@ export default function AboutPage() {
       <section className="tool-panel p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-primary">Privacy by design</h2>
         <p className="mt-3 text-sm leading-6 text-secondary">
-          Many transformations run locally in your browser. A tool that needs an external lookup must make that network behavior clear; see the <Link href="/privacy" className="font-medium text-[#595be7] hover:underline">privacy policy</Link> before using tools with sensitive data.
+          Many transformations run locally in your browser. A tool that needs an external lookup must make that network behavior clear; see the <Link href="/privacy" className="font-medium text-accent hover:underline">privacy policy</Link> before using tools with sensitive data.
         </p>
       </section>
 

@@ -84,7 +84,7 @@ export default function Tool() {
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="block text-sm font-medium text-primary">
             RSA key size
-            <select value={modulusLength} onChange={event => setModulusLength(event.target.value)} disabled={busy} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none disabled:cursor-wait disabled:opacity-60">
+            <select value={modulusLength} onChange={event => setModulusLength(event.target.value)} disabled={busy} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none disabled:cursor-wait disabled:opacity-60">
               <option value="2048">2048 bits</option>
               <option value="3072">3072 bits</option>
               <option value="4096">4096 bits</option>
@@ -92,14 +92,14 @@ export default function Tool() {
           </label>
           <label className="block text-sm font-medium text-primary">
             Key purpose
-            <select value={algorithm} onChange={event => setAlgorithm(event.target.value as 'RSA-OAEP' | 'RSA-PSS')} disabled={busy} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none disabled:cursor-wait disabled:opacity-60">
+            <select value={algorithm} onChange={event => setAlgorithm(event.target.value as 'RSA-OAEP' | 'RSA-PSS')} disabled={busy} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none disabled:cursor-wait disabled:opacity-60">
               <option value="RSA-OAEP">RSA-OAEP · encryption</option>
               <option value="RSA-PSS">RSA-PSS · signatures</option>
             </select>
           </label>
           <label className="block text-sm font-medium text-primary">
             Export format
-            <select value={format} onChange={event => setFormat(event.target.value as 'pem' | 'jwk')} disabled={busy} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none disabled:cursor-wait disabled:opacity-60">
+            <select value={format} onChange={event => setFormat(event.target.value as 'pem' | 'jwk')} disabled={busy} className="mt-2 min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none disabled:cursor-wait disabled:opacity-60">
               <option value="pem">PEM (SPKI public / PKCS#8 private)</option>
               <option value="jwk">JSON Web Key (JWK)</option>
             </select>
@@ -125,7 +125,7 @@ export default function Tool() {
               <label htmlFor="rsa-public-key" className="text-sm font-semibold text-primary">Public key</label>
               <span className="text-xs text-secondary">{result.modulusLength}-bit · {result.algorithm}</span>
             </div>
-            <textarea id="rsa-public-key" readOnly value={result.publicKey} spellCheck={false} className="min-h-64 w-full resize-y rounded-xl border border-border bg-input-readonly p-3 font-mono text-xs leading-5 text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]" />
+            <textarea id="rsa-public-key" readOnly value={result.publicKey} spellCheck={false} className="min-h-64 w-full resize-y rounded-xl border border-border bg-input-readonly p-3 font-mono text-xs leading-5 text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" onClick={async () => {
                 try {
@@ -150,7 +150,7 @@ export default function Tool() {
                 <button type="button" onClick={() => setPrivateKeyVisible(false)} className="btn btn-outline min-h-9 px-3 text-xs">Hide private key</button>
               )}
             </div>
-            <textarea id="rsa-private-key" readOnly value={privateKeyVisible ? result.privateKey : ''} placeholder={privateKeyVisible ? '' : 'Hidden by default. Select “Reveal private key” to display this sensitive value.'} spellCheck={false} autoComplete="off" className="min-h-64 w-full resize-y rounded-xl border border-border bg-input-readonly p-3 font-mono text-xs leading-5 text-primary placeholder:font-sans placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]" />
+            <textarea id="rsa-private-key" readOnly value={privateKeyVisible ? result.privateKey : ''} placeholder={privateKeyVisible ? '' : 'Hidden by default. Select “Reveal private key” to display this sensitive value.'} spellCheck={false} autoComplete="off" className="min-h-64 w-full resize-y rounded-xl border border-border bg-input-readonly p-3 font-mono text-xs leading-5 text-primary placeholder:font-sans placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" onClick={copyPrivateKey} disabled={!privateKeyVisible} className="btn btn-outline min-h-10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-copy" aria-hidden="true" />Copy private key</button>
               <button type="button" onClick={() => downloadKey('private')} disabled={!privateKeyVisible} className="btn btn-outline min-h-10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-download" aria-hidden="true" />Download private key</button>

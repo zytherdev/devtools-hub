@@ -125,7 +125,7 @@ export default function Tool() {
         <section className="tool-panel p-4 sm:p-5">
           {mode === 'encode-text' && <>
             <label htmlFor="base64-text-input" className="mb-3 block text-sm font-semibold text-primary">Text to encode as UTF-8</label>
-            <textarea id="base64-text-input" value={textInput} onChange={event => { setTextInput(event.target.value); clearResult() }} spellCheck={false} placeholder="Type or paste text to encode…" onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void process() } }} className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none" />
+            <textarea id="base64-text-input" value={textInput} onChange={event => { setTextInput(event.target.value); clearResult() }} spellCheck={false} placeholder="Type or paste text to encode…" onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void process() } }} className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none" />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-secondary">
               <span>{textInput.length.toLocaleString()} characters · Ctrl/⌘ + Enter to run</span>
               <button type="button" onClick={() => { setTextInput(tool.exampleInput); clearResult() }} className="font-medium hover:text-primary">Load example</button>
@@ -133,14 +133,14 @@ export default function Tool() {
           </>}
           {mode === 'encode-file' && <>
             <label htmlFor="base64-file-input" className="mb-3 block text-sm font-semibold text-primary">Choose a local file</label>
-            <input id="base64-file-input" type="file" onChange={event => { setFile(event.target.files?.[0] ?? null); clearResult() }} className="block min-h-12 w-full rounded-xl border border-border bg-input p-3 text-sm text-primary file:mr-3 file:rounded-lg file:border-0 file:bg-panel file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
+            <input id="base64-file-input" type="file" onChange={event => { setFile(event.target.files?.[0] ?? null); clearResult() }} className="block min-h-12 w-full rounded-xl border border-border bg-input p-3 text-sm text-primary file:mr-3 file:rounded-lg file:border-0 file:bg-panel file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary focus:outline-none focus:ring-2 focus:ring-accent" />
             {file ? <p className="mt-3 break-all text-sm text-secondary">{file.name} · {file.size.toLocaleString()} bytes</p> : <p className="mt-3 text-sm text-secondary">Files are read locally in your browser; maximum size is 64 MiB.</p>}
           </>}
           {mode === 'decode' && <>
             <label htmlFor="base64-decode-input" className="mb-3 block text-sm font-semibold text-primary">Base64 to decode into original bytes</label>
-            <textarea id="base64-decode-input" value={base64Input} onChange={event => { setBase64Input(event.target.value); clearResult() }} spellCheck={false} placeholder="Paste a Base64 or Base64URL value…" onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void process() } }} className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none" />
+            <textarea id="base64-decode-input" value={base64Input} onChange={event => { setBase64Input(event.target.value); clearResult() }} spellCheck={false} placeholder="Paste a Base64 or Base64URL value…" onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void process() } }} className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none" />
             <label htmlFor="base64-download-name" className="mt-3 block text-xs font-medium text-primary">Downloaded filename</label>
-            <input id="base64-download-name" type="text" value={downloadName} onChange={event => setDownloadName(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary focus:border-[#595be7] focus:outline-none" />
+            <input id="base64-download-name" type="text" value={downloadName} onChange={event => setDownloadName(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none" />
           </>}
         </section>
 
@@ -170,12 +170,12 @@ export default function Tool() {
         <h2 className="mb-3 text-sm font-semibold text-primary">{isEncoding ? 'Encoding options' : 'Decoding options'}</h2>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           {isEncoding ? <>
-            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={urlSafe} onChange={event => { setUrlSafe(event.target.checked); clearResult() }} className="h-4 w-4 accent-[#595be7]" />Use URL-safe alphabet (- and _)</label>
-            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={!padding} onChange={event => { setPadding(!event.target.checked); clearResult() }} className="h-4 w-4 accent-[#595be7]" />Omit trailing padding (=)</label>
+            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={urlSafe} onChange={event => { setUrlSafe(event.target.checked); clearResult() }} className="h-4 w-4 accent-accent" />Use URL-safe alphabet (- and _)</label>
+            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={!padding} onChange={event => { setPadding(!event.target.checked); clearResult() }} className="h-4 w-4 accent-accent" />Omit trailing padding (=)</label>
           </> : <>
-            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={urlSafe} onChange={event => { setUrlSafe(event.target.checked); clearResult() }} className="h-4 w-4 accent-[#595be7]" />Accept URL-safe alphabet</label>
-            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={allowWhitespace} onChange={event => { setAllowWhitespace(event.target.checked); clearResult() }} className="h-4 w-4 accent-[#595be7]" />Ignore ASCII whitespace</label>
-            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={allowUnpadded} onChange={event => { setAllowUnpadded(event.target.checked); clearResult() }} className="h-4 w-4 accent-[#595be7]" />Allow missing padding</label>
+            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={urlSafe} onChange={event => { setUrlSafe(event.target.checked); clearResult() }} className="h-4 w-4 accent-accent" />Accept URL-safe alphabet</label>
+            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={allowWhitespace} onChange={event => { setAllowWhitespace(event.target.checked); clearResult() }} className="h-4 w-4 accent-accent" />Ignore ASCII whitespace</label>
+            <label className="inline-flex min-h-8 items-center gap-2 text-sm text-primary"><input type="checkbox" checked={allowUnpadded} onChange={event => { setAllowUnpadded(event.target.checked); clearResult() }} className="h-4 w-4 accent-accent" />Allow missing padding</label>
           </>}
         </div>
       </section>

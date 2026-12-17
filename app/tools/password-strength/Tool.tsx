@@ -118,7 +118,7 @@ export default function Tool() {
                 aria-valuenow={estimate.score}
                 aria-valuetext={`${estimate.level}, ${estimate.score} out of 4`}
               >
-                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${estimate.score * 25}%` }} />
+                <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${estimate.score * 25}%` }} />
               </div>
               <h3 className="mt-5 text-sm font-semibold text-primary">Suggestions</h3>
               <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-secondary">

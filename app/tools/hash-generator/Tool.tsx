@@ -96,7 +96,7 @@ export default function Tool() {
           aria-invalid={inputIsTooLarge || undefined}
           aria-describedby="hash-generator-hint hash-generator-feedback"
           placeholder="Type or paste text here…"
-          className="min-h-52 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+          className="min-h-52 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
         />
         <p id="hash-generator-hint" className="mt-2 text-xs leading-5 text-secondary">
           UTF-8 text is processed locally. Spaces, line breaks, and Unicode characters affect the result. Empty text is valid.

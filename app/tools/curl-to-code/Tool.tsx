@@ -137,7 +137,7 @@ export default function CurlToCode() {
             <label htmlFor="curl-command" className="flex items-center gap-2 font-medium">
               <i className="fas fa-terminal text-secondary" aria-hidden="true"></i>
               cURL command
-              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">cURL</span>
+              <span className="rounded-full bg-action px-2 py-0.5 text-xs text-action">cURL</span>
             </label>
             <span className="rounded-full border border-border bg-input px-3 py-1 text-sm text-secondary" aria-live="polite">
               {input.length.toLocaleString()} / {MAX_INPUT_LENGTH.toLocaleString()} characters
@@ -184,7 +184,7 @@ export default function CurlToCode() {
             <button
               type="button"
               onClick={handleConvert}
-              className={`flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 ${focusClass}`}
+              className={`flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 ${focusClass}`}
             >
               <i className="fas fa-exchange-alt" aria-hidden="true"></i> Convert
             </button>
@@ -203,7 +203,7 @@ export default function CurlToCode() {
             <label htmlFor="generated-code" className="flex items-center gap-2 font-medium">
               <i className="fas fa-file-code text-green-500" aria-hidden="true"></i>
               Generated code
-              <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">{language.toUpperCase()}</span>
+              <span className="rounded-full bg-green-700 px-2 py-0.5 text-xs text-white">{language.toUpperCase()}</span>
             </label>
             <span className="rounded-full border border-border bg-input px-3 py-1 text-sm text-secondary" aria-live="polite">
               {output.length.toLocaleString()} characters
@@ -236,7 +236,7 @@ export default function CurlToCode() {
                   type="button"
                   aria-pressed={language === lang.value}
                   onClick={() => handleLanguageChange(lang.value)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition ${focusClass} ${language === lang.value ? 'bg-primary text-white' : 'border border-border bg-input text-primary hover:bg-hover'}`}
+                  className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition ${focusClass} ${language === lang.value ? 'bg-action text-action' : 'border border-border bg-input text-primary hover:bg-hover'}`}
                 >
                   <i className={lang.icon} aria-hidden="true"></i>
                   {lang.label}
@@ -250,7 +250,7 @@ export default function CurlToCode() {
               type="button"
               onClick={handleCopy}
               disabled={!output}
-              className={`flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
+              className={`flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
             >
               <i className="fas fa-copy" aria-hidden="true"></i> Copy
             </button>

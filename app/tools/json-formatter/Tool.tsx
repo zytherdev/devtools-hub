@@ -157,7 +157,7 @@ export default function JSONFormatter() {
             <label htmlFor="json-formatter-input" className="flex items-center gap-2 font-medium">
               <i className="fas fa-file-code text-secondary" aria-hidden="true" />
               Input
-              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">JSON / text</span>
+              <span className="rounded-full bg-action px-2 py-0.5 text-xs text-action">JSON / text</span>
             </label>
             <span className="rounded-full border border-border bg-input px-3 py-1 text-sm text-secondary">{input.length.toLocaleString()} chars</span>
           </div>
@@ -192,7 +192,7 @@ export default function JSONFormatter() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="json-formatter-output" className="flex items-center gap-2 font-medium">
               <i className="fas fa-file-code text-green-500" aria-hidden="true" />Output
-              <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">.{selectedFormat.extension}</span>
+              <span className="rounded-full bg-green-700 px-2 py-0.5 text-xs text-white">.{selectedFormat.extension}</span>
             </label>
             <span className="rounded-full border border-border bg-input px-3 py-1 text-sm text-secondary">{output.length.toLocaleString()} chars</span>
           </div>
@@ -227,7 +227,7 @@ export default function JSONFormatter() {
                 type="button"
                 onClick={() => handleModeChange(item.value)}
                 aria-pressed={mode === item.value}
-                className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition ${mode === item.value ? 'bg-primary text-white' : 'border border-border text-primary hover:bg-hover'}`}
+                className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition ${mode === item.value ? 'bg-action text-action' : 'border border-border text-primary hover:bg-hover'}`}
               >
                 <i className={`fas ${item.icon}`} aria-hidden="true" />{item.label}
               </button>

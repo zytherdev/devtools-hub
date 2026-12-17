@@ -148,7 +148,7 @@ export default function Tool() {
             autoCapitalize="off"
             autoCorrect="off"
             placeholder={`Paste ${sourceFormat} data here…`}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           <p id="toml-json-input-hint" className="mt-2 text-xs text-secondary">Press Ctrl/⌘ + Enter to convert.</p>
         </section>

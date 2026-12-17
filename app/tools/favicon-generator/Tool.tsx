@@ -13,7 +13,7 @@ const PREVIEW_SIZES = [16, 32, 48] as const
 type Shape = 'rounded' | 'circle'
 
 function iconButtonClass(active: boolean) {
-  return `flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#595be7] ${active ? 'border-[#595be7] bg-[#595be7]/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`
+  return `flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active ? 'border-accent bg-accent/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`
 }
 
 export default function Tool() {
@@ -93,7 +93,7 @@ export default function Tool() {
               }}
               aria-describedby="favicon-label-help"
               placeholder="e.g. DH"
-              className="min-h-11 w-full rounded-xl border border-border bg-input px-3 text-base text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/30"
+              className="min-h-11 w-full rounded-xl border border-border bg-input px-3 text-base text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
             />
             <p id="favicon-label-help" className="mt-1 text-xs text-secondary">The first three Unicode characters are used; an empty label becomes “D”. {label.length.toLocaleString()} / 4,096 characters.</p>
           </div>

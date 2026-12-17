@@ -25,7 +25,7 @@ type DecodedJwt = {
 
 const inputClass = 'w-full rounded-lg border border-border bg-input p-3 font-mono text-sm text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
 const buttonClass = 'min-h-10 rounded-lg border border-border px-4 py-2 text-sm font-medium text-primary transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-50'
-const primaryButtonClass = 'min-h-10 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-50'
+const primaryButtonClass = 'min-h-10 rounded-lg bg-action px-4 py-2 text-sm font-medium text-action transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-50'
 
 const temporalLabels = {
   exp: 'Expiration (exp)',

@@ -144,7 +144,7 @@ export default function BoxShadowGenerator() {
               <i className="fas fa-eye text-secondary" aria-hidden="true" />
               Preview
             </h2>
-            <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">live</span>
+            <span className="rounded-full bg-action px-2 py-0.5 text-xs text-action">live</span>
           </div>
 
           <div
@@ -178,7 +178,7 @@ export default function BoxShadowGenerator() {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => void handleCopy()} className={`${buttonClass} flex items-center gap-2 bg-primary text-white hover:opacity-90`}>
+            <button type="button" onClick={() => void handleCopy()} className={`${buttonClass} flex items-center gap-2 bg-action text-action hover:opacity-90`}>
               <i className="fas fa-copy" aria-hidden="true" /> Copy CSS
             </button>
             <button type="button" onClick={() => void handleCopy(true)} className={`${buttonClass} flex items-center gap-2 border border-border hover:bg-hover`}>
@@ -206,7 +206,7 @@ export default function BoxShadowGenerator() {
                     key={preset.name}
                     onClick={() => handlePresetSelect(index)}
                     aria-pressed={selectedPreset === index}
-                    className={`${buttonClass} text-xs ${selectedPreset === index ? 'bg-primary text-white' : 'border border-border bg-input hover:bg-hover'}`}
+                    className={`${buttonClass} text-xs ${selectedPreset === index ? 'bg-action text-action' : 'border border-border bg-input hover:bg-hover'}`}
                   >
                     {preset.name}
                   </button>
@@ -224,7 +224,7 @@ export default function BoxShadowGenerator() {
                       key={index}
                       onClick={() => { setSelectedShadowIndex(index); setColorDraft(null); setFeedback(null) }}
                       aria-pressed={selectedShadowIndex === index}
-                      className={`${buttonClass} text-xs ${selectedShadowIndex === index ? 'bg-primary text-white' : 'border border-border bg-input hover:bg-hover'}`}
+                      className={`${buttonClass} text-xs ${selectedShadowIndex === index ? 'bg-action text-action' : 'border border-border bg-input hover:bg-hover'}`}
                     >
                       Shadow {index + 1}
                     </button>
@@ -311,7 +311,7 @@ export default function BoxShadowGenerator() {
             </div>
 
             <div className="flex gap-2">
-              <button type="button" onClick={handleAddShadow} disabled={shadows.length >= BoxShadow.MAX_SHADOWS} className="flex-1 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="button" onClick={handleAddShadow} disabled={shadows.length >= BoxShadow.MAX_SHADOWS} className="flex-1 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
                 <i className="fas fa-plus mr-2" aria-hidden="true" /> Add Shadow
               </button>
               <button type="button" onClick={handleRemoveShadow} disabled={!currentShadow} className="flex-1 rounded-lg border border-red-500 px-4 py-2 text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/30">

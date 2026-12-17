@@ -79,7 +79,7 @@ export default function Tool() {
                 type="button"
                 aria-pressed={mode === value}
                 onClick={() => { setMode(value); setOutput(''); setError(''); setCopied(false) }}
-                className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#595be7] ${mode === value ? 'border-[#595be7] bg-[#595be7]/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`}
+                className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${mode === value ? 'border-accent bg-accent/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`}
               >{label}</button>
             ))}
           </div>
@@ -88,14 +88,14 @@ export default function Tool() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="ascii-base" className="mb-1.5 block text-sm font-medium text-primary">Number format</label>
-            <select id="ascii-base" value={base} onChange={event => { setBase(event.target.value as Base); setOutput(''); setError(''); setCopied(false) }} className="min-h-11 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+            <select id="ascii-base" value={base} onChange={event => { setBase(event.target.value as Base); setOutput(''); setError(''); setCopied(false) }} className="min-h-11 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none">
               {(Object.keys(formatLabels) as Base[]).map(value => <option key={value} value={value}>{formatLabels[value]}</option>)}
             </select>
           </div>
           {base === 'binary' && mode === 'text-to-codes' && (
             <div>
               <label htmlFor="ascii-binary-width" className="mb-1.5 block text-sm font-medium text-primary">Bits per code</label>
-              <select id="ascii-binary-width" value={binaryWidth} onChange={event => { setBinaryWidth(event.target.value as BinaryWidth); setOutput(''); setCopied(false) }} className="min-h-11 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+              <select id="ascii-binary-width" value={binaryWidth} onChange={event => { setBinaryWidth(event.target.value as BinaryWidth); setOutput(''); setCopied(false) }} className="min-h-11 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none">
                 <option value="7">7 bits (standard ASCII)</option>
                 <option value="8">8 bits (byte groups)</option>
               </select>
@@ -124,7 +124,7 @@ export default function Tool() {
                 convert()
               }
             }}
-            className="min-h-56 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+            className="min-h-56 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           <p id="ascii-input-help" className="mt-2 text-xs text-secondary">{mode === 'text-to-codes' ? 'Only 7-bit ASCII characters (values 0–127) are accepted.' : 'Enter numeric codes separated by whitespace; each value must be 0–127.'}</p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

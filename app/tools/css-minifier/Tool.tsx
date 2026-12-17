@@ -100,7 +100,7 @@ export default function CSSMinifier() {
             }}
             spellCheck={false}
             placeholder="Paste your CSS here…"
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={minify} disabled={input.length > MAX_CSS_INPUT_LENGTH} className="btn btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />Minify</button>

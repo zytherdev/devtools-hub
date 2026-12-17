@@ -82,10 +82,10 @@ export default function Tool() {
       <section className="tool-panel p-4 sm:p-5" aria-labelledby="timestamp-direction-heading">
         <h2 id="timestamp-direction-heading" className="mb-3 text-sm font-semibold text-primary">Choose a conversion</h2>
         <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Conversion direction">
-          <button type="button" aria-pressed={mode === 'iso-to-epoch'} onClick={() => changeMode('iso-to-epoch')} className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${mode === 'iso-to-epoch' ? 'border-[#595be7] bg-[#595be7]/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`}>
+          <button type="button" aria-pressed={mode === 'iso-to-epoch'} onClick={() => changeMode('iso-to-epoch')} className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${mode === 'iso-to-epoch' ? 'border-accent bg-accent/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`}>
             <i className="fa-solid fa-calendar-days mr-2" aria-hidden="true" />Date → timestamp
           </button>
-          <button type="button" aria-pressed={mode === 'epoch-to-iso'} onClick={() => changeMode('epoch-to-iso')} className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${mode === 'epoch-to-iso' ? 'border-[#595be7] bg-[#595be7]/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`}>
+          <button type="button" aria-pressed={mode === 'epoch-to-iso'} onClick={() => changeMode('epoch-to-iso')} className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${mode === 'epoch-to-iso' ? 'border-accent bg-accent/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`}>
             <i className="fa-solid fa-arrow-right-arrow-left mr-2" aria-hidden="true" />Timestamp → date
           </button>
         </div>
@@ -103,7 +103,7 @@ export default function Tool() {
               onChange={event => { setInput(event.target.value); clearResult() }}
               onKeyDown={event => { if (event.key === 'Enter') void convert() }}
               placeholder={mode === 'iso-to-epoch' ? '2026-01-01T12:30:00.123456789Z' : 'e.g. 1767225600'}
-              className="min-h-12 w-full rounded-xl border border-border bg-input px-4 font-mono text-sm text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+              className="min-h-12 w-full rounded-xl border border-border bg-input px-4 font-mono text-sm text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
             />
             <p className="mt-2 text-xs leading-5 text-secondary">
               {mode === 'iso-to-epoch' ? 'Include Z or an explicit UTC offset (±HH:MM). Up to 9 fractional digits are preserved.' : 'Enter a whole number; negative timestamps are supported.'}
@@ -113,7 +113,7 @@ export default function Tool() {
           {mode === 'epoch-to-iso' ? (
             <div>
               <label htmlFor="timestamp-unit" className="mb-1.5 block text-sm font-semibold text-primary">Input unit</label>
-              <select id="timestamp-unit" value={unit} onChange={event => { setUnit(event.target.value as Unit); clearResult() }} className="min-h-12 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+              <select id="timestamp-unit" value={unit} onChange={event => { setUnit(event.target.value as Unit); clearResult() }} className="min-h-12 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none">
                 {units.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
             </div>
@@ -156,7 +156,7 @@ function ResultValue({ label, value, onCopy, copied, wide = false }: { label: st
     <div className={`min-w-0 rounded-xl border border-border bg-input-readonly p-3 ${wide ? 'sm:col-span-2' : ''}`}>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-secondary">{label}</span>
-        <button type="button" onClick={() => void onCopy(label, value)} className="min-h-8 shrink-0 rounded-md px-2 text-xs text-secondary hover:bg-panel hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#595be7]" aria-label={`Copy ${label}`}>
+        <button type="button" onClick={() => void onCopy(label, value)} className="min-h-8 shrink-0 rounded-md px-2 text-xs text-secondary hover:bg-panel hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label={`Copy ${label}`}>
           <i className={`fa-solid ${copied === label ? 'fa-check' : 'fa-copy'}`} aria-hidden="true" /> <span>{copied === label ? 'Copied' : 'Copy'}</span>
         </button>
       </div>

@@ -77,7 +77,7 @@ export default function TextStatisticsTool() {
           spellCheck={false}
           placeholder="Paste or type text here…"
           aria-describedby="text-statistics-hint text-statistics-feedback"
-          className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+          className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
         />
         <p id="text-statistics-hint" className="mt-2 text-xs text-secondary">
           Maximum input: {MAX_INPUT_CHARS.toLocaleString()} UTF-16 code units. Word and character counts use Unicode segmentation where available.

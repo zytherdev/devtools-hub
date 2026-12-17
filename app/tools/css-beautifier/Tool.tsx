@@ -99,14 +99,14 @@ export default function CSSBeautifier() {
           <label htmlFor="css-beautifier-input" className="text-sm font-semibold text-primary">CSS input</label>
           <span className="text-xs text-secondary">{input.length.toLocaleString()} characters</span>
         </div>
-        <textarea id="css-beautifier-input" value={input} onChange={event => { setInput(event.target.value); setOutput(''); setError(''); setMessage('') }} spellCheck={false} placeholder="Paste CSS code…" className="min-h-80 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
+        <textarea id="css-beautifier-input" value={input} onChange={event => { setInput(event.target.value); setOutput(''); setError(''); setMessage('') }} spellCheck={false} placeholder="Paste CSS code…" className="min-h-80 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary focus:outline-none focus:ring-2 focus:ring-accent" />
       </section>
       <section className="tool-panel p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
           <label htmlFor="css-beautifier-output" className="text-sm font-semibold text-primary">Beautified CSS</label>
           <span className="text-xs text-secondary">{output.length.toLocaleString()} characters</span>
         </div>
-        <textarea id="css-beautifier-output" value={output} readOnly spellCheck={false} placeholder="Formatted CSS appears here…" className="min-h-80 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
+        <textarea id="css-beautifier-output" value={output} readOnly spellCheck={false} placeholder="Formatted CSS appears here…" className="min-h-80 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary focus:outline-none focus:ring-2 focus:ring-accent" />
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => void copyOutput()} disabled={!output} className="btn btn-outline text-sm disabled:opacity-50">Copy</button>
           <button type="button" onClick={downloadOutput} disabled={!output} className="btn btn-outline text-sm disabled:opacity-50">Download .css</button>
@@ -128,7 +128,7 @@ export default function CSSBeautifier() {
       <button type="button" onClick={() => { setIndentChar(' '); setIndentSize(2) }} className="btn btn-outline text-sm">Spaces</button>
       <button type="button" onClick={() => { setIndentChar('\t'); setIndentSize(2) }} className="btn btn-outline text-sm">Use tabs</button>
       <label htmlFor="css-end-with-newline" className="flex items-center gap-2 text-sm font-medium text-primary">
-        <input id="css-end-with-newline" aria-describedby="css-formatting-note" type="checkbox" checked={endWithNewline} onChange={event => setEndWithNewline(event.target.checked)} className="h-4 w-4 rounded border-border accent-[#595be7]" />
+        <input id="css-end-with-newline" aria-describedby="css-formatting-note" type="checkbox" checked={endWithNewline} onChange={event => setEndWithNewline(event.target.checked)} className="h-4 w-4 rounded border-border accent-accent" />
         End output with a newline
       </label>
       <button type="button" onClick={() => void format()} disabled={busy} className="btn btn-primary ml-auto min-h-10 px-5 text-sm disabled:opacity-60">{busy ? 'Formatting…' : 'Beautify CSS'}</button>

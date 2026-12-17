@@ -114,7 +114,7 @@ export default function ColorConverter() {
                             <i className="fas fa-pen text-secondary" aria-hidden="true" />
                             Input color
                         </label>
-                        <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">Color</span>
+                        <span className="rounded-full bg-action px-2 py-0.5 text-xs text-action">Color</span>
                     </div>
                     <div className="space-y-3">
                         <input
@@ -170,7 +170,7 @@ export default function ColorConverter() {
                             <button
                                 type="button"
                                 onClick={handleProcess}
-                                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90"
+                                className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90"
                             >
                                 <i className="fas fa-play" aria-hidden="true" /> Convert
                             </button>
@@ -227,7 +227,7 @@ export default function ColorConverter() {
                             type="button"
                             onClick={handleCopy}
                             disabled={!output}
-                            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <i className="fas fa-copy" aria-hidden="true" /> Copy
                         </button>

@@ -61,7 +61,7 @@ export default function Tool() {
               maxLength={MAX_QUERY_LENGTH}
               placeholder="Try 404, redirect, or authentication"
               autoComplete="off"
-              className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]"
+              className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
               aria-describedby={error ? 'http-status-search-help http-status-search-error' : 'http-status-search-help'}
               aria-invalid={Boolean(error)}
             />
@@ -73,7 +73,7 @@ export default function Tool() {
               id="http-status-category"
               value={category}
               onChange={event => setCategory(event.target.value as 'all' | StatusCategory)}
-              className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]"
+              className="w-full rounded-xl border border-border bg-input p-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
             >
               {categoryOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>

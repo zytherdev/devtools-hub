@@ -63,7 +63,7 @@ export default function Tool() {
               id="text-case-mode"
               value={mode}
               onChange={event => { setMode(event.target.value as CaseMode); setCopied(false) }}
-              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]"
+              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {CASE_MODES.map(caseMode => <option key={caseMode} value={caseMode}>{MODE_LABELS[caseMode]}</option>)}
             </select>
@@ -80,7 +80,7 @@ export default function Tool() {
               autoComplete="off"
               spellCheck={false}
               aria-describedby="text-case-locale-help"
-              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary outline-none placeholder:text-secondary focus-visible:ring-2 focus-visible:ring-[#595be7]"
+              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary outline-none placeholder:text-secondary focus-visible:ring-2 focus-visible:ring-accent"
             />
             <p id="text-case-locale-help" className="mt-1 text-xs text-secondary">Use a BCP 47 tag for language-specific casing; leave blank for default Unicode rules.</p>
           </div>
@@ -93,7 +93,7 @@ export default function Tool() {
           onChange={event => updateInput(event.target.value)}
           spellCheck={false}
           placeholder="Type or paste text to convert…"
-          className="min-h-44 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]"
+          className="min-h-44 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-secondary">
           <span>{codePointCount.toLocaleString()} / {MAX_INPUT_LENGTH.toLocaleString()} Unicode code points</span>
@@ -116,7 +116,7 @@ export default function Tool() {
           readOnly
           spellCheck={false}
           placeholder="Your converted text appears here as you type…"
-          className="min-h-44 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]"
+          className="min-h-44 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-secondary">Conversion runs locally and updates automatically.</p>

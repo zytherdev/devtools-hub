@@ -102,7 +102,7 @@ export default function Tool() {
           onClick={() => changeMode('hash')}
           disabled={busy}
           aria-pressed={mode === 'hash'}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${mode === 'hash' ? 'bg-primary text-white' : 'border border-border text-primary hover:bg-hover'}`}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${mode === 'hash' ? 'bg-action text-action' : 'border border-border text-primary hover:bg-hover'}`}
         >
           Generate hash
         </button>
@@ -111,7 +111,7 @@ export default function Tool() {
           onClick={() => changeMode('verify')}
           disabled={busy}
           aria-pressed={mode === 'verify'}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${mode === 'verify' ? 'bg-primary text-white' : 'border border-border text-primary hover:bg-hover'}`}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${mode === 'verify' ? 'bg-action text-action' : 'border border-border text-primary hover:bg-hover'}`}
         >
           Verify password
         </button>
@@ -200,7 +200,7 @@ export default function Tool() {
             <button
               type="submit"
               disabled={busy}
-              className="flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-10 items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-medium text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : mode === 'hash' ? 'fa-lock' : 'fa-shield-halved'}`} aria-hidden="true" />
               {busy ? 'Working…' : mode === 'hash' ? 'Generate bcrypt hash' : 'Verify password'}
@@ -224,7 +224,7 @@ export default function Tool() {
                 aria-valuetext={`${progress}% complete`}
                 className="h-2 overflow-hidden rounded-full bg-hover"
               >
-                <div className="h-full rounded-full bg-primary transition-[width] duration-150" style={{ width: `${progress}%` }} />
+                <div className="h-full rounded-full bg-accent transition-[width] duration-150" style={{ width: `${progress}%` }} />
               </div>
               <p className="mt-2 text-xs leading-5 text-secondary">
                 Higher costs can take longer; clearing discards the result but does not stop the calculation.

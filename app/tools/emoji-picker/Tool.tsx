@@ -51,7 +51,7 @@ export default function Tool() {
           autoComplete="off"
           spellCheck={false}
           placeholder="Try smile, coffee, travel, or heart"
-          className="w-full rounded-xl border border-border bg-input px-4 py-3 text-sm text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+          className="w-full rounded-xl border border-border bg-input px-4 py-3 text-sm text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           aria-describedby="emoji-picker-search-hint"
         />
         <p id="emoji-picker-search-hint" className="mt-1 text-xs text-secondary">Search is limited to {MAX_QUERY_LENGTH} characters and runs entirely in this browser.</p>
@@ -65,7 +65,7 @@ export default function Tool() {
                 aria-label={`${label} skin tone`}
                 aria-pressed={skinTone === id}
                 onClick={() => setSkinTone(id)}
-                className={`min-h-11 rounded-full border px-3 py-1.5 text-sm transition focus:outline-none focus:ring-2 focus:ring-border-focus ${skinTone === id ? 'border-primary bg-primary text-white' : 'border-border bg-input text-secondary hover:bg-hover hover:text-primary'}`}
+                className={`min-h-11 rounded-full border px-3 py-1.5 text-sm transition focus:outline-none focus:ring-2 focus:ring-border-focus ${skinTone === id ? 'border-primary bg-action text-action' : 'border-border bg-input text-secondary hover:bg-hover hover:text-primary'}`}
               >
                 {label} <span aria-hidden="true">{`👋${modifier}`}</span>
               </button>
@@ -87,7 +87,7 @@ export default function Tool() {
                   setCategory(id)
                   setFeedback(null)
                 }}
-                className={`min-h-11 rounded-full border px-3 py-1.5 text-sm transition focus:outline-none focus:ring-2 focus:ring-border-focus ${category === id ? 'border-primary bg-primary text-white' : 'border-border bg-input text-secondary hover:bg-hover hover:text-primary'}`}
+                className={`min-h-11 rounded-full border px-3 py-1.5 text-sm transition focus:outline-none focus:ring-2 focus:ring-border-focus ${category === id ? 'border-primary bg-action text-action' : 'border-border bg-input text-secondary hover:bg-hover hover:text-primary'}`}
               >
                 {label}
               </button>

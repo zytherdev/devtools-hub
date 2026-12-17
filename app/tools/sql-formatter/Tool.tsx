@@ -73,7 +73,7 @@ export default function Tool() {
                 formatSql()
               }
             }}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-secondary">{input.length.toLocaleString()} characters · Ctrl/⌘ + Enter to format</span>
@@ -86,7 +86,7 @@ export default function Tool() {
             <label htmlFor="sql-formatter-output" className="text-sm font-semibold text-primary">Formatted SQL</label>
             <span className="text-xs text-secondary">{output.length ? `${output.length.toLocaleString()} characters` : 'Result appears here'}</span>
           </div>
-          <textarea id="sql-formatter-output" value={output} readOnly spellCheck={false} placeholder="Your formatted query will appear here…" className="min-h-72 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]" />
+          <textarea id="sql-formatter-output" value={output} readOnly spellCheck={false} placeholder="Your formatted query will appear here…" className="min-h-72 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={copyOutput} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className={`fa-solid ${copied ? 'fa-check' : 'fa-copy'}`} aria-hidden="true" />{copied ? 'Copied' : 'Copy'}</button>
             <button type="button" onClick={downloadOutput} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-download" aria-hidden="true" />Download .sql</button>
@@ -98,7 +98,7 @@ export default function Tool() {
         <div className="grid w-full gap-4 sm:grid-cols-2 sm:max-w-xl">
           <div>
             <label htmlFor="sql-keyword-case" className="mb-1.5 block text-sm font-medium text-primary">Keyword capitalization</label>
-            <select id="sql-keyword-case" value={keywordCase} onChange={event => setKeywordCase(event.target.value as KeywordCase)} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]">
+            <select id="sql-keyword-case" value={keywordCase} onChange={event => setKeywordCase(event.target.value as KeywordCase)} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="upper">UPPERCASE</option>
               <option value="lower">lowercase</option>
               <option value="preserve">Preserve input</option>
@@ -106,7 +106,7 @@ export default function Tool() {
           </div>
           <div>
             <label htmlFor="sql-indent" className="mb-1.5 block text-sm font-medium text-primary">Continuation indent</label>
-            <select id="sql-indent" value={indent} onChange={event => setIndent(event.target.value as '2' | '4')} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]">
+            <select id="sql-indent" value={indent} onChange={event => setIndent(event.target.value as '2' | '4')} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="2">2 spaces</option>
               <option value="4">4 spaces</option>
             </select>

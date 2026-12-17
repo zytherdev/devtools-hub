@@ -85,7 +85,7 @@ export default function Tool() {
       </ToolPanel>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={checkCertificate} disabled={!pem.trim()} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" onClick={checkCertificate} disabled={!pem.trim()} className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
           <i className="fas fa-shield-halved" aria-hidden="true" />
           Check certificate
         </button>

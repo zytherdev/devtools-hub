@@ -6,29 +6,31 @@ import './styles/globals.css'
 import { Header } from './components/Header'
 import { Footer } from './components/Footer'
 import { ClientToast } from './components/ToastWrapper'
+import { JsonLd } from './components/JsonLd'
+import { absoluteUrl, SITE_NAME, SITE_ORIGIN } from './lib/seo'
 import '@zyther/ggl-translate/styles'
 
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'DevTools Hub · Developer Toolkit',
-  description: 'A focused collection of free developer tools for formatting, inspecting, converting, and generating code and data.',
-  keywords: 'developer tools, formatter, converter, generator, JSON, CSS, JavaScript, security utilities',
+  metadataBase: new URL(SITE_ORIGIN),
+  title: { default: 'Free Online Developer Tools', template: '%s | DevTools Hub' },
+  description: 'Free browser-based tools to format, inspect, convert, and generate code and data.',
+  keywords: ['free developer tools', 'online developer tools', 'JSON formatter', 'code formatter', 'data converter', 'UUID generator', 'browser utilities'],
   authors: [{ name: 'DevTools Hub Team' }],
-  metadataBase: new URL('https://devtools.zyther.dev'),
+  alternates: { canonical: absoluteUrl('/') },
+  robots: { index: true, follow: true },
   openGraph: {
-    title: 'DevTools Hub · Developer Toolkit',
-    description: 'Practical browser-based utilities for the small things that slow down your development flow.',
-    url: 'https://devtools.zyther.dev',
-    siteName: 'DevTools Hub',
-    images: [{ url: '/og-image.png', width: 1200, height: 630 }],
+    title: 'Free Online Developer Tools | DevTools Hub',
+    description: 'Free browser-based tools to format, inspect, convert, and generate code and data.',
+    url: SITE_ORIGIN,
+    siteName: SITE_NAME,
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'DevTools Hub · Developer Toolkit',
-    description: 'Practical browser-based utilities for everyday development.',
-    images: ['/og-image.png'],
+    title: 'Free Online Developer Tools | DevTools Hub',
+    description: 'Free browser-based tools to format, inspect, convert, and generate code and data.',
   },
 }
 
@@ -41,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning className={`${inter.className} bg-body text-primary flex min-h-screen flex-col`}>
         <ThemeProvider>
           <ClientToast>
+            <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: absoluteUrl('/') }} />
             <Header />
             <div className="flex-1">{children}</div>
             <Footer />

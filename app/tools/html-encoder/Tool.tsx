@@ -65,7 +65,7 @@ export default function Tool() {
             id="html-encoder-operation"
             value={operation}
             onChange={event => { setOperation(event.target.value as Operation); setOutput(''); setError('') }}
-            className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]"
+            className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <option value="encode">Encode text to HTML entities</option>
             <option value="decode">Decode HTML entities to text</option>
@@ -79,7 +79,7 @@ export default function Tool() {
               value={entityStyle}
               disabled={operation === 'decode'}
               onChange={event => { setEntityStyle(event.target.value as EntityStyle); setOutput('') }}
-              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7] disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="named">Named (&amp;lt;)</option>
               <option value="decimal">Decimal numeric (&#60;)</option>
@@ -92,7 +92,7 @@ export default function Tool() {
               checked={encodeNonAscii}
               disabled={operation === 'decode'}
               onChange={event => { setEncodeNonAscii(event.target.checked); setOutput('') }}
-              className="h-4 w-4 rounded border-border accent-[#595be7] focus-visible:ring-2 focus-visible:ring-[#595be7]"
+              className="h-4 w-4 rounded border-border accent-accent focus-visible:ring-2 focus-visible:ring-accent"
             />
             Encode non-ASCII characters too
           </label>
@@ -119,11 +119,11 @@ export default function Tool() {
                 convert()
               }
             }}
-            className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]"
+            className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-secondary">Ctrl/⌘ + Enter to convert</span>
-            <button type="button" onClick={clear} className="text-xs text-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]">Clear</button>
+            <button type="button" onClick={clear} className="text-xs text-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">Clear</button>
           </div>
         </section>
 
@@ -149,7 +149,7 @@ export default function Tool() {
             readOnly
             spellCheck={false}
             placeholder="Your converted result will appear here…"
-            className="min-h-64 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]"
+            className="min-h-64 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={copyOutput} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40">

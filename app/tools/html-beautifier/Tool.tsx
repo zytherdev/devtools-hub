@@ -71,11 +71,11 @@ export default function Tool() {
                 format()
               }
             }}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span id="html-beautifier-shortcut" className="text-xs text-secondary">{input.length.toLocaleString()} characters · Ctrl/⌘ + Enter to format</span>
-            <button type="button" onClick={clear} className="text-xs text-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]">Clear</button>
+            <button type="button" onClick={clear} className="text-xs text-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">Clear</button>
           </div>
         </section>
 
@@ -84,7 +84,7 @@ export default function Tool() {
             <label id="html-beautifier-output-heading" htmlFor="html-beautifier-output" className="text-sm font-semibold text-primary">Formatted HTML</label>
             <span className="text-xs text-secondary" aria-live="polite">{output ? `${output.length.toLocaleString()} characters` : 'Ready'}</span>
           </div>
-          <textarea id="html-beautifier-output" value={output} readOnly spellCheck={false} placeholder="Formatted markup will appear here…" className="min-h-72 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]" />
+          <textarea id="html-beautifier-output" value={output} readOnly spellCheck={false} placeholder="Formatted markup will appear here…" className="min-h-72 w-full resize-y rounded-xl border border-border bg-input-readonly p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={copyOutput} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className={`fa-solid ${copied ? 'fa-check' : 'fa-copy'}`} aria-hidden="true" />{copied ? 'Copied' : 'Copy'}</button>
             <button type="button" onClick={downloadOutput} disabled={!output} className="btn btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40"><i className="fa-solid fa-download" aria-hidden="true" />Download .html</button>
@@ -95,7 +95,7 @@ export default function Tool() {
       <div className="mt-4 flex flex-col gap-3 rounded-xl border border-border bg-panel p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
         <div className="w-full sm:max-w-xs">
           <label htmlFor="html-beautifier-indentation" className="mb-1.5 block text-sm font-medium text-primary">Indentation</label>
-          <select id="html-beautifier-indentation" value={indentation} onChange={event => setIndentation(event.target.value)} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]">
+          <select id="html-beautifier-indentation" value={indentation} onChange={event => setIndentation(event.target.value)} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <option value="2">2 spaces</option>
             <option value="4">4 spaces</option>
             <option value="tab">Tabs</option>

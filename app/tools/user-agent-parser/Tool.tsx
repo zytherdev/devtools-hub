@@ -123,7 +123,7 @@ export default function UserAgentParser() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={`rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 ${focusClass}`}>
+            <button type="submit" className={`rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 ${focusClass}`}>
               Parse user agent
             </button>
             <button type="button" onClick={handleCurrentBrowser} className={`rounded-lg border border-border px-4 py-2 text-primary transition hover:bg-hover ${focusClass}`}>

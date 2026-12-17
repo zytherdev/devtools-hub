@@ -96,7 +96,7 @@ export default function Tool() {
                   type="button"
                   onClick={() => { setMode(preset.value); setCopyMessage('') }}
                   aria-pressed={mode === preset.value}
-                  className={`min-h-11 rounded-lg border px-2 py-2 text-sm transition hover:bg-hover ${focusClass} ${mode === preset.value ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-input text-secondary'}`}
+                  className={`min-h-11 rounded-lg border px-2 py-2 text-sm transition hover:bg-hover ${focusClass} ${mode === preset.value ? 'border-accent bg-accent/10 text-primary' : 'border-border bg-input text-secondary'}`}
                 >
                   {preset.label}
                 </button>
@@ -216,7 +216,7 @@ export default function Tool() {
               type="button"
               onClick={() => void copyCommand()}
               disabled={!result}
-              className={`mt-2 min-h-10 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
+              className={`mt-2 min-h-10 rounded-lg bg-action px-4 py-2 text-sm font-medium text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusClass}`}
             >
               Copy command template
             </button>

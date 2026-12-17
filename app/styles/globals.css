@@ -15,7 +15,7 @@
   --color-text-primary: #161820;
   --color-text-secondary: #646a76;
   --color-text-muted: #6a707c;
-  --color-border: #e4e6ec;
+  --color-border: #cfd2dc;
   --color-border-focus: #595be7;
   --color-badge-bg: #eeefff;
   --color-badge-text: #4b4cc7;
@@ -37,7 +37,7 @@
   --color-text-primary: #161820;
   --color-text-secondary: #646a76;
   --color-text-muted: #6a707c;
-  --color-border: #e4e6ec;
+  --color-border: #cfd2dc;
   --color-border-focus: #595be7;
   --color-badge-bg: #eeefff;
   --color-badge-text: #4b4cc7;
@@ -51,7 +51,7 @@
   --text-primary: #161820;
   --text-secondary: #646a76;
   --text-muted: #6a707c;
-  --border-color: #e4e6ec;
+  --border-color: #cfd2dc;
   --border-focus: #595be7;
   --badge-bg: #eeefff;
   --badge-text: #4b4cc7;
@@ -77,7 +77,7 @@
   --color-text-primary: #f2f3f8;
   --color-text-secondary: #a5a9b5;
   --color-text-muted: #9a9eac;
-  --color-border: #2c2d37;
+  --color-border: #41434f;
   --color-border-focus: #a3a5ff;
   --color-badge-bg: #292943;
   --color-badge-text: #c4c5ff;
@@ -91,7 +91,7 @@
   --text-primary: #f2f3f8;
   --text-secondary: #a5a9b5;
   --text-muted: #9a9eac;
-  --border-color: #2c2d37;
+  --border-color: #41434f;
   --border-focus: #a3a5ff;
   --badge-bg: #292943;
   --badge-text: #c4c5ff;
@@ -129,6 +129,9 @@ button { cursor: pointer; }
 .text-badge { color: var(--badge-text); }
 .border-border { border-color: var(--border-color); }
 .border-focus { border-color: var(--border-focus); }
+.bg-action { background-color: var(--button-primary-bg); }
+.bg-action:hover { background-color: var(--button-primary-hover); }
+.text-action { color: var(--button-primary-text); }
 
 .hub-hero {
   position: relative;

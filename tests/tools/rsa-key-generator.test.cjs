@@ -124,7 +124,7 @@ test('keeps private output blank and hidden by default and avoids logging key ma
 test('keeps controls stable while generating and exposes keyboard focus and current copy feedback', () => {
   assert.equal((uiSource.match(/disabled=\{busy\}/g) || []).length, 4)
   assert.match(uiSource, /aria-busy=\{busy\}/)
-  assert.equal((uiSource.match(/focus-visible:ring-2 focus-visible:ring-\[#595be7\]/g) || []).length, 2)
+  assert.equal((uiSource.match(/focus-visible:ring-2 focus-visible:ring-accent/g) || []).length, 2)
   assert.equal((uiSource.match(/setError\(''\)\s*setNotice\('(Private key copied|Public key copied)/g) || []).length, 2)
   assert.equal((uiSource.match(/setNotice\(''\)\s*setError\('Clipboard access was denied by this browser\.'/g) || []).length, 2)
 })

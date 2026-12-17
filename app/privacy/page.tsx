@@ -1,10 +1,14 @@
 import type { Metadata } from 'next'
 import { ContentPage } from '@/app/components/ContentPage'
+import { createPageMetadata, DEFAULT_SOCIAL_IMAGE } from '@/app/lib/seo'
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy · DevTools Hub',
+export const metadata: Metadata = createPageMetadata({
+  title: 'Privacy Policy',
   description: 'How DevTools Hub handles tool input, local preferences, hosting requests, and third-party assets.',
-}
+  path: '/privacy',
+  imagePath: DEFAULT_SOCIAL_IMAGE,
+  keywords: ['DevTools Hub privacy policy', 'developer tool privacy', 'browser-based tools data handling'],
+})
 
 export default function PrivacyPage() {
   return (
@@ -12,7 +16,7 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       description="How the site handles information when you browse and use its developer tools."
       icon="fa-solid fa-shield-halved"
-      color="#595be7"
+      color="var(--color-accent)"
     >
       <p className="text-xs text-secondary">Last updated: <time dateTime="2026-11-10">November 10, 2026</time></p>
 
@@ -38,7 +42,7 @@ export default function PrivacyPage() {
 
       <section className="tool-panel p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-primary">Your choices and contact</h2>
-        <p className="mt-3 text-sm leading-6 text-secondary">You can clear browser storage, stop using the site, or avoid tools that make an external request. For questions about this policy or to report a data-flow concern, open an issue in the <a href="https://github.com/zytherdev/devtools-hub/issues" target="_blank" rel="noopener noreferrer" className="font-medium text-[#595be7] hover:underline">project repository</a>.</p>
+        <p className="mt-3 text-sm leading-6 text-secondary">You can clear browser storage, stop using the site, or avoid tools that make an external request. For questions about this policy or to report a data-flow concern, open an issue in the <a href="https://github.com/zytherdev/devtools-hub/issues" target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">project repository</a>.</p>
       </section>
 
       <p className="text-xs leading-5 text-secondary">This page describes the application code and known asset requests; it does not replace the privacy notices of the hosting provider or third-party services.</p>

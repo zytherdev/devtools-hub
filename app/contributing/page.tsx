@@ -1,11 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ContentPage } from '@/app/components/ContentPage'
+import { createPageMetadata, DEFAULT_SOCIAL_IMAGE } from '@/app/lib/seo'
 
-export const metadata: Metadata = {
-  title: 'Contributing · DevTools Hub',
+export const metadata: Metadata = createPageMetadata({
+  title: 'Contributing',
   description: 'Set up DevTools Hub, add a tool in its canonical folder, run checks, and open a pull request.',
-}
+  path: '/contributing',
+  imagePath: DEFAULT_SOCIAL_IMAGE,
+  keywords: ['contribute to DevTools Hub', 'developer tools contribution guide', 'open-source project'],
+})
 
 const cardClass = 'tool-panel p-5 sm:p-6'
 const codeClass = 'mt-3 block overflow-x-auto rounded-lg border border-border bg-input p-3 font-mono text-xs leading-6 text-primary'
@@ -16,7 +20,7 @@ export default function ContributingPage() {
       title="Contributing"
       description="Help improve the tool catalog, shared interface, documentation, and implementation quality."
       icon="fa-solid fa-handshake"
-      color="#595be7"
+      color="var(--color-accent)"
     >
       <section className={cardClass}>
         <h2 className="text-lg font-semibold text-primary">Quick start</h2>
@@ -60,7 +64,7 @@ export default function ContributingPage() {
           <a href="https://github.com/zytherdev/devtools-hub/blob/main/docs/tool-coverage.md" target="_blank" rel="noopener noreferrer" className="btn btn-outline text-sm">Implementation coverage</a>
           <a href="https://github.com/zytherdev/devtools-hub/issues" target="_blank" rel="noopener noreferrer" className="btn btn-primary text-sm">Open an issue</a>
         </div>
-        <p className="mt-4 text-xs text-secondary">The <Link href="/" className="font-medium text-[#595be7] hover:underline">tool catalog</Link> includes planned entries too; consult the coverage guide before choosing work.</p>
+        <p className="mt-4 text-xs text-secondary">The <Link href="/" className="font-medium text-accent hover:underline">tool catalog</Link> includes planned entries too; consult the coverage guide before choosing work.</p>
       </section>
     </ContentPage>
   )

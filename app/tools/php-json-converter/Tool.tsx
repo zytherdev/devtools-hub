@@ -86,7 +86,7 @@ export default function Tool() {
               setOutput('')
               setError('')
             }}
-            className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary focus:border-[#595be7] focus:outline-none"
+            className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary focus:border-accent focus:outline-none"
           >
             <option value="php-to-json">PHP array / serialized data → JSON</option>
             <option value="json-to-php">JSON → PHP array literal</option>
@@ -99,7 +99,7 @@ export default function Tool() {
               id="php-json-format"
               value={format}
               onChange={event => setFormat(event.target.value)}
-              className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary focus:border-[#595be7] focus:outline-none"
+              className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary focus:border-accent focus:outline-none"
             >
               <option value="auto">Detect automatically</option>
               <option value="array">PHP array literal</option>
@@ -114,7 +114,7 @@ export default function Tool() {
               type="checkbox"
               checked={forceObject}
               onChange={event => setForceObject(event.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[#595be7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#595be7]"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
             <span>
               <span className="block font-semibold">Force JSON objects (PHP JSON_FORCE_OBJECT)</span>
@@ -128,7 +128,7 @@ export default function Tool() {
             id="php-json-indent"
             value={indent}
             onChange={event => setIndent(event.target.value)}
-            className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary focus:border-[#595be7] focus:outline-none sm:max-w-xs"
+            className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary focus:border-accent focus:outline-none sm:max-w-xs"
           >
             <option value="0">Compact</option>
             <option value="2">2 spaces</option>
@@ -156,7 +156,7 @@ export default function Tool() {
                 process()
               }
             }}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-secondary">{input.length.toLocaleString()} characters · up to 2,000,000 · Ctrl/⌘ + Enter to run</span>

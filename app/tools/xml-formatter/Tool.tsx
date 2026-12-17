@@ -61,7 +61,7 @@ export default function Tool() {
             id="xml-indent-size"
             value={indentSize}
             onChange={event => setIndentSize(event.target.value)}
-            className="min-h-10 rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none"
+            className="min-h-10 rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none"
           >
             {INDENT_SIZES.map(size => <option key={size} value={size}>{size} {size === '1' ? 'space' : 'spaces'}</option>)}
           </select>
@@ -88,7 +88,7 @@ export default function Tool() {
                 format()
               }
             }}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           <p className="mt-2 text-xs text-secondary">Ctrl/⌘ + Enter to format · Input is processed in your browser.</p>
         </section>

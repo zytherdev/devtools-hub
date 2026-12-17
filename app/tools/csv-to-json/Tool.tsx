@@ -142,24 +142,24 @@ export default function Tool() {
       <section aria-label="CSV conversion settings" className="mb-4 grid gap-4 rounded-xl border border-border bg-panel p-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="min-w-0">
           <label htmlFor="csv-json-delimiter" className="mb-1.5 block text-sm font-semibold text-primary">Input separator</label>
-          <select id="csv-json-delimiter" value={delimiter} disabled={busy} onChange={event => { setDelimiter(event.target.value); clearResult() }} className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+          <select id="csv-json-delimiter" value={delimiter} disabled={busy} onChange={event => { setDelimiter(event.target.value); clearResult() }} className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none">
             {DELIMITERS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </div>
         <div className="min-w-0">
           <label htmlFor="csv-json-structure" className="mb-1.5 block text-sm font-semibold text-primary">JSON structure</label>
-          <select id="csv-json-structure" value={structure} disabled={busy} onChange={event => { setStructure(event.target.value); clearResult() }} className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+          <select id="csv-json-structure" value={structure} disabled={busy} onChange={event => { setStructure(event.target.value); clearResult() }} className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none">
             <option value="objects">Objects using the header row</option>
             <option value="arrays">Arrays of values</option>
           </select>
         </div>
         <div className="flex flex-col justify-center gap-3 sm:col-span-2 xl:col-span-1">
           <label htmlFor="csv-json-headers" className="flex min-h-6 items-center gap-2 text-sm text-primary">
-            <input id="csv-json-headers" type="checkbox" checked={headers} disabled={busy} onChange={event => { setHeaders(event.target.checked); clearResult() }} className="h-4 w-4 rounded border-border accent-[#595be7] focus:ring-[#595be7]" />
+            <input id="csv-json-headers" type="checkbox" checked={headers} disabled={busy} onChange={event => { setHeaders(event.target.checked); clearResult() }} className="h-4 w-4 rounded border-border accent-accent focus:ring-accent" />
             First row contains headers
           </label>
           <label htmlFor="csv-json-infer" className="flex min-h-6 items-center gap-2 text-sm text-primary">
-            <input id="csv-json-infer" type="checkbox" checked={infer} disabled={busy} onChange={event => { setInfer(event.target.checked); clearResult() }} className="h-4 w-4 rounded border-border accent-[#595be7] focus:ring-[#595be7]" />
+            <input id="csv-json-infer" type="checkbox" checked={infer} disabled={busy} onChange={event => { setInfer(event.target.checked); clearResult() }} className="h-4 w-4 rounded border-border accent-accent focus:ring-accent" />
             Infer numbers, booleans and null
           </label>
         </div>
@@ -172,7 +172,7 @@ export default function Tool() {
             <h2 id="csv-json-input-heading" className="text-sm font-semibold text-primary">CSV / TSV input</h2>
             <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="csv-json-file" className="sr-only">Choose a CSV or TSV file</label>
-              <input ref={fileRef} id="csv-json-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" disabled={busy} onChange={event => void loadFile(event.target.files?.[0])} className="min-w-0 max-w-full text-xs text-secondary file:mr-2 file:cursor-pointer file:rounded-lg file:border file:border-border file:bg-input file:px-2.5 file:py-1.5 file:text-xs file:text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
+              <input ref={fileRef} id="csv-json-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" disabled={busy} onChange={event => void loadFile(event.target.files?.[0])} className="min-w-0 max-w-full text-xs text-secondary file:mr-2 file:cursor-pointer file:rounded-lg file:border file:border-border file:bg-input file:px-2.5 file:py-1.5 file:text-xs file:text-primary focus:outline-none focus:ring-2 focus:ring-accent" />
               <button type="button" onClick={loadExample} disabled={busy} className="text-xs font-medium text-secondary hover:text-primary disabled:opacity-50">Load example</button>
             </div>
           </div>
@@ -190,7 +190,7 @@ export default function Tool() {
                 void convert()
               }
             }}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="min-w-0 truncate text-xs text-secondary" aria-live="polite">{sourceName || `${input.length.toLocaleString()} characters · Ctrl/⌘ + Enter to convert`}</span>

@@ -89,7 +89,7 @@ export default function Tool() {
             <div className="flex items-center gap-3">
               <input id="password-generator-length" type="number" min="8" max="256" step="1" required value={options.length}
                 onChange={event => updateOption('length', event.currentTarget.value)} aria-describedby="password-generator-length-hint"
-                className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-primary focus:border-[#595be7] focus:outline-none" />
+                className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-primary focus:border-accent focus:outline-none" />
               <span className="shrink-0 text-sm text-secondary">characters</span>
             </div>
             <p id="password-generator-length-hint" className="mt-1.5 text-xs leading-5 text-secondary">8–256 characters. NIST requires at least 15 for single-factor passwords (8 for MFA) and recommends verifier support for 64+.</p>
@@ -98,7 +98,7 @@ export default function Tool() {
             <label htmlFor="password-generator-count" className="mb-1.5 block text-sm font-medium text-primary">Number of passwords</label>
             <input id="password-generator-count" type="number" min="1" max="100" step="1" required value={options.count}
               onChange={event => updateOption('count', event.currentTarget.value)}
-              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-primary focus:border-[#595be7] focus:outline-none" />
+              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-primary focus:border-accent focus:outline-none" />
           </div>
         </div>
 
@@ -107,7 +107,7 @@ export default function Tool() {
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {CHARACTER_OPTIONS.map(({ key, label, sample }) => (
               <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-panel px-3 py-2 text-sm text-primary">
-                <input type="checkbox" checked={options[key] === 'true'} onChange={event => updateOption(key, String(event.currentTarget.checked))} className="h-4 w-4 shrink-0 accent-[#595be7]" />
+                <input type="checkbox" checked={options[key] === 'true'} onChange={event => updateOption(key, String(event.currentTarget.checked))} className="h-4 w-4 shrink-0 accent-accent" />
                 <span>{label}</span><span className="ml-auto text-xs text-secondary">{sample}</span>
               </label>
             ))}
@@ -115,7 +115,7 @@ export default function Tool() {
         </fieldset>
 
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-primary">
-          <input type="checkbox" checked={options.excludeAmbiguous === 'true'} onChange={event => updateOption('excludeAmbiguous', String(event.currentTarget.checked))} className="h-4 w-4 shrink-0 accent-[#595be7]" />
+          <input type="checkbox" checked={options.excludeAmbiguous === 'true'} onChange={event => updateOption('excludeAmbiguous', String(event.currentTarget.checked))} className="h-4 w-4 shrink-0 accent-accent" />
           Exclude look-alike characters (I, l, 1, O, 0, |)
         </label>
 

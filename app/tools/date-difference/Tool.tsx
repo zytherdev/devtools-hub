@@ -4,7 +4,7 @@ import { ToolPanel } from '@/app/components/ToolPanel'
 import { run } from './logic'
 
 const fieldClass = 'w-full rounded-lg border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus'
-const buttonClass = 'rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
+const buttonClass = 'rounded-lg bg-action px-4 py-2 text-sm font-medium text-action transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
 const checkboxClass = 'h-4 w-4 rounded border-border accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
 
 type DateDifferenceResult = {

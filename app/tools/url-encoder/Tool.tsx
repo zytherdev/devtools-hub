@@ -5,7 +5,7 @@ import { tool } from './definition'
 import { run } from './logic'
 
 const focusClass = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
-const inputClass = 'min-h-56 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#595be7]'
+const inputClass = 'min-h-56 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent'
 
 export default function Tool() {
   const [input, setInput] = useState('')
@@ -59,7 +59,7 @@ export default function Tool() {
                   type="button"
                   aria-pressed={operation === value}
                   onClick={() => { setOperation(value); setOutput(''); setError(''); setCopied(false) }}
-                  className={`min-h-11 rounded-lg border px-4 py-2 text-sm font-medium capitalize transition hover:bg-hover ${focusClass} ${operation === value ? 'border-[#595be7] bg-[#595be7]/10 text-primary' : 'border-border text-secondary'}`}
+                  className={`min-h-11 rounded-lg border px-4 py-2 text-sm font-medium capitalize transition hover:bg-hover ${focusClass} ${operation === value ? 'border-accent bg-accent/10 text-primary' : 'border-border text-secondary'}`}
                 >
                   {value}
                 </button>

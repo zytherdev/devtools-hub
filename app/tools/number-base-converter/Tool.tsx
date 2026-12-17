@@ -76,7 +76,7 @@ export default function Tool() {
               aria-describedby="number-base-hint"
               aria-invalid={Boolean(error)}
               placeholder="e.g. 255, 0.625, or -A.8"
-              className="min-h-12 w-full rounded-xl border border-border bg-input px-4 font-mono text-base text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/20"
+              className="min-h-12 w-full rounded-xl border border-border bg-input px-4 font-mono text-base text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
             />
             <p id="number-base-hint" className="mt-2 text-xs leading-5 text-secondary">Use digits 0–9 and A–Z; use a period for a fractional part. Sign is optional.</p>
           </div>
@@ -98,13 +98,13 @@ export default function Tool() {
           <div className="grid min-w-0 grid-cols-2 gap-3">
             <div>
               <label htmlFor="number-base-from" className="mb-2 block text-sm font-medium text-primary">From base</label>
-              <select id="number-base-from" value={fromBase} onChange={event => { setFromBase(event.target.value); setCopied(false) }} className="min-h-12 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/20">
+              <select id="number-base-from" value={fromBase} onChange={event => { setFromBase(event.target.value); setCopied(false) }} className="min-h-12 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20">
                 {BASES.map(base => <option key={base} value={base}>{base}{BASE_NAMES[base] ? ` · ${BASE_NAMES[base]}` : ''}</option>)}
               </select>
             </div>
             <div>
               <label htmlFor="number-base-to" className="mb-2 block text-sm font-medium text-primary">To base</label>
-              <select id="number-base-to" value={toBase} onChange={event => { setToBase(event.target.value); setCopied(false) }} className="min-h-12 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/20">
+              <select id="number-base-to" value={toBase} onChange={event => { setToBase(event.target.value); setCopied(false) }} className="min-h-12 w-full rounded-xl border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20">
                 {BASES.map(base => <option key={base} value={base}>{base}{BASE_NAMES[base] ? ` · ${BASE_NAMES[base]}` : ''}</option>)}
               </select>
             </div>

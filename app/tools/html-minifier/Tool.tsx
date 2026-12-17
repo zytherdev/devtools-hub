@@ -85,7 +85,7 @@ export default function HTMLMinifier() {
             <label htmlFor="html-minifier-input" className="flex items-center gap-2 font-medium">
               <i aria-hidden="true" className="fas fa-file-code text-secondary" />
               HTML input
-              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">HTML</span>
+              <span className="rounded-full bg-action px-2 py-0.5 text-xs text-action">HTML</span>
             </label>
             <span id="html-minifier-input-count" className="text-sm text-secondary">
               {input.length.toLocaleString()} / {MAX_INPUT_LENGTH.toLocaleString()} characters
@@ -128,7 +128,7 @@ export default function HTMLMinifier() {
             <button
               type="button"
               onClick={handleMinify}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               <i aria-hidden="true" className="fas fa-bolt" /> Minify
             </button>
@@ -154,7 +154,7 @@ export default function HTMLMinifier() {
             <label htmlFor="html-minifier-output" className="flex items-center gap-2 font-medium">
               <i aria-hidden="true" className="fas fa-file-code text-green-500" />
               Minified output
-              <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">HTML</span>
+              <span className="rounded-full bg-green-700 px-2 py-0.5 text-xs text-white">HTML</span>
             </label>
             <span className="text-sm text-secondary">
               {output.length.toLocaleString()} characters
@@ -174,7 +174,7 @@ export default function HTMLMinifier() {
               type="button"
               onClick={handleCopy}
               disabled={!output}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               <i aria-hidden="true" className="fas fa-copy" /> Copy output
             </button>

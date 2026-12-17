@@ -93,7 +93,7 @@ export default function HTMLToJSX() {
             <label htmlFor="html-to-jsx-input" className="flex items-center gap-2 font-medium">
               <i className="fas fa-file-code text-secondary" aria-hidden="true" />
               Input HTML
-              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">HTML</span>
+              <span className="rounded-full bg-action px-2 py-0.5 text-xs text-action">HTML</span>
             </label>
             <span className="rounded-full border border-border bg-input px-3 py-1 text-sm text-secondary">
               {input.length.toLocaleString()} / {MAX_HTML_INPUT_LENGTH.toLocaleString()} chars
@@ -132,7 +132,7 @@ export default function HTMLToJSX() {
             <label htmlFor="html-to-jsx-output" className="flex items-center gap-2 font-medium">
               <i className="fas fa-file-code text-green-500" aria-hidden="true" />
               JSX Output
-              <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">.jsx</span>
+              <span className="rounded-full bg-green-700 px-2 py-0.5 text-xs text-white">.jsx</span>
             </label>
             <span className="rounded-full border border-border bg-input px-3 py-1 text-sm text-secondary">
               {output.length.toLocaleString()} chars

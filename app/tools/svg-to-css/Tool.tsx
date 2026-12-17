@@ -105,7 +105,7 @@ export default function SVGToCSS() {
             <label htmlFor="svg-to-css-input" className="flex items-center gap-2 font-medium text-primary">
               <i aria-hidden="true" className="fas fa-file-code text-secondary" />
               SVG input
-              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">SVG</span>
+              <span className="rounded-full bg-action px-2 py-0.5 text-xs text-action">SVG</span>
             </label>
             <span id="svg-to-css-input-count" className={`text-sm ${input.length > MAX_SVG_INPUT_LENGTH ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>
               {input.length.toLocaleString()} / {MAX_SVG_INPUT_LENGTH.toLocaleString()} characters
@@ -140,7 +140,7 @@ export default function SVGToCSS() {
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={handleConvert} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
+            <button type="button" onClick={handleConvert} className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
               <i aria-hidden="true" className="fas fa-exchange-alt" /> Convert to CSS
             </button>
             <button type="button" onClick={handleClear} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
@@ -154,7 +154,7 @@ export default function SVGToCSS() {
             <label htmlFor="svg-to-css-output" className="flex items-center gap-2 font-medium text-primary">
               <i aria-hidden="true" className="fas fa-file-code text-green-500" />
               CSS output
-              <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">.CSS</span>
+              <span className="rounded-full bg-green-700 px-2 py-0.5 text-xs text-white">.CSS</span>
             </label>
             {output && (
               <span className={`text-sm ${isStale ? 'text-amber-700 dark:text-amber-300' : 'text-secondary'}`}>
@@ -172,7 +172,7 @@ export default function SVGToCSS() {
             placeholder="CSS appears here after conversion."
           />
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={handleCopy} disabled={!output || isStale} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
+            <button type="button" onClick={handleCopy} disabled={!output || isStale} className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">
               <i aria-hidden="true" className="fas fa-copy" /> Copy CSS
             </button>
           </div>

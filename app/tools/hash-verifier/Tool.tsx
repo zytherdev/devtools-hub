@@ -53,7 +53,7 @@ export default function Tool() {
         <legend className="mb-2 text-sm font-medium text-primary">What do you want to verify?</legend>
         <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-panel p-1 sm:inline-grid sm:min-w-72">
           {([['text', 'Text'], ['file', 'Local file']] as const).map(([value, label]) => (
-            <label key={value} className={`flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition focus-within:ring-2 focus-within:ring-border-focus ${mode === value ? 'bg-primary text-white' : 'text-primary hover:bg-hover'}`}>
+            <label key={value} className={`flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition focus-within:ring-2 focus-within:ring-border-focus ${mode === value ? 'bg-action text-action' : 'text-primary hover:bg-hover'}`}>
               <input
                 type="radio"
                 name="hash-verifier-mode"
@@ -149,7 +149,7 @@ export default function Tool() {
           type="button"
           onClick={() => void verify()}
           disabled={busy || (mode === 'file' && (!file || fileTooLarge))}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+          className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           <i className={`fas ${busy ? 'fa-spinner fa-spin' : 'fa-shield-halved'}`} aria-hidden="true" />
           {busy ? 'Verifying…' : 'Verify digest'}

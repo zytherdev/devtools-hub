@@ -5,7 +5,7 @@ import { tool } from './definition'
 import { generateJwt } from './logic'
 
 const fieldClass = 'mt-1.5 min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus'
-const areaClass = 'w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none'
+const areaClass = 'w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none'
 const signingSecretHelp = 'Secret is used locally in this browser and is never sent to a signing service. Use a unique, random secret of at least 32 UTF-8 bytes.'
 
 export default function Tool() {
@@ -127,7 +127,7 @@ export default function Tool() {
           </div>
 
           <label htmlFor="jwt-issued-at" className="mt-5 flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm text-primary">
-            <input id="jwt-issued-at" type="checkbox" checked={includeIssuedAt} onChange={event => { setIncludeIssuedAt(event.target.checked); clearResult() }} className="mt-0.5 h-4 w-4 accent-[#595be7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#595be7]" />
+            <input id="jwt-issued-at" type="checkbox" checked={includeIssuedAt} onChange={event => { setIncludeIssuedAt(event.target.checked); clearResult() }} className="mt-0.5 h-4 w-4 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" />
             <span><span className="font-medium">Include issued-at claim (<code>iat</code>)</span><span className="mt-1 block text-xs leading-5 text-secondary">Adds the current Unix time in seconds when the token is generated.</span></span>
           </label>
 

@@ -66,7 +66,7 @@ export default function Home() {
           <div className="divide-y divide-border">
             {quickTools.slice(0, 4).map((tool, index) => (
               <Link key={tool.id} href={tool.href} className="group flex items-center gap-3 py-3.5 first:pt-0 last:pb-0">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-panel text-sm text-accent transition group-hover:bg-accent group-hover:text-white"><i className={tool.icon} aria-hidden="true" /></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-panel text-sm text-accent transition group-hover:bg-action group-hover:text-action"><i className={tool.icon} aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-primary">{tool.name}</span>
                   <span className="mt-0.5 line-clamp-2 text-xs leading-5 text-secondary">{tool.description}</span>
@@ -100,11 +100,11 @@ export default function Home() {
         </div>
 
         <div className="mb-7 flex gap-2 overflow-x-auto pb-2" aria-label="Filter tools by category">
-          <button onClick={() => setCategory('all')} aria-pressed={category === 'all'} className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${category === 'all' ? 'bg-primary text-card' : 'border border-border bg-card text-secondary hover:bg-hover hover:text-primary'}`}>
+          <button onClick={() => setCategory('all')} aria-pressed={category === 'all'} className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${category === 'all' ? 'bg-action text-action' : 'border border-border bg-card text-secondary hover:bg-hover hover:text-primary'}`}>
             All tools <span className="ml-1 opacity-65">{allTools.length}</span>
           </button>
           {categories.map(item => (
-            <button key={item.id} onClick={() => setCategory(item.id)} aria-pressed={category === item.id} className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${category === item.id ? 'bg-primary text-card' : 'border border-border bg-card text-secondary hover:bg-hover hover:text-primary'}`}>
+            <button key={item.id} onClick={() => setCategory(item.id)} aria-pressed={category === item.id} className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${category === item.id ? 'bg-action text-action' : 'border border-border bg-card text-secondary hover:bg-hover hover:text-primary'}`}>
               <i className={`${item.icon} mr-2`} aria-hidden="true" />{item.name}<span className="ml-1.5 opacity-60">{item.tools.length}</span>
             </button>
           ))}

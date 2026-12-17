@@ -102,7 +102,7 @@ export default function Tool() {
             spellCheck={false}
             aria-describedby="diff-original-help"
             placeholder="Paste or type the original version…"
-            className="min-h-48 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none sm:min-h-64"
+            className="min-h-48 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none sm:min-h-64"
           />
           <p id="diff-original-help" className="mt-2 text-xs text-secondary">The first version; line endings are normalized during comparison.</p>
         </section>
@@ -120,7 +120,7 @@ export default function Tool() {
             spellCheck={false}
             aria-describedby="diff-updated-help"
             placeholder="Paste or type the updated version…"
-            className="min-h-48 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none sm:min-h-64"
+            className="min-h-48 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none sm:min-h-64"
           />
           <p id="diff-updated-help" className="mt-2 text-xs text-secondary">The second version. Compare runs locally in your browser.</p>
         </section>

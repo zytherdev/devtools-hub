@@ -79,7 +79,7 @@ export default function Tool() {
       </ToolPanel>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={decodePem} disabled={busy || !pem.trim()} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" onClick={decodePem} disabled={busy || !pem.trim()} className="flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-action transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
           <i className={`fas ${busy ? 'fa-spinner fa-spin' : 'fa-certificate'}`} aria-hidden="true" />
           {busy ? 'Decoding…' : 'Decode certificate'}
         </button>

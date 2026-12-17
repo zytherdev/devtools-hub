@@ -14,7 +14,7 @@ type AgentGroup = {
 const initialGroups: AgentGroup[] = [{ id: 1, userAgent: '*', allowText: '', disallowText: '' }]
 const fieldClass = 'mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus'
 const textAreaClass = 'mt-1.5 min-h-24 w-full min-w-0 resize-y rounded-lg border border-border bg-input px-3 py-2 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-border-focus'
-const buttonClass = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-primary transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#595be7] disabled:cursor-not-allowed disabled:opacity-50'
+const buttonClass = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-primary transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50'
 
 function pathList(value: string): string[] {
   return value.split(/\r\n|\n|\r/).filter(path => path.length > 0)

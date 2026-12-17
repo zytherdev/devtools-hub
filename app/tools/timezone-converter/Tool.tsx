@@ -15,7 +15,7 @@ type ConvertedZone = {
 type Conversion = { instant: string; source: ConvertedZone; target: ConvertedZone; targets?: ConvertedZone[] }
 
 const fieldClass = 'w-full rounded-lg border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus'
-const buttonClass = 'rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
+const buttonClass = 'rounded-lg bg-action px-4 py-2 text-sm font-medium text-action transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
 const secondaryButtonClass = 'rounded-lg border border-border px-4 py-2 text-sm transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus'
 const MAX_TARGET_ZONES = 8
 

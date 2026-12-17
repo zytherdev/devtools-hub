@@ -120,7 +120,7 @@ export default function GradientGenerator() {
               <h2 id="gradient-preview-heading" className="flex items-center gap-2 font-medium text-primary">
                 <i className="fas fa-eye text-secondary" aria-hidden="true" /> Preview
               </h2>
-              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">Live preview</span>
+              <span className="rounded-full bg-action px-2 py-0.5 text-xs text-action">Live preview</span>
             </div>
 
             <div
@@ -156,7 +156,7 @@ export default function GradientGenerator() {
             </div>
 
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={() => void handleCopy(cssCode, 'CSS')} disabled={!cssCode} className={`${buttonClass} bg-primary text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50`}>
+              <button type="button" onClick={() => void handleCopy(cssCode, 'CSS')} disabled={!cssCode} className={`${buttonClass} bg-action text-action hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50`}>
                 <i className="fas fa-copy mr-2" aria-hidden="true" />Copy declaration
               </button>
               <button type="button" onClick={() => void handleCopy(fullCss, 'Full CSS')} disabled={!fullCss} className={`${buttonClass} border border-border hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50`}>
@@ -203,7 +203,7 @@ export default function GradientGenerator() {
                       type="button"
                       onClick={() => handleTypeChange(type)}
                       aria-pressed={gradient.type === type}
-                      className={`${buttonClass} px-2 text-sm capitalize ${gradient.type === type ? 'bg-primary text-white' : 'border border-border bg-input hover:bg-hover'}`}
+                      className={`${buttonClass} px-2 text-sm capitalize ${gradient.type === type ? 'bg-action text-action' : 'border border-border bg-input hover:bg-hover'}`}
                     >
                       {type}
                     </button>
@@ -367,7 +367,7 @@ export default function GradientGenerator() {
                   type="button"
                   onClick={handleAddStop}
                   disabled={gradient.stops.length >= 6 || Boolean(validationError)}
-                  className={`${buttonClass} bg-primary text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50`}
+                  className={`${buttonClass} bg-action text-action hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   <i className="fas fa-plus mr-2" aria-hidden="true" />Add stop
                 </button>

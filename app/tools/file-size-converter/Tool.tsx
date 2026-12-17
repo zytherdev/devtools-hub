@@ -64,14 +64,14 @@ export default function Tool() {
                 value={value}
                 onChange={event => setValue(event.currentTarget.value)}
                 placeholder="Enter a size"
-                className="min-h-12 min-w-0 flex-1 rounded-xl border border-border bg-input px-4 py-3 text-lg text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/20"
+                className="min-h-12 min-w-0 flex-1 rounded-xl border border-border bg-input px-4 py-3 text-lg text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
               />
               <label htmlFor="file-size-unit" className="sr-only">Input unit</label>
               <select
                 id="file-size-unit"
                 value={from}
                 onChange={event => setFrom(event.currentTarget.value)}
-                className="min-h-12 max-w-[8rem] rounded-xl border border-border bg-input px-3 py-3 text-sm font-medium text-primary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/20 sm:max-w-none"
+                className="min-h-12 max-w-[8rem] rounded-xl border border-border bg-input px-3 py-3 text-sm font-medium text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 sm:max-w-none"
               >
                 {UNITS_BY_SYSTEM[system].map(unit => <option key={unit} value={unit}>{unit}</option>)}
               </select>
@@ -83,14 +83,14 @@ export default function Tool() {
             <legend className="mb-2 text-sm font-semibold text-primary">Conversion standard</legend>
             <div className="grid grid-cols-2 gap-2">
               {(['decimal', 'binary'] as const).map(option => (
-                <label key={option} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${system === option ? 'border-[#595be7] bg-[#595be7]/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`}>
+                <label key={option} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${system === option ? 'border-accent bg-accent/10 text-primary' : 'border-border bg-input text-secondary hover:text-primary'}`}>
                   <input
                     type="radio"
                     name="file-size-system"
                     value={option}
                     checked={system === option}
                     onChange={() => changeSystem(option)}
-                    className="accent-[#595be7]"
+                    className="accent-accent"
                   />
                   <span>{option === 'decimal' ? 'Decimal · 1000' : 'Binary · 1024'}</span>
                 </label>

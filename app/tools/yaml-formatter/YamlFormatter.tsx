@@ -66,12 +66,12 @@ export default function YamlFormatter() {
         <div className="flex flex-wrap items-end gap-4 sm:gap-6">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="yaml-indent" className="text-sm font-medium text-primary">Indentation</label>
-            <select id="yaml-indent" value={indent} onChange={event => setIndent(event.target.value)} className="min-h-10 rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+            <select id="yaml-indent" value={indent} onChange={event => setIndent(event.target.value)} className="min-h-10 rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none">
               {INDENT_OPTIONS.map(spaces => <option key={spaces} value={spaces}>{spaces} {spaces === 1 ? 'space' : 'spaces'}</option>)}
             </select>
           </div>
           <label htmlFor="yaml-sort-keys" className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-primary">
-            <input id="yaml-sort-keys" type="checkbox" checked={sortKeys} onChange={event => setSortKeys(event.target.checked)} className="h-4 w-4 accent-[#595be7]" />
+            <input id="yaml-sort-keys" type="checkbox" checked={sortKeys} onChange={event => setSortKeys(event.target.checked)} className="h-4 w-4 accent-accent" />
             Sort mapping keys recursively
           </label>
         </div>
@@ -100,7 +100,7 @@ export default function YamlFormatter() {
                 format()
               }
             }}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           <p className="mt-2 text-xs text-secondary">Your YAML is parsed and formatted locally in this browser.</p>
         </section>

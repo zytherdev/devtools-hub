@@ -112,26 +112,26 @@ export default function RegexTester() {
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-primary">Mode</legend>
             <div className="flex flex-wrap gap-2">
-              {(['test', 'replace', 'split'] as const).map(value => <button key={value} type="button" onClick={() => { invalidate(); setMode(value) }} aria-pressed={mode === value} className={`rounded-lg px-3 py-2 text-sm capitalize ${mode === value ? 'bg-[#595be7] text-white' : 'border border-border text-secondary hover:bg-hover'}`}>{value}</button>)}
+              {(['test', 'replace', 'split'] as const).map(value => <button key={value} type="button" onClick={() => { invalidate(); setMode(value) }} aria-pressed={mode === value} className={`rounded-lg px-3 py-2 text-sm capitalize ${mode === value ? 'bg-action text-action' : 'border border-border text-secondary hover:bg-hover'}`}>{value}</button>)}
             </div>
           </fieldset>
           <div>
             <label htmlFor="regex-pattern" className="mb-2 block text-sm font-semibold text-primary">Pattern <span className="font-normal text-secondary">/{pattern || 'pattern'}/{currentFlags}</span></label>
-            <input id="regex-pattern" value={pattern} onChange={event => { invalidate(); setPattern(event.target.value) }} placeholder="[a-zA-Z]+" maxLength={Regex.MAX_PATTERN_CHARS} className="w-full rounded-xl border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
+            <input id="regex-pattern" value={pattern} onChange={event => { invalidate(); setPattern(event.target.value) }} placeholder="[a-zA-Z]+" maxLength={Regex.MAX_PATTERN_CHARS} className="w-full rounded-xl border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent" />
             <div className="mt-2 flex flex-wrap gap-1">{samplePatterns.map(item => <button type="button" key={item.name} onClick={() => { invalidate(); setPattern(item.pattern) }} className="rounded-md border border-border px-2 py-1 text-xs text-secondary hover:bg-hover">{item.name}</button>)}</div>
           </div>
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-primary">Flags</legend>
-            <div className="flex flex-wrap gap-2">{Regex.flagOptions.map(flag => <button type="button" key={flag.value} onClick={() => toggleFlag(flag.value)} aria-pressed={flags.includes(flag.value)} title={flag.description} className={`rounded-lg border px-3 py-1.5 text-xs ${flags.includes(flag.value) ? 'border-[#595be7] bg-[#595be7] text-white' : 'border-border text-secondary hover:bg-hover'}`}>{flag.label}</button>)}</div>
+            <div className="flex flex-wrap gap-2">{Regex.flagOptions.map(flag => <button type="button" key={flag.value} onClick={() => toggleFlag(flag.value)} aria-pressed={flags.includes(flag.value)} title={flag.description} className={`rounded-lg border px-3 py-1.5 text-xs ${flags.includes(flag.value) ? 'border-accent bg-action text-action' : 'border-border text-secondary hover:bg-hover'}`}>{flag.label}</button>)}</div>
           </fieldset>
           <div>
             <label htmlFor="regex-test-text" className="mb-2 block text-sm font-semibold text-primary">Test text</label>
-            <textarea id="regex-test-text" value={testText} onChange={event => { invalidate(); setTestText(event.target.value) }} maxLength={Regex.MAX_INPUT_CHARS} placeholder="Paste text to test…" className="min-h-36 w-full rounded-xl border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
+            <textarea id="regex-test-text" value={testText} onChange={event => { invalidate(); setTestText(event.target.value) }} maxLength={Regex.MAX_INPUT_CHARS} placeholder="Paste text to test…" className="min-h-36 w-full rounded-xl border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent" />
             <p className="mt-1 text-right text-xs text-secondary">{testText.length.toLocaleString()} / {Regex.MAX_INPUT_CHARS.toLocaleString()}</p>
           </div>
           {mode === 'replace' && <div>
             <label htmlFor="regex-replacement" className="mb-2 block text-sm font-semibold text-primary">Replacement</label>
-            <input id="regex-replacement" value={replacement} onChange={event => { invalidate(); setReplacement(event.target.value) }} maxLength={Regex.MAX_REPLACEMENT_CHARS} placeholder="$1 replacement" className="w-full rounded-xl border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]" />
+            <input id="regex-replacement" value={replacement} onChange={event => { invalidate(); setReplacement(event.target.value) }} maxLength={Regex.MAX_REPLACEMENT_CHARS} placeholder="$1 replacement" className="w-full rounded-xl border border-border bg-input p-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent" />
             <p className="mt-1 text-right text-xs text-secondary">Up to {Regex.MAX_REPLACEMENT_CHARS.toLocaleString()} characters</p>
           </div>}
           <div className="flex flex-wrap gap-2">

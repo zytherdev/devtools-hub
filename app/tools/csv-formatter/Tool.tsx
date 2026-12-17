@@ -91,7 +91,7 @@ export default function Tool() {
             value={delimiter}
             disabled={busy}
             onChange={event => { setDelimiter(event.target.value); setOutput(''); setError(''); setHasResult(false); setCopied(false) }}
-            className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none"
+            className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none"
           >
             <option value="auto">Auto detect</option>
             <option value=",">Comma ( , )</option>
@@ -102,7 +102,7 @@ export default function Tool() {
         </div>
         <div className="min-w-0">
           <label htmlFor="csv-output-delimiter" className="mb-1.5 block text-sm font-semibold text-primary">Output delimiter</label>
-          <select id="csv-output-delimiter" value={outputDelimiter} disabled={busy} onChange={event => { setOutputDelimiter(event.target.value); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none">
+          <select id="csv-output-delimiter" value={outputDelimiter} disabled={busy} onChange={event => { setOutputDelimiter(event.target.value); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="min-h-10 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none">
             <option value=",">Comma ( , )</option>
             <option value=";">Semicolon ( ; )</option>
             <option value="\t">Tab</option>
@@ -111,11 +111,11 @@ export default function Tool() {
         </div>
         <div className="flex flex-col justify-center gap-3 sm:col-span-2 xl:col-span-1">
           <label htmlFor="csv-trim-whitespace" className="flex min-h-6 items-center gap-2 text-sm text-primary">
-            <input id="csv-trim-whitespace" type="checkbox" checked={trimWhitespace} disabled={busy} onChange={event => { setTrimWhitespace(event.target.checked); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="h-4 w-4 rounded border-border accent-[#595be7] focus:ring-[#595be7]" />
+            <input id="csv-trim-whitespace" type="checkbox" checked={trimWhitespace} disabled={busy} onChange={event => { setTrimWhitespace(event.target.checked); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="h-4 w-4 rounded border-border accent-accent focus:ring-accent" />
             Trim cell whitespace
           </label>
           <label htmlFor="csv-skip-empty-rows" className="flex min-h-6 items-center gap-2 text-sm text-primary">
-            <input id="csv-skip-empty-rows" type="checkbox" checked={skipEmptyRows} disabled={busy} onChange={event => { setSkipEmptyRows(event.target.checked); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="h-4 w-4 rounded border-border accent-[#595be7] focus:ring-[#595be7]" />
+            <input id="csv-skip-empty-rows" type="checkbox" checked={skipEmptyRows} disabled={busy} onChange={event => { setSkipEmptyRows(event.target.checked); setOutput(''); setError(''); setHasResult(false); setCopied(false) }} className="h-4 w-4 rounded border-border accent-accent focus:ring-accent" />
             Skip blank lines
           </label>
         </div>
@@ -141,7 +141,7 @@ export default function Tool() {
                 void process()
               }
             }}
-            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+            className="min-h-72 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-secondary">{input.length.toLocaleString()} / 5,242,880 characters · Ctrl/⌘ + Enter to run</span>

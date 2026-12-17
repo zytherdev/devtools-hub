@@ -128,7 +128,7 @@ export default function Tool() {
           <ToolPanel className="p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 id="subnet-results-heading" className="font-semibold text-primary">IPv{result.version} subnet results</h2>
-              <span className="rounded-full bg-primary px-3 py-1 text-xs text-white">{result.input}</span>
+              <span className="rounded-full bg-action px-3 py-1 text-xs text-action">{result.input}</span>
             </div>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {fields.map(([label, value]) => (

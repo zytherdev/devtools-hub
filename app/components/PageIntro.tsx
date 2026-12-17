@@ -9,7 +9,7 @@ type PageIntroProps = {
   status?: ToolStatus
 }
 
-export function PageIntro({ title, description, icon, color = '#595be7', eyebrow, status }: PageIntroProps) {
+export function PageIntro({ title, description, icon, color = 'var(--color-accent)', eyebrow, status }: PageIntroProps) {
   const statusLabel = status === 'implemented' ? 'Implemented tool' : 'Planned tool'
   return (
     <header className="mb-9 border-b border-border pb-7 sm:mb-10 sm:pb-8">

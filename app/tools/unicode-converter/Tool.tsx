@@ -86,7 +86,7 @@ export default function Tool() {
             id="unicode-format"
             value={format}
             onChange={event => { setFormat(event.target.value as Format); clearResult() }}
-            className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/30"
+            className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
           >
             {FORMAT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
@@ -109,7 +109,7 @@ export default function Tool() {
           spellCheck={false}
           aria-describedby="unicode-input-hint unicode-feedback"
           placeholder={operation === 'encode' ? 'Type or paste text, including emoji…' : `Paste ${selectedFormat.label.toLowerCase()} here…`}
-          className="min-h-40 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
+          className="min-h-40 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-secondary">
           <span>{input.length.toLocaleString()} UTF-16 code units · Ctrl/⌘ + Enter to convert</span>

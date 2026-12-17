@@ -110,7 +110,7 @@ export default function Tool() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" className={`min-h-11 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white transition hover:opacity-90 ${focusClass}`}>
+            <button type="submit" className={`min-h-11 rounded-lg bg-action px-5 py-2 text-sm font-semibold text-action transition hover:opacity-90 ${focusClass}`}>
               <i className="fa-solid fa-play mr-2" aria-hidden="true" />Run benchmark
             </button>
             <p className="text-xs text-secondary">Runs up to {MAX_ITERATIONS.toLocaleString()} × {MAX_SAMPLES} bounded operations.</p>
@@ -158,7 +158,7 @@ export default function Tool() {
                   {result.sampleTimesMs.map((duration, index) => (
                     <tr key={index} className="border-b border-border last:border-0">
                       <th scope="row" className="whitespace-nowrap py-2.5 pr-3 font-medium text-primary">{index + 1}</th>
-                      <td className="w-full py-2.5 pr-3"><div className="h-2 rounded-full bg-input"><div aria-hidden="true" className="h-2 rounded-full bg-primary" style={{ width: `${Math.max(1, (duration / maximumSampleMs) * 100)}%` }} /></div></td>
+                      <td className="w-full py-2.5 pr-3"><div className="h-2 rounded-full bg-input"><div aria-hidden="true" className="h-2 rounded-full bg-accent" style={{ width: `${Math.max(1, (duration / maximumSampleMs) * 100)}%` }} /></div></td>
                       <td className="whitespace-nowrap py-2.5 text-right font-mono text-primary">{formatMs(duration)}</td>
                     </tr>
                   ))}

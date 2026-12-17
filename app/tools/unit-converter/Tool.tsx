@@ -61,7 +61,7 @@ export default function Tool() {
               id="unit-converter-category"
               value={dimension}
               onChange={event => changeDimension(event.currentTarget.value as UnitDimension)}
-              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]"
+              className="min-h-11 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
             >
               {Object.entries(UNIT_GROUPS).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
             </select>
@@ -80,7 +80,7 @@ export default function Tool() {
               onChange={event => { setValue(event.currentTarget.value); setCopyStatus('') }}
               aria-describedby="unit-converter-help"
               aria-invalid={Boolean(conversion.error) || undefined}
-              className="min-h-12 w-full rounded-lg border border-border bg-input px-4 py-3 text-lg tabular-nums text-primary placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-[#595be7]"
+              className="min-h-12 w-full rounded-lg border border-border bg-input px-4 py-3 text-lg tabular-nums text-primary placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-accent"
             />
             <p id="unit-converter-help" className="mt-1.5 text-xs text-secondary">Enter a decimal or scientific-notation number.</p>
           </div>
@@ -89,7 +89,7 @@ export default function Tool() {
             <select
               value={precision}
               onChange={event => { setPrecision(event.currentTarget.value); setCopyStatus('') }}
-              className="min-h-12 w-full rounded-lg border border-border bg-input px-3 py-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7]"
+              className="min-h-12 w-full rounded-lg border border-border bg-input px-3 py-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
             >
               {Array.from({ length: 13 }, (_, digits) => <option key={digits} value={digits}>{digits} {digits === 1 ? 'place' : 'places'}</option>)}
             </select>
@@ -103,7 +103,7 @@ export default function Tool() {
               id="unit-converter-from"
               value={from}
               onChange={event => { setFrom(event.currentTarget.value); setCopyStatus('') }}
-              className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-input px-2 py-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7] sm:px-3"
+              className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-input px-2 py-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent sm:px-3"
             >
               {group.units.map(unit => <option key={unit.value} value={unit.value}>{unit.label} ({unit.value})</option>)}
             </select>
@@ -113,7 +113,7 @@ export default function Tool() {
             onClick={() => { setFrom(to); setTo(from); setCopyStatus('') }}
             aria-label="Swap input and output units"
             title="Swap input and output units"
-            className="mb-0.5 flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-input text-primary transition hover:bg-hover focus:outline-none focus:ring-2 focus:ring-[#595be7]"
+            className="mb-0.5 flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-input text-primary transition hover:bg-hover focus:outline-none focus:ring-2 focus:ring-accent"
           >
             <i className="fa-solid fa-right-left" aria-hidden="true" />
           </button>
@@ -123,7 +123,7 @@ export default function Tool() {
               id="unit-converter-to"
               value={to}
               onChange={event => { setTo(event.currentTarget.value); setCopyStatus('') }}
-              className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-input px-2 py-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-[#595be7] sm:px-3"
+              className="min-h-12 w-full min-w-0 rounded-lg border border-border bg-input px-2 py-3 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent sm:px-3"
             >
               {group.units.map(unit => <option key={unit.value} value={unit.value}>{unit.label} ({unit.value})</option>)}
             </select>
@@ -183,7 +183,7 @@ export default function Tool() {
                   const unit = group.units.find(option => option.value === item.unit)
                   const isSelected = item.unit === to
                   return (
-                    <tr key={item.unit} className={`border-b border-border last:border-0 ${isSelected ? 'bg-[#595be7]/5' : ''}`}>
+                    <tr key={item.unit} className={`border-b border-border last:border-0 ${isSelected ? 'bg-accent/5' : ''}`}>
                       <th scope="row" className="py-3 pr-3 font-medium text-primary">
                         {unit?.label}<span className="ml-2 text-xs font-normal text-secondary">({item.unit})</span>
                         {isSelected && <span className="sr-only">, selected destination</span>}

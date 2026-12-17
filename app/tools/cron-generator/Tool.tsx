@@ -78,7 +78,7 @@ export default function Tool() {
           </div>
           <p className="text-xs text-secondary">Sunday may be written as 0 or 7. When both date fields are restricted, traditional cron uses OR matching.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={`min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 ${focusClass}`}>
+            <button type="submit" className={`min-h-11 rounded-lg bg-action px-4 py-2 text-sm font-medium text-action transition hover:opacity-90 ${focusClass}`}>
               Generate schedule
             </button>
             <button

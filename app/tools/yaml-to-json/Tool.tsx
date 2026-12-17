@@ -6,7 +6,7 @@ import { tool } from './definition'
 import { run } from './logic'
 
 const fieldClass = 'min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-border-focus'
-const actionClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-input px-4 py-2 text-sm font-medium text-primary transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#595be7] disabled:cursor-not-allowed disabled:opacity-50'
+const actionClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-input px-4 py-2 text-sm font-medium text-primary transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50'
 
 export default function Tool() {
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -132,7 +132,7 @@ export default function Tool() {
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="yaml-to-json-indent" className="mb-1 block text-sm font-medium text-primary">JSON indentation</label>
-            <select id="yaml-to-json-indent" value={indent} onChange={event => { setIndent(event.target.value); setJson(''); setStatus('') }} className="min-h-11 rounded-lg border border-border bg-input px-3 text-sm text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#595be7]">
+            <select id="yaml-to-json-indent" value={indent} onChange={event => { setIndent(event.target.value); setJson(''); setStatus('') }} className="min-h-11 rounded-lg border border-border bg-input px-3 text-sm text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               {[1, 2, 3, 4, 5, 6, 7, 8].map(spaces => <option key={spaces} value={String(spaces)}>{spaces} {spaces === 1 ? 'space' : 'spaces'}</option>)}
             </select>
           </div>
