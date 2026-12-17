@@ -82,3 +82,13 @@ test('rejects blank and oversized inputs before formatting', () => {
   assert.throws(() => implementation.run('  ', {}), /Paste XML data/)
   assert.throws(() => implementation.run('x'.repeat(1_000_001), {}), /1,000,000-character limit/)
 })
+
+test('supports selectable indentation widths and rejects invalid options', () => {
+  assert.equal(tool.defaultOptions.indentSize, '2')
+  const input = '<root><branch><leaf/></branch></root>'
+  const output = withParser(validRoot, () => implementation.run(input, { indentSize: '4' }))
+  assert.equal(output, '<root>\n    <branch>\n        <leaf/>\n    </branch>\n</root>')
+
+  assert.throws(() => implementation.run(input, { indentSize: '5' }), /Indent size must be 1, 2, 3, 4, 6, or 8 spaces/)
+  assert.throws(() => implementation.run(input, { minify: 'true' }), /Unknown option: minify/)
+})

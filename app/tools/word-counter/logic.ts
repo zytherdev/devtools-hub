@@ -7,6 +7,8 @@ const SENTENCE_ENDING = /[.!?…]+/u
 
 export type WordCountResult = {
   words: number
+  uniqueWords: number
+  topWords: Array<{ word: string; count: number; densityPercent: number }>
   characters: number
   charactersWithoutWhitespace: number
   lines: number
@@ -32,19 +34,38 @@ function validateOptions(options: unknown): void {
   }
 }
 
-function countWords(input: string): number {
+function getWordTokens(input: string): string[] {
   if (typeof Intl.Segmenter === 'function') {
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
-    let count = 0
+    const words: string[] = []
     for (const part of segmenter.segment(input)) {
-      if (part.isWordLike) count += 1
+      if (part.isWordLike) words.push(part.segment)
     }
-    return count
+    return words
   }
 
   // Start fallback tokens with a letter or number so a detached combining mark is not a word.
   const words = input.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu)
-  return words?.length ?? 0
+  return words ?? []
+}
+
+function summarizeWords(words: string[]): { uniqueWords: number; topWords: WordCountResult['topWords'] } {
+  const frequencies = new Map<string, number>()
+  for (const word of words) {
+    const normalized = word.normalize('NFC').toLowerCase()
+    frequencies.set(normalized, (frequencies.get(normalized) ?? 0) + 1)
+  }
+
+  const topWords = [...frequencies.entries()]
+    .sort(([wordA, countA], [wordB, countB]) => countB - countA || (wordA < wordB ? -1 : wordA > wordB ? 1 : 0))
+    .slice(0, 10)
+    .map(([word, count]) => ({
+      word,
+      count,
+      densityPercent: words.length === 0 ? 0 : Math.round((count / words.length) * 10_000) / 100,
+    }))
+
+  return { uniqueWords: frequencies.size, topWords }
 }
 
 function countCharacters(input: string): { characters: number; charactersWithoutWhitespace: number } {
@@ -114,10 +135,14 @@ export function run(input: string, options: ToolOptions = {}): string {
 
   validateOptions(options)
 
-  const words = countWords(input)
+  const wordTokens = getWordTokens(input)
+  const words = wordTokens.length
   const { characters, charactersWithoutWhitespace } = countCharacters(input)
+  const { uniqueWords, topWords } = summarizeWords(wordTokens)
   const result: WordCountResult = {
     words,
+    uniqueWords,
+    topWords,
     characters,
     charactersWithoutWhitespace,
     lines: countLines(input),

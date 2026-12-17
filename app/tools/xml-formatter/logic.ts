@@ -92,11 +92,11 @@ function original(node: XmlNode): string {
   return node.token + (node.children ?? []).map(original).join('') + (node.close ?? '')
 }
 
-function indent(depth: number) {
-  return '  '.repeat(depth)
+function indent(depth: number, indentSize: number) {
+  return ' '.repeat(depth * indentSize)
 }
 
-function renderElement(node: XmlNode, depth: number, inheritedPreserve: boolean): string {
+function renderElement(node: XmlNode, depth: number, inheritedPreserve: boolean, indentSize: number): string {
   if (node.selfClosing) return node.token
   const children = node.children ?? []
   const preserve = XML_SPACE_DEFAULT.test(node.token)
@@ -116,21 +116,21 @@ function renderElement(node: XmlNode, depth: number, inheritedPreserve: boolean)
   const rendered = children
     .filter(child => child.type !== 'raw' || child.token.startsWith('<') || child.token.trim() !== '')
     .map(child => child.type === 'element'
-      ? `${indent(depth + 1)}${renderElement(child, depth + 1, preserve)}`
-      : `${indent(depth + 1)}${child.token}`)
+      ? `${indent(depth + 1, indentSize)}${renderElement(child, depth + 1, preserve, indentSize)}`
+      : `${indent(depth + 1, indentSize)}${child.token}`)
   if (rendered.length === 0) return node.token + (node.close ?? '')
-  return `${node.token}\n${rendered.join('\n')}\n${indent(depth)}${node.close ?? ''}`
+  return `${node.token}\n${rendered.join('\n')}\n${indent(depth, indentSize)}${node.close ?? ''}`
 }
 
-function formatMarkup(source: string) {
+function formatMarkup(source: string, indentSize: number) {
   const roots = buildTree(tokenize(source))
   const meaningful = roots.filter(node => node.type !== 'raw' || node.token.startsWith('<') || node.token.trim() !== '')
   return meaningful.map(node => node.type === 'element'
-    ? renderElement(node, 0, false)
+    ? renderElement(node, 0, false, indentSize)
     : node.token).join('\n')
 }
 
-function formatXml(source: string) {
+function formatXml(source: string, indentSize: number) {
   if (typeof DOMParser === 'undefined') {
     throw new Error('XML formatting requires a browser with DOMParser support.')
   }
@@ -139,14 +139,20 @@ function formatXml(source: string) {
   if (root?.localName?.toLowerCase() === 'parsererror' && root.namespaceURI === PARSER_ERROR_NAMESPACE) {
     throw new Error(root.textContent?.replace(/\s+/g, ' ').trim() || 'Invalid XML document')
   }
-  return formatMarkup(source)
+  return formatMarkup(source, indentSize)
 }
 
 export function run(input: string, options: Record<string, string>): string {
-  void options
   if (typeof input !== 'string' || !input.trim()) throw new Error('Paste XML data to format.')
   if (input.length > MAX_INPUT_LENGTH) {
     throw new Error(`XML input exceeds the ${MAX_INPUT_LENGTH.toLocaleString()}-character limit.`)
   }
-  return formatXml(input)
+  for (const key of Object.keys(options ?? {})) {
+    if (key !== 'indentSize') throw new Error(`Unknown option: ${key}.`)
+  }
+  const indentOption = options?.indentSize ?? '2'
+  if (!['1', '2', '3', '4', '6', '8'].includes(indentOption)) {
+    throw new Error('Indent size must be 1, 2, 3, 4, 6, or 8 spaces.')
+  }
+  return formatXml(input, Number(indentOption))
 }

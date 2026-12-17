@@ -4,7 +4,7 @@ const MAX_NODE_COUNT = 100_000
 const MAX_NESTING_DEPTH = 256
 const XML_PARSER_ERROR_NAMESPACE = 'http://www.mozilla.org/newlayout/xml/parsererror.xml'
 
-function xmlNodeToValue(element: Element, depth: number, nodeCount: { value: number }): unknown {
+function xmlNodeToValue(element: Element, depth: number, nodeCount: { value: number }, inheritedPreserveWhitespace = false): unknown {
   if (depth > MAX_NESTING_DEPTH) {
     throw new Error(`XML nesting is too deep (maximum ${MAX_NESTING_DEPTH} levels).`)
   }
@@ -15,6 +15,8 @@ function xmlNodeToValue(element: Element, depth: number, nodeCount: { value: num
 
   // Preserve legal XML names such as "__proto__" as data, not object behavior.
   const result: Record<string, unknown> = Object.create(null) as Record<string, unknown>
+  const spaceMode = element.getAttribute('xml:space')
+  const preserveWhitespace = spaceMode === 'preserve' || (spaceMode !== 'default' && inheritedPreserveWhitespace)
   for (const attribute of Array.from(element.attributes)) {
     result[`@${attribute.name}`] = attribute.value
   }
@@ -23,9 +25,9 @@ function xmlNodeToValue(element: Element, depth: number, nodeCount: { value: num
     .filter(node => node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE)
     .map(node => node.textContent ?? '')
     .join('')
-  const text = children.length && !rawText.trim() ? '' : rawText
+  const text = children.length && !preserveWhitespace && !rawText.trim() ? '' : rawText
   for (const child of children) {
-    const value = xmlNodeToValue(child, depth + 1, nodeCount)
+    const value = xmlNodeToValue(child, depth + 1, nodeCount, preserveWhitespace)
     if (Object.prototype.hasOwnProperty.call(result, child.tagName)) {
       const previous = result[child.tagName]
       result[child.tagName] = Array.isArray(previous) ? [...previous, value] : [previous, value]

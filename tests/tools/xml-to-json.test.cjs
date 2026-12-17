@@ -19,6 +19,9 @@ function makeElement(tagName, { attributes = {}, children = [], text = '', names
     children,
     childNodes: [],
     textContent: text,
+    getAttribute(name) {
+      return Object.prototype.hasOwnProperty.call(attributes, name) ? attributes[name] : null
+    },
   }
   if (text) element.childNodes.push({ nodeType: TEXT_NODE, textContent: text })
   element.childNodes.push(...children)
@@ -61,6 +64,34 @@ test('converts attributes, text leaves and repeated sibling elements', () => {
   withDomParser({ sample: root }, () => {
     assert.deepEqual(JSON.parse(implementation.run('sample', {})), {
       catalog: { item: [{ '@id': '1', name: 'DevTools' }, { '@id': '2', name: 'Hub' }] },
+    })
+  })
+})
+
+test('preserves whitespace under xml:space preserve and resets it under default', () => {
+  const preserved = makeElement('preserved', {
+    attributes: { 'xml:space': 'preserve' },
+    children: [makeElement('line', { text: '  ', children: [makeElement('b', { text: 'bold' })] })],
+  })
+  const reset = makeElement('default', {
+    attributes: { 'xml:space': 'preserve' },
+    children: [makeElement('section', {
+      attributes: { 'xml:space': 'default' },
+      children: [makeElement('line', { text: '  ', children: [makeElement('b', { text: 'bold' })] })],
+    })],
+  })
+  withDomParser({ preserved, reset }, () => {
+    assert.deepEqual(JSON.parse(implementation.run('preserved', {})), {
+      preserved: {
+        '@xml:space': 'preserve',
+        line: { '#text': '  ', b: 'bold' },
+      },
+    })
+    assert.deepEqual(JSON.parse(implementation.run('reset', {})), {
+      default: {
+        '@xml:space': 'preserve',
+        section: { '@xml:space': 'default', line: { b: 'bold' } },
+      },
     })
   })
 })
