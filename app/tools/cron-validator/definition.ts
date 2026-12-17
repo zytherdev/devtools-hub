@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'cron-validator',
   name: 'Cron Validator',
-  description: 'Check a five-field numeric cron expression for valid syntax and field bounds.',
+  description: 'Validate five-field numeric cron syntax and flag month/day combinations that never occur in the Gregorian calendar.',
   icon: 'fa-solid fa-clock',
   color: '#f59e0b',
   badge: '',

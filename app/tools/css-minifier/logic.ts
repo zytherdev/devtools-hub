@@ -99,7 +99,9 @@ function minifyCSSSafely(code: string): string {
 
     const selectorContext = blockKinds.length === 0 || blockKinds.at(-1) === true
     const previous = output.at(-1) ?? ''
-    if (pendingSpace && output && previous !== ' ' && needsSpace(previous, char, selectorContext)) output += ' '
+    const inAtRulePrelude = /^@[-\w]+(?:\s|$)/.test(output.slice(segmentStart).trim())
+    const separatesAtRuleCondition = !selectorContext && inAtRulePrelude && previous === ')' && /^(?:and|or)\b/i.test(code.slice(i))
+    if (pendingSpace && output && previous !== ' ' && (separatesAtRuleCondition || needsSpace(previous, char, selectorContext))) output += ' '
     pendingSpace = false
 
     if (char === '"' || char === "'") {

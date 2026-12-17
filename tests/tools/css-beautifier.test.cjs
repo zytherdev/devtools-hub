@@ -6,7 +6,7 @@ const path = require('node:path')
 const test = require('node:test')
 const { tool } = require('../../app/tools/css-beautifier/definition.ts')
 const implementation = require('../../app/tools/css-beautifier/logic.ts')
-const { beautifyCSS, defaultCSSOptions, formatCSSWithPreferences, MAX_CSS_INPUT_LENGTH, run } = implementation
+const { beautifyCSS, defaultCSSOptions, formatCSSWithPreferences, MAX_CSS_INPUT_LENGTH, readCSSFile, run } = implementation
 
 const modernCss = '.layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));--space:1rem;gap:var(--space);content:"keep   these spaces"}@layer components{@container card (width>20rem){.layout{padding:2rem;& .title{color:oklch(45% .16 260)}}}}@starting-style{.layout{opacity:0}}'
 
@@ -62,11 +62,12 @@ test('the shared Line width preference is forwarded as Prettier printWidth', asy
   assert.notEqual(narrow, wide)
   assert.ok(narrow.split('\n').length > wide.split('\n').length)
 
-  const wrapperSource = fs.readFileSync(path.join(__dirname, '../../app/tools/css-beautifier/Tool.tsx'), 'utf8')
-  assert.match(wrapperSource, /formatCSSWithPreferences\(source, preferences, endWithNewline\)/)
-  assert.match(wrapperSource, /id="css-end-with-newline"/)
-  assert.match(wrapperSource, /aria-describedby="css-formatting-note"/)
-  assert.match(wrapperSource, /runs locally in your browser; input is limited to 100,000 JavaScript characters/i)
+  const toolSource = fs.readFileSync(path.join(__dirname, '../../app/tools/css-beautifier/Tool.tsx'), 'utf8')
+  assert.match(toolSource, /formatCSSWithPreferences\(input, \{ indentSize, indentChar, wrapLineLength \}, endWithNewline\)/)
+  assert.match(toolSource, /id="css-end-with-newline"/)
+  assert.match(toolSource, /aria-describedby="css-formatting-note"/)
+  assert.match(toolSource, /Open \.css or \.txt/)
+  assert.match(toolSource, /Download \.css/)
 })
 
 test('rejects malformed CSS with a useful parser error', async () => {
@@ -98,6 +99,21 @@ test('enforces the bounded input size and accepts the exact supported boundary',
   assert.equal(exactBoundary.length, MAX_CSS_INPUT_LENGTH)
   const formatted = await run(exactBoundary)
   assert.ok(formatted.startsWith('/*'))
+})
+
+test('loads CSS and TXT files locally, accepts the exact text boundary, and rejects unsupported or oversized files', async () => {
+  let textWasRead = false
+  const cssFile = { name: 'theme.CSS', size: 12, text: async () => { textWasRead = true; return '.card{color:navy}' } }
+  assert.equal(await readCSSFile(cssFile), '.card{color:navy}')
+  assert.equal(textWasRead, true)
+  assert.equal(await readCSSFile({ name: 'notes.txt', size: 0, text: async () => '/* local */' }), '/* local */')
+
+  let unsupportedFileWasRead = false
+  await assert.rejects(readCSSFile({ name: 'theme.scss', size: 1, text: async () => { unsupportedFileWasRead = true; return '.card{}' } }), /\.css or \.txt extension/i)
+  assert.equal(unsupportedFileWasRead, false)
+  await assert.rejects(readCSSFile({ name: 'large.css', size: MAX_CSS_INPUT_LENGTH * 3 + 1, text: async () => '' }), /limited to 100,000 characters/i)
+  await assert.rejects(readCSSFile({ name: 'wide.txt', size: 1, text: async () => 'x'.repeat(MAX_CSS_INPUT_LENGTH + 1) }), /limited to 100,000 characters/i)
+  assert.equal((await readCSSFile({ name: 'boundary.css', size: MAX_CSS_INPUT_LENGTH, text: async () => 'x'.repeat(MAX_CSS_INPUT_LENGTH) })).length, MAX_CSS_INPUT_LENGTH)
 })
 
 test('uses only locally bundled formatting code and does not make network requests', () => {

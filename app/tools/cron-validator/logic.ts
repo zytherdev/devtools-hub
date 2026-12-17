@@ -14,6 +14,7 @@ export const CRON_FIELDS = [
 export type CronValidationResult = {
   valid: boolean
   message: string
+  warning?: string
 }
 
 function isPlainOptionsObject(options: unknown): options is ToolOptions {
@@ -78,6 +79,49 @@ function validateField(field: string, fieldIndex: number): string | null {
   return null
 }
 
+function expandField(field: string, fieldIndex: number): Set<number> {
+  const definition = CRON_FIELDS[fieldIndex]
+  const values = new Set<number>()
+  for (const item of field.split(',')) {
+    const [base, rawStep] = item.split('/')
+    const step = rawStep === undefined ? 1 : Number(rawStep)
+    let start: number
+    let end: number
+    if (base === '*') {
+      start = definition.min
+      end = definition.max
+    } else if (base.includes('-')) {
+      ;[start, end] = base.split('-').map(Number)
+    } else {
+      start = Number(base)
+      end = rawStep === undefined ? start : definition.max
+    }
+    for (let value = start; value <= end; value += step) {
+      values.add(fieldIndex === 4 && value === 7 ? 0 : value)
+    }
+  }
+  return values
+}
+
+function findCalendarWarning(fields: string[]): string | undefined {
+  // Cron treats day-of-month and day-of-week as an OR when both are restricted.
+  // Only an unrestricted weekday field makes month + day-of-month a necessary match.
+  if (fields[4] !== '*') return undefined
+
+  const daysOfMonth = expandField(fields[2], 2)
+  const months = expandField(fields[3], 3)
+  // Gregorian dates repeat every 400 years, including the leap-year pattern.
+  for (let year = 2000; year < 2400; year += 1) {
+    for (const month of months) {
+      const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+      for (const day of daysOfMonth) {
+        if (day <= daysInMonth) return undefined
+      }
+    }
+  }
+  return 'No calendar date matches these month and day-of-month fields across a full 400-year Gregorian cycle. This schedule will never run.'
+}
+
 export function validateCronExpression(input: unknown): CronValidationResult {
   if (typeof input !== 'string') {
     return { valid: false, message: 'Enter the cron expression as text.' }
@@ -100,9 +144,11 @@ export function validateCronExpression(input: unknown): CronValidationResult {
     if (error) return { valid: false, message: error }
   }
 
+  const warning = findCalendarWarning(fields)
   return {
     valid: true,
-    message: 'Valid five-field cron expression. Syntax and field bounds are valid; no timezone-specific next run is calculated.'
+    message: 'Valid five-field cron expression. Syntax and field bounds are valid; no timezone-specific next run is calculated.',
+    ...(warning ? { warning } : {})
   }
 }
 
@@ -116,5 +162,5 @@ export function run(input: string, options: ToolOptions = {}): string {
 
   const result = validateCronExpression(input)
   if (!result.valid) throw new Error(result.message)
-  return result.message
+  return result.warning ? `${result.message}\nWarning: ${result.warning}` : result.message
 }

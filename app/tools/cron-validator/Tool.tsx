@@ -9,7 +9,7 @@ const focusClass = 'focus-visible:outline focus-visible:outline-2 focus-visible:
 
 export default function CronValidator() {
   const [expression, setExpression] = useState(exampleExpression)
-  const [result, setResult] = useState<{ valid: boolean; message: string } | null>(null)
+  const [result, setResult] = useState<{ valid: boolean; message: string; warning?: string } | null>(null)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -70,6 +70,11 @@ export default function CronValidator() {
           >
             {result?.message ?? 'Validation runs locally in your browser. No timezone-specific next run is calculated.'}
           </div>
+          {result?.warning && (
+            <div role="status" aria-live="polite" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-primary">
+              {result.warning}
+            </div>
+          )}
         </form>
       </ToolPanel>
 
@@ -84,9 +89,10 @@ export default function CronValidator() {
             <li>Bounds: minute 0–59, hour 0–23, day of month 1–31, month 1–12, day of week 0–7 (0 and 7 both denote Sunday).</li>
             <li>Examples: <code className="font-mono">1,5,10</code>, <code className="font-mono">9-17</code>, <code className="font-mono">*/15</code>, and <code className="font-mono">5/10</code>.</li>
             <li>A step must be a positive integer no greater than that field’s number of allowed values. For a single-number base such as <code className="font-mono">5/10</code>, stepping starts at that value and continues through the field maximum.</li>
+            <li>When day of week is <code className="font-mono">*</code>, the tool checks whether month and day-of-month match at least one Gregorian date. When both day fields are restricted, cron runs on either a matching day of month or a matching weekday.</li>
           </ul>
           <p className="text-sm text-secondary">
-            This tool checks only the five-field syntax and numeric bounds. It does not determine a timezone-specific next run or whether a calendar date matches.
+            This tool does not calculate a timezone-specific next run or resolve time-zone and daylight-saving behavior.
           </p>
         </section>
       </ToolPanel>

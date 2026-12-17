@@ -2,7 +2,7 @@
 
 **Status:** Implemented
 
-Validate a five-field numeric cron expression for syntax and field bounds. This is a local, offline validator; it does not calculate a timezone-specific next run or determine whether a calendar date matches.
+Validate a five-field numeric cron expression for syntax and field bounds. When day of week is `*`, the validator checks month/day-of-month combinations across a complete 400-year Gregorian cycle and warns if no date can match. This is a local, offline validator; it does not calculate a timezone-specific next run.
 
 ## Grammar
 
@@ -32,11 +32,11 @@ The catalog sample is stored in [definition.ts](definition.ts):
 
 ## Options and limits
 
-`run(input, options)` accepts a string no longer than 256 characters and an empty plain options object. Any option key, non-object options value, malformed field, unsupported token, or out-of-range value is rejected with an error. `validateCronExpression(input)` returns a `{ valid, message }` result for UI feedback, including non-string values without throwing.
+`run(input, options)` accepts a string no longer than 256 characters and an empty plain options object. Any option key, non-object options value, malformed field, unsupported token, or out-of-range value is rejected with an error. `validateCronExpression(input)` returns `{ valid, message }` and may include a `warning` for a calendar-impossible schedule. Calendar warnings do not change syntactic validity; non-string inputs return an invalid result without throwing.
 
 ## Processing and privacy
 
-Validation uses local logic only; the expression is not sent to a server. A valid result means only that the documented syntax and numeric field bounds pass. It does not calculate the next execution time for any timezone and does not resolve calendar-dependent schedules.
+Validation uses local logic only; the expression is not sent to a server. A valid result means the documented syntax and numeric field bounds pass. The result may also carry a warning when the month/day-of-month combination cannot occur with an unrestricted weekday field. It does not calculate the next execution time for any timezone or resolve time-zone and daylight-saving behavior.
 
 ## Contribution files
 

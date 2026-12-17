@@ -16,11 +16,28 @@ export interface CSSFormatterPreferences {
 }
 
 export const MAX_CSS_INPUT_LENGTH = 100_000
+const MAX_CSS_FILE_BYTES = MAX_CSS_INPUT_LENGTH * 3
 export const defaultCSSOptions: CSSBeautifyOptions = {
   indentSize: 2,
   indentChar: ' ',
   printWidth: 100,
   endWithNewline: false,
+}
+
+export async function readCSSFile(file: Pick<File, 'name' | 'size' | 'text'>): Promise<string> {
+  if (!file || typeof file.name !== 'string' || typeof file.text !== 'function') {
+    throw new Error('Choose a CSS or TXT file.')
+  }
+  if (!/\.(css|txt)$/i.test(file.name)) throw new Error('Choose a file with a .css or .txt extension.')
+  if (file.size > MAX_CSS_FILE_BYTES) {
+    throw new Error(`CSS files are limited to ${MAX_CSS_INPUT_LENGTH.toLocaleString('en-US')} characters.`)
+  }
+
+  const contents = await file.text()
+  if (contents.length > MAX_CSS_INPUT_LENGTH) {
+    throw new Error(`CSS input is limited to ${MAX_CSS_INPUT_LENGTH.toLocaleString('en-US')} characters to keep formatting responsive.`)
+  }
+  return contents
 }
 
 const optionNames = new Set(['indentSize', 'indentChar', 'printWidth', 'wrapLineLength', 'endWithNewline'])

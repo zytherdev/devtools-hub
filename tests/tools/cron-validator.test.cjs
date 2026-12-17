@@ -7,7 +7,7 @@ const test = require('node:test')
 const { tool } = require('../../app/tools/cron-validator/definition.ts')
 const cron = require('../../app/tools/cron-validator/logic.ts')
 
-test('cron-validator is implemented and documents syntax-only behavior', () => {
+test('cron-validator is implemented and reports local validation behavior', () => {
   assert.equal(tool.id, 'cron-validator')
   assert.equal(tool.href, '/cron-validator')
   assert.equal(tool.status, 'implemented')
@@ -34,6 +34,18 @@ test('accepts inclusive numeric field boundaries and both Sunday values', () => 
   assert.equal(cron.validateCronExpression('0 0 1 1 0').valid, true)
   assert.equal(cron.validateCronExpression('59 23 31 12 7').valid, true)
   assert.equal(cron.validateCronExpression('*/60 */24 */31 */12 */8').valid, true)
+})
+
+test('warns when month and day-of-month never coincide in the Gregorian calendar', () => {
+  const impossible = cron.validateCronExpression('0 0 31 2 *')
+  assert.equal(impossible.valid, true, 'calendar impossibility is a warning, not a syntax error')
+  assert.match(impossible.warning, /full 400-year Gregorian cycle.*never run/i)
+  assert.match(cron.run('0 0 31 2 *'), /Warning:.*never run/i)
+
+  const leapDay = cron.validateCronExpression('0 0 29 2 *')
+  assert.equal(leapDay.valid, true)
+  assert.equal(leapDay.warning, undefined)
+  assert.equal(cron.validateCronExpression('0 0 31 2 1').warning, undefined, 'a restricted weekday can still match under cron OR semantics')
 })
 
 test('rejects wrong field counts, names, macros, special operators, and malformed lists', () => {
@@ -101,6 +113,8 @@ test('UI is connected to local validation and exposes accessible inline feedback
   assert.match(source, /aria-invalid=/)
   assert.match(source, /aria-live=/)
   assert.match(source, /role=\{result\?\.valid === false \? 'alert' : 'status'\}/)
+  assert.match(source, /result\?\.warning/)
+  assert.match(source, /Gregorian date/i)
   assert.match(source, /no timezone-specific next run/i)
   assert.doesNotMatch(source, /\balert\s*\(/)
 })

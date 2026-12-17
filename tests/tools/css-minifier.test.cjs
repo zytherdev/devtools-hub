@@ -32,6 +32,11 @@ test('keeps token-separating spaces in values and compresses @media blocks', () 
   assert.equal(minifyCSS(input), '@media (max-width:600px){.card{margin:0 1rem;font-family:Open Sans}}')
 })
 
+test('preserves logical-operator whitespace in nested at-rule conditions', () => {
+  const input = '.card { @media (min-width: 1px) and (max-width: 2px) { color: red; } }'
+  assert.equal(minifyCSS(input), '.card{@media (min-width:1px) and (max-width:2px){color:red}}')
+})
+
 test('minifies ordinary declarations without abandoning the stylesheet for custom properties', () => {
   const input = '.theme { --spacing:  1rem   2rem ; color:  red; margin: 0 1rem; }'
   const result = minifyCSS(input)
