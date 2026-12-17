@@ -2,7 +2,7 @@
 
 **Status:** Implemented
 
-Convert YAML data to JSON format. Great for configuration migration.
+Convert YAML data to formatted JSON for configuration migration. Unsafe-size integers and recursive aliases are rejected instead of being silently rounded or failing with an opaque serialization error.
 
 ## Availability
 
@@ -18,13 +18,13 @@ The catalog sample is stored in [definition.ts](definition.ts) and can be loaded
 
 ## Default options
 
-The options panel starts with this JSON:
+The options panel starts with this JSON; `indent` accepts a whole number from 1 to 8 spaces:
 
 ~~~json
-{}
+{"indent":"2"}
 ~~~
 
-Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepted keys, aliases, validation, and input/output limits; focused tests show representative behavior.
+The converter accepts at most 1,000,000 input characters, 50 YAML aliases, 200 nested levels, and 5,000,000 output characters. Integer values outside JavaScript's safe integer range must be quoted in YAML to preserve them exactly. Decimal scalars use JavaScript number semantics; their precision may be rounded. Non-finite values such as `.inf` and `.nan` are rejected because JSON cannot represent them. A recursive alias cannot be represented in JSON. The parser follows YAML 1.2 behavior, and JSON output does not preserve YAML comments, formatting, or type tags as YAML syntax. [logic.ts](logic.ts) defines validation and these limits; focused tests show representative behavior.
 
 ## Processing and privacy
 

@@ -2,43 +2,43 @@
 
 **Status:** Implemented
 
-Format and validate YAML data. Perfect for configuration files.
+Format and validate YAML data, with optional recursive key sorting.
 
 ## Availability
 
-Available at /yaml-formatter. The connected processor downloads results as .yaml.
+Available at `/yaml-formatter`. The connected processor downloads results as `.yaml`.
 
 ## Example input
 
-The catalog sample is stored in [definition.ts](definition.ts) and can be loaded from the tool page. Its JSON representation is:
+The catalog sample is stored in [definition.ts](definition.ts) and can be loaded from the tool page. Its YAML content is:
 
-~~~json
-"name: DevTools Hub\nversion: 1\ntools:\n  - formatter\n  - converter\nprivate: true"
+~~~yaml
+name: DevTools Hub
+version: 1
+tools:
+  - formatter
+  - converter
+private: true
 ~~~
 
-## Default options
+## Options and validation
 
-The options panel starts with this JSON:
+- `indent`: a whole number from 1 through 8 spaces; defaults to 2.
+- `sortKeys`: the string `true` or `false`; when enabled, mapping keys are sorted recursively using a locale-independent order.
+- Empty input, duplicate mapping keys, and input containing more than one YAML document are rejected.
+- Input is limited to 1,000,000 JavaScript string characters. Alias expansion is capped at 100 references to guard against excessive expansion. There is no separate output-size cap.
 
-~~~json
-{
-  "indent": "2",
-  "sortKeys": "false"
-}
-~~~
-
-Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepted keys, aliases, validation, and input/output limits; focused tests show representative behavior.
+Parser diagnostics include the YAML parser's location details where available. YAML syntax and representation support follows the installed `yaml` library; this tool is not a schema validator and does not check application-specific configuration rules.
 
 ## Processing and privacy
 
-The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
+Parsing, validation, sorting, and serialization run in the browser through this tool's processor. The tool logic does not send the YAML input to an external service. The page still loads through the site's normal hosting and may request standard site assets; see the project privacy page for site-level details.
 
 ## Contribution files
 
 - [definition.ts](definition.ts): metadata, category, status, sample input, defaults, and output extension.
-- [logic.ts](logic.ts): typed run(input, options) entry point and input validation.
+- [logic.ts](logic.ts): parsing, validation, alias and input limits, sorting, and serialization.
 - [Tool.tsx](Tool.tsx): UI entry connected through [componentRegistry](../componentRegistry.ts).
-- lib/: helpers private to this tool, when needed.
 - Focused tests: [tests/tools/yaml-formatter.test.cjs](../../../tests/tools/yaml-formatter.test.cjs).
 
-Before submitting changes, run npm run check. See [Adding a tool](../../../docs/adding-a-tool.md) and [Architecture](../../../docs/architecture.md).
+Before submitting changes, run `node --test tests/tools/yaml-formatter.test.cjs` and `npm run check`. See [Adding a tool](../../../docs/adding-a-tool.md) and [Architecture](../../../docs/architecture.md).

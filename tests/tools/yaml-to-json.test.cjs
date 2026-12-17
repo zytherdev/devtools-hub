@@ -20,3 +20,25 @@ test('YAML to JSON converts nested values with bounded indentation', () => {
   assert.deepEqual(JSON.parse(output), { app: { name: 'DevTools' }, items: ['one', 'two'] })
   assert.throws(() => run('', {}), /paste data/i)
 })
+
+test('YAML integer conversion preserves safe values and rejects unsafe precision loss', () => {
+  assert.deepEqual(JSON.parse(run('max: 9007199254740991\nquoted: "9007199254740993"', {})), {
+    max: 9007199254740991,
+    quoted: '9007199254740993',
+  })
+  assert.throws(() => run('n: 9007199254740993', {}), /outside JavaScript’s safe range/)
+  assert.throws(() => run('n: .inf', {}), /non-finite number.*JSON cannot represent/i)
+  assert.throws(() => run('n: .nan', {}), /non-finite number.*JSON cannot represent/i)
+})
+
+test('recursive aliases and excessive alias expansion fail with actionable errors', () => {
+  assert.throws(() => run('node: &node {self: *node}', {}), /recursive alias.*cannot be represented in JSON/i)
+  const aliases = Array.from({ length: 51 }, (_, index) => `copy${index}: *base`).join('\n')
+  assert.throws(() => run(`base: &base [item]\n${aliases}`, {}), /exceeds the 50 alias limit/i)
+})
+
+test('input and indentation limits are validated before conversion', () => {
+  assert.throws(() => run('a: 1', { indent: '0' }), /indent must be a whole number from 1 to 8/i)
+  assert.throws(() => run('a: 1', { indent: '2.5' }), /indent must be a whole number from 1 to 8/i)
+  assert.throws(() => run(`a: ${'x'.repeat(1_000_000)}`, {}), /input exceeds the 1,000,000 character limit/i)
+})
