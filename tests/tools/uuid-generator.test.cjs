@@ -33,7 +33,8 @@ test('uuid-generator follows the per-tool contract and has a purpose-built gener
   assert.doesNotMatch(ui, /UniversalTool|<textarea/)
   assert.match(ui, /UUID v4/)
   assert.match(ui, /UUID v7/)
-  assert.match(ui, /Copiar todos/)
+  assert.match(ui, /Copy all/)
+  assert.doesNotMatch(ui, /Copiar|Gerar UUID|Configurações/)
 })
 
 test('generates UUID v4 format with version and RFC variant bits', () => {
