@@ -10,6 +10,7 @@ type Feedback = { kind: 'success' | 'error' | 'info'; message: string } | null
 export default function HTMLMinifier() {
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
+  const [preserveComments, setPreserveComments] = useState(tool.defaultOptions.preserveComments === 'true')
   const [feedback, setFeedback] = useState<Feedback>(null)
 
   const handleMinify = () => {
@@ -20,7 +21,7 @@ export default function HTMLMinifier() {
     }
 
     try {
-      const result = run(input, {})
+      const result = run(input, { preserveComments: preserveComments ? 'true' : 'false' })
       setOutput(result)
       setFeedback({ kind: 'success', message: 'HTML minified. Review the output before using it.' })
     } catch (error) {
@@ -104,6 +105,25 @@ export default function HTMLMinifier() {
           <p id="html-minifier-shortcut" className="mt-2 text-xs text-secondary">
             Press Ctrl+Enter (or ⌘+Enter) to minify. Input stays in this browser.
           </p>
+          <div className="mt-3 rounded-lg border border-border bg-card p-3">
+            <label htmlFor="html-minifier-preserve-comments" className="flex min-h-8 cursor-pointer items-center gap-2 text-sm text-primary">
+              <input
+                id="html-minifier-preserve-comments"
+                type="checkbox"
+                checked={preserveComments}
+                onChange={(event) => {
+                  setPreserveComments(event.target.checked)
+                  setOutput('')
+                  setFeedback(null)
+                }}
+                className="h-4 w-4 rounded border-border accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+              />
+              Preserve ordinary HTML comments
+            </label>
+            <p className="mt-1 pl-6 text-xs text-secondary">
+              Conditional, SSI, and license comments are always preserved.
+            </p>
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"

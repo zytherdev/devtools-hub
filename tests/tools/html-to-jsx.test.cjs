@@ -17,6 +17,14 @@ test('html-to-jsx follows the per-tool contract and supplies a JSX sample', () =
   assert.match(implementation.run('<label for="name" class="field">Name</label>'), /htmlFor="name" className="field"/)
 })
 
+test('wraps multiple top-level JSX nodes in a fragment but leaves a single rendered root unchanged', () => {
+  assert.equal(
+    implementation.run('<h1>Title</h1><p>Body</p>'),
+    '<>\n  <h1>\n    {"Title"}\n  </h1>\n  <p>\n    {"Body"}\n  </p>\n</>',
+  )
+  assert.equal(implementation.run('<!-- discarded --><div>Only root</div>'), '<div>\n  {"Only root"}\n</div>')
+})
+
 test('script and style raw text preserve less-than signs and embedded tag-like strings', () => {
   const source = '<script>const limit = 3 < 4; /* <div> */</script><style>.x::before { content: "<"; }</style>'
   const output = implementation.run(source)

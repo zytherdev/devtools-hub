@@ -103,6 +103,13 @@ export const STATUS_CODES: readonly StatusCodeEntry[] = [
 
 export type SearchOptions = { category?: string }
 
+export type UnknownStatusCodeGuidance = {
+  code: number
+  category: StatusCategory
+  categoryLabel: string
+  fallback: StatusCodeEntry
+}
+
 function validateOptions(options: ToolOptions | SearchOptions = {}): StatusCategory | 'all' {
   if (options === null || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('Options must be an object.')
@@ -142,6 +149,22 @@ export function searchStatusCodes(query: unknown, options: ToolOptions | SearchO
       .toLocaleLowerCase('en-US')
       .includes(needle)
   })
+}
+
+/** Return RFC 9110 class-level guidance for a valid numeric code absent from this curated catalog. */
+export function getUnknownStatusCodeGuidance(query: unknown, options: ToolOptions | SearchOptions = {}): UnknownStatusCodeGuidance | null {
+  const normalized = validateQuery(query)
+  const categoryFilter = validateOptions(options)
+  if (!/^\d{3}$/u.test(normalized)) return null
+
+  const code = Number(normalized)
+  const category = `${Math.floor(code / 100)}xx` as StatusCategory
+  if (categoryFilter !== 'all' && categoryFilter !== category) return null
+  if (STATUS_CODES.some(item => item.code === code)) return null
+
+  const fallback = STATUS_CODES.find(item => item.code === Math.floor(code / 100) * 100)
+  if (!fallback) return null
+  return { code, category, categoryLabel: CATEGORY_LABELS[category], fallback }
 }
 
 export function run(input: string, options: ToolOptions = {}): string {

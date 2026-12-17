@@ -46,6 +46,13 @@ test('preserves conditional, SSI, license, and directive comments but removes or
   assert.equal(minifyHTML(input), expected)
 })
 
+test('optionally preserves ordinary comments while always retaining protected comments', () => {
+  const input = '<!-- ordinary --><p>text</p><!-- @license MIT -->'
+  assert.equal(run(input, {}), '<p>text</p><!-- @license MIT -->')
+  assert.equal(run(input, { preserveComments: 'true' }), input)
+  assert.throws(() => run(input, { preserveComments: 'yes' }), /preserveComments must be "true" or "false"/)
+})
+
 test('compresses ordinary text whitespace without erasing significant separators', () => {
   const input = '<p> alpha   <em title="keep   spaces">beta</em> \n gamma </p>'
   assert.equal(minifyHTML(input), '<p> alpha <em title="keep   spaces">beta</em> gamma </p>')

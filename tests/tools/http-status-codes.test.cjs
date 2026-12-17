@@ -7,7 +7,7 @@ const test = require('node:test')
 const { tool } = require('../../app/tools/http-status-codes/definition.ts')
 const catalog = require('../../app/tools/http-status-codes/logic.ts')
 
-const { MAX_QUERY_LENGTH, STATUS_CODES, run, searchStatusCodes } = catalog
+const { getUnknownStatusCodeGuidance, MAX_QUERY_LENGTH, STATUS_CODES, run, searchStatusCodes } = catalog
 
 test('http-status-codes is implemented with the expected route and an empty badge', () => {
   assert.equal(tool.id, 'http-status-codes')
@@ -28,6 +28,20 @@ test('numeric lookups are exact and search text is case-insensitive across metad
   assert.equal(searchStatusCodes('418')[0].title, '(Unused)')
   assert.match(searchStatusCodes('418')[0].description, /RFC 9110/)
   assert.equal(searchStatusCodes('510')[0].title, 'Not Extended (Obsoleted)')
+})
+
+test('unlisted valid numeric codes show RFC 9110 class fallback without being claimed as registered', () => {
+  assert.deepEqual(searchStatusCodes('471'), [])
+  const guidance = getUnknownStatusCodeGuidance('471')
+  assert.equal(guidance.code, 471)
+  assert.equal(guidance.category, '4xx')
+  assert.equal(guidance.fallback.code, 400)
+  assert.equal(guidance.fallback.title, 'Bad Request')
+  assert.equal(getUnknownStatusCodeGuidance('599').fallback.code, 500)
+  assert.equal(getUnknownStatusCodeGuidance('404'), null)
+  assert.equal(getUnknownStatusCodeGuidance('not found'), null)
+  assert.equal(getUnknownStatusCodeGuidance('471', { category: '2xx' }), null)
+  assert.throws(() => getUnknownStatusCodeGuidance('600'), /between 100 and 599/)
 })
 
 test('category options filter results and JSON output includes query, category, and entries', () => {
@@ -78,5 +92,7 @@ test('tool UI exposes an accessible local search and category filter using the s
   assert.match(source, /id=\{error \? 'http-status-search-error' : undefined\}/)
   assert.match(source, /http-status-category/)
   assert.match(source, /searchStatusCodes\(query, \{ category \}\)/)
+  assert.match(source, /getUnknownStatusCodeGuidance\(query, \{ category \}\)/)
+  assert.match(source, /treat an unrecognized code as equivalent to its x00 code/)
   assert.match(source, /No matching status codes in this curated reference/)
 })

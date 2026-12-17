@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { MAX_QUERY_LENGTH, searchStatusCodes, STATUS_CODES, type StatusCategory } from './logic'
+import { getUnknownStatusCodeGuidance, MAX_QUERY_LENGTH, searchStatusCodes, STATUS_CODES, type StatusCategory } from './logic'
 
 const categoryOptions: { value: 'all' | StatusCategory; label: string }[] = [
   { value: 'all', label: 'All categories' },
@@ -26,6 +26,15 @@ export default function Tool() {
       return []
     }
   }, [query, category])
+
+  const guidance = useMemo(() => {
+    if (!query.trim() || error || results.length > 0) return null
+    try {
+      return getUnknownStatusCodeGuidance(query, { category })
+    } catch {
+      return null
+    }
+  }, [query, category, error, results])
 
   function handleQueryChange(value: string) {
     setQuery(value)
@@ -71,7 +80,7 @@ export default function Tool() {
           </div>
         </div>
         <p id={error ? 'http-status-search-error' : undefined} role={error ? 'alert' : 'status'} aria-live={error ? 'assertive' : 'polite'} className={`mt-3 min-h-5 text-sm ${error ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>
-          {error || `${results.length} ${results.length === 1 ? 'status code' : 'status codes'} shown.`}
+          {error || `${results.length} ${results.length === 1 ? 'status code' : 'status codes'} shown.${guidance ? ` Code ${guidance.code} is not listed; showing ${guidance.fallback.code} class guidance.` : ''}`}
         </p>
       </ToolPanel>
 
@@ -92,9 +101,21 @@ export default function Tool() {
           ))}
         </div>
       ) : (
-        <ToolPanel>
-          <p className="text-sm text-secondary">{error ? 'Correct the search to see matching status codes.' : 'No matching status codes in this curated reference.'}</p>
-        </ToolPanel>
+        guidance ? (
+          <ToolPanel>
+            <article aria-labelledby={`http-status-unrecognized-${guidance.code}`}>
+              <h2 id={`http-status-unrecognized-${guidance.code}`} className="font-semibold text-primary">Code {guidance.code} is not in this curated list</h2>
+              <p className="mt-2 text-sm leading-6 text-secondary">
+                This lookup does not assert whether the code is registered or used as an extension. RFC 9110 §15 says clients must understand the status class and treat an unrecognized code as equivalent to its x00 code: <strong className="font-semibold text-primary">{guidance.fallback.code} {guidance.fallback.title}</strong> ({guidance.category} {guidance.categoryLabel}).
+              </p>
+              <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15" target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm text-primary underline underline-offset-2">Read RFC 9110 §15</a>
+            </article>
+          </ToolPanel>
+        ) : (
+          <ToolPanel>
+            <p className="text-sm text-secondary">{error ? 'Correct the search to see matching status codes.' : 'No matching status codes in this curated reference.'}</p>
+          </ToolPanel>
+        )
       )}
       <p className="text-xs leading-5 text-secondary">Offline curated snapshot of {STATUS_CODES.length} IANA registry entries, last updated 8 December 2026. It is not a live registry; unassigned, vendor-specific, and extension-only codes are not included. <a href="https://www.iana.org/assignments/http-status-codes" target="_blank" rel="noreferrer" className="underline underline-offset-2">Source: IANA HTTP Status Code Registry</a>.</p>
     </div>

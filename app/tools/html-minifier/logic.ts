@@ -92,7 +92,7 @@ function asciiLowercase(code: string): string {
   return code.replace(/[A-Z]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 32))
 }
 
-export function minifyHTML(code: string): string {
+export function minifyHTML(code: string, options: { preserveComments?: boolean } = {}): string {
   if (typeof code !== 'string') throw new Error('HTML input must be a string.')
   if (code.length > MAX_INPUT_LENGTH) {
     throw new Error(`HTML input must be ${MAX_INPUT_LENGTH.toLocaleString()} characters or fewer.`)
@@ -135,7 +135,7 @@ export function minifyHTML(code: string): string {
       }
       const commentEnd = end + 3
       const comment = code.slice(i, commentEnd)
-      if (isPreservedComment(comment)) {
+      if (isPreservedComment(comment) || options.preserveComments) {
         flushText()
         output.push(comment)
       }
@@ -195,9 +195,12 @@ export function run(input: string, options: ToolOptions = {}): string {
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error('HTML minifier options must be an object.')
   }
-  const unsupported = Object.keys(options)
+  const unsupported = Object.keys(options).filter((key) => key !== 'preserveComments')
   if (unsupported.length > 0) {
     throw new Error(`Unsupported HTML minifier option: ${unsupported.join(', ')}.`)
   }
-  return minifyHTML(input)
+  if (options.preserveComments !== undefined && options.preserveComments !== 'true' && options.preserveComments !== 'false') {
+    throw new Error('HTML minifier option preserveComments must be "true" or "false".')
+  }
+  return minifyHTML(input, { preserveComments: options.preserveComments === 'true' })
 }

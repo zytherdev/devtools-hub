@@ -28,6 +28,6 @@ export const tool: ToolDefinition = {
     </script>
   </body>
 </html>`,
-  defaultOptions: {},
+  defaultOptions: { preserveComments: 'false' },
   outputExtension: 'html',
 }

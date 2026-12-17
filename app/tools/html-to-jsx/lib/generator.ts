@@ -24,10 +24,18 @@ const INLINE_ELEMENTS = new Set([
 ])
 
 export function generateJSX(document: HTMLDocument, options: JSXGeneratorOptions): string {
-  return generateNodes(document.children, options, 0).trim()
+  const rootNodes = generateNodeList(document.children, options, 0)
+  if (rootNodes.length < 2) return rootNodes.join('\n').trim()
+
+  const content = rootNodes.join('\n').split('\n').map(line => `  ${line}`).join('\n')
+  return `<>\n${content}\n</>`
 }
 
 function generateNodes(nodes: HTMLNode[], options: JSXGeneratorOptions, level: number): string {
+  return generateNodeList(nodes, options, level).join('\n')
+}
+
+function generateNodeList(nodes: HTMLNode[], options: JSXGeneratorOptions, level: number): string[] {
   const output: string[] = []
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index]
@@ -39,7 +47,7 @@ function generateNodes(nodes: HTMLNode[], options: JSXGeneratorOptions, level: n
     const generated = generateNode(node, options, level)
     if (generated) output.push(generated)
   }
-  return output.join('\n')
+  return output
 }
 
 function generateNode(node: HTMLNode, options: JSXGeneratorOptions, level: number): string {
