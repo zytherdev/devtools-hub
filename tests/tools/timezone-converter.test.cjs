@@ -34,6 +34,23 @@ test('converts one explicit instant and reports both local times and offsets', (
   assert.match(result.target.timeZoneName, /Daylight Time/)
 })
 
+test('converts one instant to multiple target zones and preserves the first-target alias', () => {
+  const result = convert({
+    instant: '2024-06-15T12:00:00Z',
+    fromTimeZone: 'UTC',
+    targetTimeZones: ['America/New_York', 'Europe/London', 'Asia/Tokyo'],
+  })
+  assert.equal(result.targets.length, 3)
+  assert.equal(result.target.timeZone, 'America/New_York')
+  assert.equal(result.targets[0].localDateTime, '2024-06-15T08:00:00-04:00')
+  assert.equal(result.targets[1].localDateTime, '2024-06-15T13:00:00+01:00')
+  assert.equal(result.targets[2].localDateTime, '2024-06-15T21:00:00+09:00')
+  assert.deepEqual(result.target, result.targets[0])
+  assert.throws(() => convert({ instant: '2024-06-15T12:00:00Z', fromTimeZone: 'UTC', targetTimeZones: [] }), /between 1 and 8/)
+  assert.throws(() => convert({ instant: '2024-06-15T12:00:00Z', fromTimeZone: 'UTC', targetTimeZones: ['UTC', 'UTC'] }), /must not contain duplicates/)
+  assert.throws(() => convert({ instant: '2024-06-15T12:00:00Z', fromTimeZone: 'UTC', targetTimeZones: Array(9).fill('UTC').map((zone, index) => `${zone}${index}`) }), /between 1 and 8/)
+})
+
 test('applies an explicit source offset and presents winter standard time', () => {
   const result = convert({
     instant: '2024-01-15T12:30:00+02:00',

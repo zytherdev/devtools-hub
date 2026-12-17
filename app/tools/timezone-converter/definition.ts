@@ -13,7 +13,7 @@ export const tool: ToolDefinition = {
   exampleInput: JSON.stringify({
     instant: '2024-06-15T12:00:00Z',
     fromTimeZone: 'UTC',
-    toTimeZone: 'America/New_York',
+    targetTimeZones: ['America/New_York', 'Europe/London'],
   }, null, 2),
   defaultOptions: {},
   outputExtension: 'json',

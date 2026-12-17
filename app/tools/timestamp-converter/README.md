@@ -2,33 +2,37 @@
 
 **Status:** Implemented
 
-Converts ISO-8601 dates to Unix timestamps and Unix timestamps to UTC dates, without depending on the machine’s local time zone.
+Converts timezone-aware ISO-8601 dates and Unix timestamps in either direction. It is independent of the machine’s local time zone and supports seconds, milliseconds, microseconds, and nanoseconds.
 
-## Options
+## Conversion behavior
 
-ISO to epoch:
+For ISO to epoch, use an explicit time zone (`Z` or an offset such as `-03:00`). Fractional seconds may contain 1 to 9 digits and are preserved in the result. For epoch to ISO, choose the unit of the whole-number input. Both negative timestamps and pre-epoch dates are supported.
+
+The JSON result contains a normalized UTC ISO date, Unix seconds and milliseconds as numbers for compatibility, plus exact microsecond and nanosecond values as strings. Values outside JavaScript `Date`’s ±8.64e15-millisecond range are rejected.
+
+## Examples
 
 ~~~json
 {"mode":"iso-to-epoch"}
 ~~~
 
-The input must have an explicit time zone, for example `2026-01-01T12:30:00-03:00`. The fractional second accepts 1 to 3 digits. The JSON output includes the normalized UTC date, Unix seconds, and Unix milliseconds.
-
-Epoch to ISO:
+Input: `2026-01-01T12:30:00.123456789-03:00`
 
 ~~~json
-{"mode":"epoch-to-iso","unit":"seconds"}
+{"mode":"epoch-to-iso","unit":"nanoseconds"}
 ~~~
 
-`unit` can be `seconds` or `milliseconds`. This direction accepts only integer timestamps. The output always provides ISO UTC, seconds, and milliseconds. The range follows JavaScript `Date` limits; nonexistent dates and offsets above ±14:00 are rejected.
+Input: `1767225600123456789`
+
+`unit` may be `seconds`, `milliseconds`, `microseconds`, or `nanoseconds`. The UI exposes the direction and input-unit controls directly and provides copy buttons for each converted value.
 
 ## Limits and privacy
 
-Input of 1 to 100 characters. The converter does not query a clock or external service; the result depends only on the provided value.
+Input of 1 to 100 characters. The converter does not query a clock or external service; the result depends only on the provided value. Its browser interface processes conversions locally.
 
 ## Contribution files
 
-- [definition.ts](definition.ts): metadata, example, and default mode.
-- [logic.ts](logic.ts): strict ISO parser, calendar validation, and Unix conversion.
-- [Tool.tsx](Tool.tsx): shared `UniversalTool` interface.
+- [definition.ts](definition.ts): metadata and default mode.
+- [logic.ts](logic.ts): strict ISO parser, precision-safe epoch conversion, and calendar validation.
+- [Tool.tsx](Tool.tsx): dedicated conversion UI.
 - Tests: [tests/tools/timestamp-converter.test.cjs](../../../tests/tools/timestamp-converter.test.cjs).

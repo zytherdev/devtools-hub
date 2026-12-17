@@ -4,13 +4,17 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const { tool } = require('../../app/tools/timestamp-converter/definition.ts')
 const implementation = require('../../app/tools/timestamp-converter/logic.ts')
+const uiSource = require('node:fs').readFileSync('app/tools/timestamp-converter/Tool.tsx', 'utf8')
 
-test('timestamp-converter follows the per-tool contract and uses UniversalTool', () => {
+test('timestamp-converter follows the per-tool contract and has a purpose-built conversion UI', () => {
   assert.equal(tool.id, 'timestamp-converter')
   assert.equal(tool.href, '/timestamp-converter')
   assert.equal(tool.status, 'implemented')
   assert.equal(typeof implementation.run, 'function')
-  assert.match(require('node:fs').readFileSync('app/tools/timestamp-converter/Tool.tsx', 'utf8'), /UniversalTool/)
+  assert.doesNotMatch(uiSource, /UniversalTool/)
+  assert.match(uiSource, /Conversion direction/)
+  assert.match(uiSource, /timestamp-unit/)
+  assert.match(uiSource, /Unix nanoseconds/)
 })
 
 test('converts ISO dates with explicit UTC zone to Unix seconds and milliseconds', () => {
@@ -30,6 +34,29 @@ test('converts Unix seconds and milliseconds to an ISO representation', () => {
   assert.equal(JSON.parse(implementation.run('0', { mode: 'epoch-to-iso', unit: 'seconds' })).iso, '1970-01-01T00:00:00.000Z')
   assert.equal(JSON.parse(implementation.run('1234', { mode: 'epoch-to-iso', unit: 'milliseconds' })).iso, '1970-01-01T00:00:01.234Z')
   assert.equal(JSON.parse(implementation.run('-1', { mode: 'epoch-to-iso', unit: 'seconds' })).iso, '1969-12-31T23:59:59.000Z')
+})
+
+test('preserves nine fractional digits and exposes exact microsecond and nanosecond values', () => {
+  const fromIso = JSON.parse(implementation.run('1970-01-01T00:00:00.123456789Z', { mode: 'iso-to-epoch' }))
+  assert.equal(fromIso.iso, '1970-01-01T00:00:00.123456789Z')
+  assert.equal(fromIso.unixSeconds, 0.123456789)
+  assert.equal(fromIso.unixMilliseconds, 123.456789)
+  assert.equal(fromIso.unixMicroseconds, '123456.789')
+  assert.equal(fromIso.unixNanoseconds, '123456789')
+
+  const fromNanoseconds = JSON.parse(implementation.run('123456789', { mode: 'epoch-to-iso', unit: 'nanoseconds' }))
+  assert.equal(fromNanoseconds.iso, fromIso.iso)
+  assert.equal(fromNanoseconds.unixNanoseconds, '123456789')
+  const fromMicroseconds = JSON.parse(implementation.run('123456', { mode: 'epoch-to-iso', unit: 'microseconds' }))
+  assert.equal(fromMicroseconds.iso, '1970-01-01T00:00:00.123456Z')
+  assert.equal(fromMicroseconds.unixNanoseconds, '123456000')
+})
+
+test('retains nanosecond precision for pre-epoch timestamps', () => {
+  const result = JSON.parse(implementation.run('-1', { mode: 'epoch-to-iso', unit: 'nanoseconds' }))
+  assert.equal(result.iso, '1969-12-31T23:59:59.999999999Z')
+  assert.equal(result.unixMicroseconds, '-0.001')
+  assert.equal(result.unixNanoseconds, '-1')
 })
 
 test('rejects missing zones, invalid dates, invalid offsets, and malformed options', () => {

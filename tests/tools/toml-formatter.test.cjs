@@ -2,6 +2,7 @@
 require('../register-ts.cjs')
 const assert = require('node:assert/strict')
 const test = require('node:test')
+const TOML = require('@iarna/toml')
 const { tool } = require('../../app/tools/toml-formatter/definition.ts')
 const implementation = require('../../app/tools/toml-formatter/logic.ts')
 
@@ -20,6 +21,35 @@ test('TOML Formatter parses and serializes data', () => {
   assert.match(output, /\[service\]/)
   assert.match(output, /port\s*=\s*3_?000/)
   assert.throws(() => run('name = [', {}))
+})
+
+test('preserves full-line, inline, and multiline-array comments while formatting', () => {
+  const source = [
+    '# service configuration',
+    '[service]',
+    '# public endpoint name',
+    'name = "api" # stable identifier',
+    'ports = [',
+    '  80, # plain HTTP',
+    '  443,',
+    ']',
+    '# ownership metadata',
+    '[owner] # owner table',
+    'name = "Ada"',
+  ].join('\n')
+
+  const output = run(source, {})
+  for (const comment of [
+    '# service configuration',
+    '# public endpoint name',
+    '# stable identifier',
+    '# plain HTTP',
+    '# ownership metadata',
+    '# owner table',
+  ]) {
+    assert.equal(output.split(comment).length - 1, 1, `${comment} should appear exactly once`)
+  }
+  assert.deepEqual(TOML.parse(output), TOML.parse(source), 'comment restoration must not change parsed data')
 })
 
 test('rejects integers that @iarna/toml would silently wrap outside signed 64-bit range', () => {

@@ -2,6 +2,7 @@ import type { ToolOptions } from '@/app/tools/types'
 
 const MAX_INPUT_LENGTH = 2_048
 const MAX_ZONE_LENGTH = 128
+const MAX_TARGET_ZONES = 8
 const ISO_INSTANT = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})$/
 
 type DateParts = {
@@ -199,20 +200,32 @@ export function run(input: string, options: ToolOptions = {}): string {
     throw new Error('Input must be valid JSON containing an instant and two time zones.')
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Input must be a JSON object containing exactly "instant", "fromTimeZone", and "toTimeZone".')
+    throw new Error('Input must be a JSON object containing an instant, a source time zone, and target time zone(s).')
   }
   const record = parsed as Record<string, unknown>
   const keys = Object.keys(record)
-  if (keys.length !== 3 || !keys.includes('instant') || !keys.includes('fromTimeZone') || !keys.includes('toTimeZone')) {
-    throw new Error('Input must contain exactly the "instant", "fromTimeZone", and "toTimeZone" properties.')
+  const hasSingleTarget = keys.includes('toTimeZone')
+  const hasMultipleTargets = keys.includes('targetTimeZones')
+  if (!keys.includes('instant') || !keys.includes('fromTimeZone') || hasSingleTarget === hasMultipleTargets || keys.length !== 3) {
+    throw new Error('Input must contain exactly "instant", "fromTimeZone", and either "toTimeZone" or "targetTimeZones".')
   }
 
   const instant = parseInstant(record.instant)
   const fromTimeZone = validateTimeZone(record.fromTimeZone, 'Source time zone')
-  const toTimeZone = validateTimeZone(record.toTimeZone, 'Target time zone')
-  return JSON.stringify({
+  const targetValues = hasSingleTarget ? [record.toTimeZone] : record.targetTimeZones
+  if (!Array.isArray(targetValues) || targetValues.length < 1 || targetValues.length > MAX_TARGET_ZONES) {
+    throw new Error(`Target time zones must be an array containing between 1 and ${MAX_TARGET_ZONES} zones.`)
+  }
+  const targetTimeZones = targetValues.map((value, index) => validateTimeZone(value, `Target time zone ${index + 1}`))
+  if (new Set(targetTimeZones.map(zone => zone.name)).size !== targetTimeZones.length) {
+    throw new Error('Target time zones must not contain duplicates.')
+  }
+  const targets = targetTimeZones.map(zone => convertZone(instant.timestamp, zone))
+  const result = {
     instant: instant.iso,
     source: convertZone(instant.timestamp, fromTimeZone),
-    target: convertZone(instant.timestamp, toTimeZone),
-  }, null, 2)
+    target: targets[0],
+    ...(hasMultipleTargets ? { targets } : {}),
+  }
+  return JSON.stringify(result, null, 2)
 }
