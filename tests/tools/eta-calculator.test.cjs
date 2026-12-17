@@ -7,90 +7,108 @@ const { tool } = require('../../app/tools/eta-calculator/definition.ts')
 const implementation = require('../../app/tools/eta-calculator/logic.ts')
 
 const calculate = value => JSON.parse(implementation.run(JSON.stringify(value)))
-const baseDate = '2026-01-01T12:00:00Z'
+const base = {
+  distance: 120,
+  distanceUnit: 'km',
+  speed: 80,
+  speedUnit: 'km/h',
+  departureAt: '2026-01-01T12:00:00.000Z',
+  stopCount: 0,
+  stopMinutes: 15,
+}
 
-test('eta-calculator follows the implemented per-tool and shared UI contract', () => {
+test('eta-calculator exposes a dedicated travel-planning interface and journey example', () => {
   assert.equal(tool.id, 'eta-calculator')
   assert.equal(tool.href, '/eta-calculator')
   assert.equal(tool.status, 'implemented')
   assert.equal(tool.badge, '')
+  assert.match(tool.description, /journey arrival time or task completion/)
+  assert.match(tool.exampleInput, /"distanceUnit": "km"/)
   assert.equal(typeof implementation.run, 'function')
-  assert.match(fs.readFileSync('app/tools/eta-calculator/Tool.tsx', 'utf8'), /UniversalTool/)
+  const ui = fs.readFileSync('app/tools/eta-calculator/Tool.tsx', 'utf8')
+  assert.match(ui, /type="datetime-local"/)
+  assert.match(ui, /htmlFor="eta-distance"/)
+  assert.match(ui, /Calculate arrival/)
+  assert.match(ui, /Task progress ETA/)
+  assert.match(ui, /throughputPercentPerHour/)
+  assert.doesNotMatch(ui, /UniversalTool/)
 })
 
-test('estimates remaining time from elapsed time and average completion rate', () => {
-  const result = calculate({ progress: 40, elapsedMinutes: 120, asOf: baseDate })
-  assert.deepEqual(result, {
-    progressPercent: 40,
-    method: 'elapsed-time',
-    remainingSeconds: 10_800,
-    remainingMinutes: 180,
-    remainingHours: 3,
-    asOf: '2026-01-01T12:00:00.000Z',
-    estimatedCompletion: '2026-01-01T15:00:00.000Z',
+test('calculates driving duration, planned breaks, and arrival across a date boundary', () => {
+  const result = calculate({ ...base, stopCount: 2 })
+  assert.equal(result.drivingSeconds, 5_400)
+  assert.equal(result.stopSeconds, 1_800)
+  assert.equal(result.totalSeconds, 7_200)
+  assert.equal(result.totalHours, 2)
+  assert.equal(result.departureAt, '2026-01-01T12:00:00.000Z')
+  assert.equal(result.arrivalAt, '2026-01-01T14:00:00.000Z')
+})
+
+test('converts nautical miles and knots consistently using one nautical mile per hour per knot', () => {
+  const result = calculate({
+    ...base,
+    distance: 100,
+    distanceUnit: 'nm',
+    speed: 10,
+    speedUnit: 'knots',
+    stopCount: 0,
   })
-  assert.equal(calculate({ progress: 1.15, elapsedMinutes: 1.15, asOf: baseDate }).remainingSeconds, 5_931)
+  assert.equal(result.drivingSeconds, 36_000)
+  assert.equal(result.arrivalAt, '2026-01-01T22:00:00.000Z')
+  const converted = calculate({ ...base, distance: 185.2, distanceUnit: 'km', speed: 18.52, speedUnit: 'km/h' })
+  assert.equal(converted.drivingSeconds, 36_000)
 })
 
-test('estimates from direct throughput and preserves reference milliseconds', () => {
-  const result = calculate({ progress: 25, throughputPercentPerHour: 10, asOf: '2026-01-01T12:00:00.125Z' })
-  assert.equal(result.method, 'throughput')
-  assert.equal(result.remainingSeconds, 27_000)
-  assert.equal(result.estimatedCompletion, '2026-01-01T19:30:00.125Z')
-  assert.equal(result.asOf, '2026-01-01T12:00:00.125Z')
+test('supports miles and miles per hour and treats zero stops as no added break time', () => {
+  const result = calculate({ ...base, distance: 60, distanceUnit: 'mi', speed: 60, speedUnit: 'mph' })
+  assert.equal(result.drivingSeconds, 3_600)
+  assert.equal(result.stopSeconds, 0)
+  assert.equal(result.arrivalAt, '2026-01-01T13:00:00.000Z')
 })
 
-test('allows zero progress only with explicit throughput and returns immediate completion at 100%', () => {
-  const zeroProgress = calculate({ progress: 0, throughputPercentPerHour: 25, asOf: baseDate })
-  assert.equal(zeroProgress.remainingSeconds, 14_400)
-  assert.throws(() => implementation.run(JSON.stringify({ progress: 0, elapsedMinutes: 30, asOf: baseDate })), /zero progress/)
-  const complete = calculate({ progress: 100, elapsedMinutes: 30, asOf: baseDate })
-  assert.equal(complete.remainingSeconds, 0)
-  assert.equal(complete.estimatedCompletion, '2026-01-01T12:00:00.000Z')
-})
-
-test('rounds remaining duration to the nearest second', () => {
-  const up = calculate({ progress: 50, elapsedMinutes: 0.01, asOf: '2026-01-01T12:00:00.250Z' })
-  assert.equal(up.remainingSeconds, 1)
-  assert.equal(up.estimatedCompletion, '2026-01-01T12:00:01.250Z')
-  const down = calculate({ progress: 99.99, throughputPercentPerHour: 10_000, asOf: baseDate })
-  assert.equal(down.remainingSeconds, 0)
-  const halfSecond = calculate({ progress: 99, throughputPercentPerHour: 7_200, asOf: baseDate })
-  assert.equal(halfSecond.remainingSeconds, 1)
-})
-
-test('rejects invalid JSON shape, fields, types, ranges, and mutually exclusive estimate inputs', () => {
-  for (const input of ['', '{', '[]', 'null', '"text"', '{}']) {
-    assert.throws(() => implementation.run(input), /1 to 2000 characters|valid JSON object|JSON object|progress is required/)
-  }
+test('validates required fields, supported units, numeric ranges, stops, timestamps, and options', () => {
   const invalid = [
-    { progress: '40', elapsedMinutes: 10, asOf: baseDate },
-    { progress: -1, elapsedMinutes: 10, asOf: baseDate },
-    { progress: 100.01, elapsedMinutes: 10, asOf: baseDate },
-    { progress: 1.234, elapsedMinutes: 10, asOf: baseDate },
-    { progress: 40, elapsedMinutes: 10, throughputPercentPerHour: 2, asOf: baseDate },
-    { progress: 40, asOf: baseDate },
-    { progress: 40, elapsedMinutes: 0, asOf: baseDate },
-    { progress: 40, elapsedMinutes: 525601, asOf: baseDate },
-    { progress: 40, throughputPercentPerHour: 0, asOf: baseDate },
-    { progress: 40, throughputPercentPerHour: 10000.01, asOf: baseDate },
-    { progress: 40, elapsedMinutes: 10, asOf: baseDate, extra: true },
+    { ...base, distance: 0 },
+    { ...base, distance: '120' },
+    { ...base, distanceUnit: 'meters' },
+    { ...base, speed: 0 },
+    { ...base, speedUnit: 'm/s' },
+    { ...base, stopCount: 1.5 },
+    { ...base, stopCount: 101 },
+    { ...base, stopMinutes: -1 },
+    { ...base, departureAt: '2026-02-30T12:00:00.000Z' },
+    { ...base, extra: true },
   ]
   for (const value of invalid) assert.throws(() => implementation.run(JSON.stringify(value)))
-  assert.throws(() => implementation.run(JSON.stringify({ progress: 40, elapsedMinutes: 10, asOf: baseDate }), { format: 'short' }), /does not accept options/)
+  assert.throws(() => implementation.run(JSON.stringify({ ...base, stopCount: undefined })), /stopCount is required/)
+  assert.throws(() => implementation.run(JSON.stringify(base), { format: 'short' }), /does not accept options/)
   assert.throws(() => implementation.run(' '.repeat(2001)), /1 to 2000 characters/)
 })
 
-test('validates UTC dates, rejects invalid dates and prevents completion beyond supported range', () => {
-  for (const asOf of ['2025-02-29T00:00:00Z', '2026-01-01T00:00:00', '2026-13-01T00:00:00Z', '10000-01-01T00:00:00Z']) {
-    assert.throws(() => implementation.run(JSON.stringify({ progress: 50, elapsedMinutes: 60, asOf })))
-  }
-  const lowerBoundary = calculate({ progress: 100, throughputPercentPerHour: 1, asOf: '0000-01-01T00:00:00Z' })
-  assert.equal(lowerBoundary.asOf, '0000-01-01T00:00:00.000Z')
-  assert.equal(lowerBoundary.estimatedCompletion, '0000-01-01T00:00:00.000Z')
-  assert.throws(() => implementation.run(JSON.stringify({ progress: 50, throughputPercentPerHour: 1, asOf: '9999-12-31T23:59:59Z' })), /outside the supported UTC date range/)
+test('rounds calculated driving time to a whole second and rejects estimates beyond 100 years', () => {
+  const rounded = calculate({ ...base, distance: 0.00015, speed: 1, stopCount: 0 })
+  assert.equal(rounded.drivingSeconds, 1)
+  assert.equal(rounded.arrivalAt, '2026-01-01T12:00:01.000Z')
+  assert.throws(() => implementation.run(JSON.stringify({ ...base, distance: 10_000_000, speed: 0.01, stopCount: 0 })), /no more than 100 years/)
 })
 
-test('rejects projections longer than the documented 100-year limit', () => {
-  assert.throws(() => implementation.run(JSON.stringify({ progress: 0.01, elapsedMinutes: 525600, asOf: baseDate })), /no more than 100 years/)
+test('preserves legacy task-progress ETA with elapsed-time and throughput methods', () => {
+  const elapsed = calculate({ progress: 40, elapsedMinutes: 120, asOf: '2026-01-01T12:00:00Z' })
+  assert.equal(elapsed.method, 'elapsed-time')
+  assert.equal(elapsed.remainingSeconds, 10_800)
+  assert.equal(elapsed.estimatedCompletion, '2026-01-01T15:00:00.000Z')
+
+  const throughput = calculate({ progress: 40, throughputPercentPerHour: 10, asOf: '2026-01-01T12:00:00Z' })
+  assert.equal(throughput.method, 'throughput')
+  assert.equal(throughput.remainingSeconds, 21_600)
+  assert.equal(throughput.estimatedCompletion, '2026-01-01T18:00:00.000Z')
+})
+
+test('validates progress ETA input and handles complete progress without remaining time', () => {
+  assert.throws(() => implementation.run(JSON.stringify({ progress: 40, asOf: '2026-01-01T12:00:00Z' })), /exactly one/i)
+  assert.throws(() => implementation.run(JSON.stringify({ progress: 0, elapsedMinutes: 120, asOf: '2026-01-01T12:00:00Z' })), /greater than 0/i)
+  assert.throws(() => implementation.run(JSON.stringify({ progress: 101, throughputPercentPerHour: 10, asOf: '2026-01-01T12:00:00Z' })), /from 0 to 100/i)
+  const complete = calculate({ progress: 100, throughputPercentPerHour: 10, asOf: '2026-01-01T12:00:00Z' })
+  assert.equal(complete.remainingSeconds, 0)
+  assert.equal(complete.estimatedCompletion, '2026-01-01T12:00:00.000Z')
 })

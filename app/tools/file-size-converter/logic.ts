@@ -5,6 +5,10 @@ const UNITS: Record<string, number> = {
   KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, PB: 1e15,
   KiB: 2 ** 10, MiB: 2 ** 20, GiB: 2 ** 30, TiB: 2 ** 40, PiB: 2 ** 50, EiB: 2 ** 60,
 }
+const SYSTEM_UNITS = {
+  decimal: ['B', 'KB', 'MB', 'GB', 'TB', 'PB'],
+  binary: ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'],
+} as const
 
 function parsePrecision(value: string | undefined): number {
   const candidate = value ?? '3'
@@ -31,4 +35,29 @@ export function run(input: string, options: ToolOptions = {}): string {
   if (Number.isInteger(value) && !Number.isSafeInteger(value)) throw new Error('Whole-number input exceeds JavaScript\'s exact integer range (9,007,199,254,740,991).')
   const rounded = Number(result.toFixed(precision))
   return JSON.stringify({ input: value, from, to, result: Object.is(rounded, -0) ? 0 : rounded })
+}
+
+export function convertAll(input: string, options: ToolOptions = {}): string {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Options must be an object.')
+  const unknown = Object.keys(options).find(key => !['from', 'precision', 'system'].includes(key))
+  if (unknown) throw new Error(`Unknown option: ${unknown}.`)
+  for (const [key, option] of Object.entries(options)) if (typeof option !== 'string') throw new Error(`${key} must be a string.`)
+
+  const system = options.system ?? 'decimal'
+  if (system !== 'decimal' && system !== 'binary') throw new Error('System must be decimal or binary.')
+  const units = SYSTEM_UNITS[system]
+  const from = options.from ?? 'B'
+  if (!(units as readonly string[]).includes(from)) {
+    throw new Error(`Unit ${from} does not belong to the ${system} system.`)
+  }
+
+  const precision = parsePrecision(options.precision)
+  run(input, { from, to: from, precision: String(precision) })
+  const results = units.map(unit => {
+      const converted = Number(input.trim()) * (UNITS[from] / UNITS[unit])
+      if (!Number.isFinite(converted)) throw new Error('Converted size is outside the supported numeric range.')
+      const rounded = Number(converted.toFixed(precision))
+      return { unit, result: rounded === 0 && converted !== 0 ? converted : Object.is(rounded, -0) ? 0 : rounded }
+  })
+  return JSON.stringify({ input: Number(input.trim()), from, system, results })
 }

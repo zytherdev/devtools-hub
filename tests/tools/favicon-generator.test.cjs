@@ -32,3 +32,11 @@ test('Favicon Generator removes XML-forbidden controls and retains valid emoji',
 test('Favicon Generator rejects oversized text before generating SVG', () => {
   assert.throws(() => run('a'.repeat(4097), {}), /4096 characters or fewer/)
 })
+
+test('Favicon Generator provides copy-ready HTML that advertises the SVG as scalable to any size', () => {
+  const snippet = implementation.getInstallSnippet()
+  assert.equal(snippet, '<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">')
+  assert.match(snippet, /rel="icon"/)
+  assert.match(snippet, /type="image\/svg\+xml"/)
+  assert.match(snippet, /sizes="any"/)
+})

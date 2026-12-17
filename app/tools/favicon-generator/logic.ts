@@ -38,3 +38,7 @@ export function run(input: string, options: Record<string, string>): string {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="favicon-title"><title id="favicon-title">${escapeXmlText(label)} favicon</title>${shape}<text x="128" y="145" text-anchor="middle" dominant-baseline="middle" font-family="Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="${foreground}">${escapeXmlText(label)}</text></svg>`
 }
+
+export function getInstallSnippet(): string {
+  return '<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">'
+}

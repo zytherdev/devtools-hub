@@ -2,28 +2,25 @@
 
 **Status:** Implemented
 
-Estimate the remaining time and UTC completion date from validated progress and either elapsed time or a known throughput rate. Processing is deterministic: every input includes an explicit `asOf` timestamp, and the calculation runs locally in the browser without network access.
+Estimate a journey's arrival time from route distance, average speed, a local departure date and time, and planned stops. A separate **Task progress ETA** section preserves the original workflow: estimate completion from the elapsed time for reported progress or from a known throughput. Both calculations run locally in the browser. Journey departure and task reference times are interpreted in the device's local time zone; results are shown in that same local zone.
 
-## Input
+## Inputs
 
-Provide a JSON object with a numeric `progress` from `0` through `100`, an `asOf` UTC timestamp, and exactly one estimation input:
+- `distance`: positive route distance; `distanceUnit` supports `km`, `mi`, or `nm`.
+- `speed`: positive average speed; `speedUnit` supports `km/h`, `mph`, or `knots`.
+- `departureAt`: UTC ISO timestamp in `YYYY-MM-DDTHH:mm:ss.sssZ` format for the calculation engine.
+- `stopCount`: whole number from 0 to 100.
+- `stopMinutes`: minutes for each planned stop, from 0 to 1,440.
 
-- `elapsedMinutes`: positive elapsed minutes associated with the current progress. The calculator projects the same average rate over the remaining percentage: `(100 - progress) × elapsedMinutes ÷ progress`.
-- `throughputPercentPerHour`: a positive rate in percentage points per hour. The calculator divides the remaining percentage by this rate.
+Driving time is calculated from distance divided by speed after unit conversion. Break time (`stopCount × stopMinutes`) is added to driving time, then the total is added to the departure instant. One nautical mile is 1.852 km and one knot is one nautical mile per hour. The calculator assumes a constant average speed and does not account for traffic, weather, or unplanned delays.
 
-`asOf` is required and uses `YYYY-MM-DDTHH:mm:ssZ`, optionally with one to three fractional-second digits. The example in [definition.ts](definition.ts) is ready to run.
+For task estimates, `progress` is a percentage from 0 to 100. Provide exactly one of `elapsedMinutes` or `throughputPercentPerHour`, plus a UTC `asOf` timestamp. The elapsed-time method infers a constant progress rate from the time spent reaching the reported percentage; the throughput method uses percentage points completed per hour. These are simple projections and do not account for changes in work rate.
 
-## Validation and bounds
-
-Inputs must be valid JSON objects with only the documented keys and numeric values (numeric strings are not accepted). Percentages, elapsed minutes, and throughput can have at most two decimal places. Progress must be between 0 and 100. Zero progress cannot be used with `elapsedMinutes`, because no completion rate can be inferred; zero progress is accepted with an explicitly supplied positive throughput. A completed task at 100% has a zero-second ETA.
-
-Elapsed time is limited to 365 days; throughput is limited to 10,000 percentage points per hour. The result is rounded to the nearest whole second (half seconds round up), and estimates longer than 100 × 365 days are rejected. UTC dates must be in the inclusive year range 0000–9999; an estimate that would exceed that range is rejected. The `asOf` fractional milliseconds are preserved in the resulting completion timestamp.
-
-The processor accepts no options. Input is limited to 2,000 characters. Output JSON includes the calculation method, remaining seconds/minutes/hours, normalized reference timestamp, and estimated completion timestamp.
+The engine rejects unsupported units, invalid or missing fields, invalid UTC dates, estimates longer than 100 years, and non-empty options. Journey results include separate driving and stop duration, total journey time, and UTC departure and arrival timestamps. Task results include progress, estimation method, remaining time, reference instant, and projected completion.
 
 ## Files
 
-- [definition.ts](definition.ts): metadata and a loadable example.
-- [logic.ts](logic.ts): strict validation and calculation.
-- [Tool.tsx](Tool.tsx): shared UniversalTool UI entry point.
+- [definition.ts](definition.ts): metadata and an example journey.
+- [logic.ts](logic.ts): unit conversion, validation, journey ETA, and task-progress ETA calculations.
+- [Tool.tsx](Tool.tsx): accessible journey form and separate task-progress form.
 - Focused tests: [tests/tools/eta-calculator.test.cjs](../../../tests/tools/eta-calculator.test.cjs).
