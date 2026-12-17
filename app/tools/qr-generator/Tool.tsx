@@ -5,10 +5,10 @@ import Image from 'next/image'
 import { getContrastRatio, run } from './logic'
 
 const CORRECTION_LEVELS = [
-  { value: 'L', label: 'L — baixo', recovery: '≈7% dos codewords' },
-  { value: 'M', label: 'M — médio (padrão)', recovery: '≈15% dos codewords' },
-  { value: 'Q', label: 'Q — alto', recovery: '≈25% dos codewords' },
-  { value: 'H', label: 'H — máximo', recovery: '≈30% dos codewords' },
+  { value: 'L', label: 'L — low', recovery: '≈7% of codewords' },
+  { value: 'M', label: 'M — medium (default)', recovery: '≈15% of codewords' },
+  { value: 'Q', label: 'Q — quartile', recovery: '≈25% of codewords' },
+  { value: 'H', label: 'H — high', recovery: '≈30% of codewords' },
 ]
 
 export default function Tool() {
@@ -101,7 +101,7 @@ export default function Tool() {
               spellCheck={false}
               aria-describedby="qr-content-help"
               placeholder="https://example.com"
-              className="min-h-28 w-full resize-y rounded-xl border border-border bg-input p-3 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/30"
+              className="min-h-28 w-full resize-y rounded-xl border border-border bg-input p-3 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
             />
             <p id="qr-content-help" className="mt-1 flex flex-wrap justify-between gap-1 text-xs text-secondary">
               <span>Up to 1,200 UTF-8 bytes. Content stays in this browser.</span>
@@ -112,30 +112,30 @@ export default function Tool() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="qr-correction" className="mb-1.5 block text-sm font-medium text-primary">Error correction</label>
-              <select id="qr-correction" value={errorCorrection} onChange={event => { setErrorCorrection(event.target.value); invalidateResult() }} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/30">
+              <select id="qr-correction" value={errorCorrection} onChange={event => { setErrorCorrection(event.target.value); invalidateResult() }} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30">
                 {CORRECTION_LEVELS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
               <p className="mt-1 text-xs text-secondary">{level.recovery} can be restored if damaged or obscured.</p>
             </div>
             <div>
               <label htmlFor="qr-margin" className="mb-1.5 block text-sm font-medium text-primary">Quiet zone: {margin} modules</label>
-              <input id="qr-margin" type="range" min="0" max="16" step="1" value={margin} onChange={event => { setMargin(Number(event.target.value)); invalidateResult() }} className="min-h-11 w-full accent-[#595be7]" />
+              <input id="qr-margin" type="range" min="0" max="16" step="1" value={margin} onChange={event => { setMargin(Number(event.target.value)); invalidateResult() }} className="min-h-11 w-full accent-accent" />
               <p className="mt-1 text-xs text-secondary">Clear space around the code helps scanners detect its edge.</p>
             </div>
             <div>
               <label htmlFor="qr-scale" className="mb-1.5 block text-sm font-medium text-primary">Module scale: {scale} px</label>
-              <input id="qr-scale" type="range" min="1" max="16" step="1" value={scale} onChange={event => { setScale(Number(event.target.value)); invalidateResult() }} className="min-h-11 w-full accent-[#595be7]" />
+              <input id="qr-scale" type="range" min="1" max="16" step="1" value={scale} onChange={event => { setScale(Number(event.target.value)); invalidateResult() }} className="min-h-11 w-full accent-accent" />
               <p className="mt-1 text-xs text-secondary">Sets nominal SVG size per module; the downloaded code remains vector-scalable.</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="qr-foreground" className="mb-1.5 block text-sm font-medium text-primary">Modules</label>
-                <input id="qr-foreground" type="color" value={foreground} onChange={event => { setForeground(event.target.value); invalidateResult() }} className="h-11 w-full cursor-pointer rounded-lg border border-border bg-input p-1 focus:outline-none focus:ring-2 focus:ring-[#595be7]/30" />
+                <input id="qr-foreground" type="color" value={foreground} onChange={event => { setForeground(event.target.value); invalidateResult() }} className="h-11 w-full cursor-pointer rounded-lg border border-border bg-input p-1 focus:outline-none focus:ring-2 focus:ring-accent/30" />
                 <span className="text-xs text-secondary">{foreground.toUpperCase()}</span>
               </div>
               <div>
                 <label htmlFor="qr-background" className="mb-1.5 block text-sm font-medium text-primary">Background</label>
-                <input id="qr-background" type="color" value={background} onChange={event => { setBackground(event.target.value); invalidateResult() }} className="h-11 w-full cursor-pointer rounded-lg border border-border bg-input p-1 focus:outline-none focus:ring-2 focus:ring-[#595be7]/30" />
+                <input id="qr-background" type="color" value={background} onChange={event => { setBackground(event.target.value); invalidateResult() }} className="h-11 w-full cursor-pointer rounded-lg border border-border bg-input p-1 focus:outline-none focus:ring-2 focus:ring-accent/30" />
                 <span className="text-xs text-secondary">{background.toUpperCase()}</span>
               </div>
             </div>

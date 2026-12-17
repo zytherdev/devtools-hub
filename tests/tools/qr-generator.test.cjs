@@ -21,6 +21,10 @@ test('qr-generator follows the implemented per-tool contract', () => {
   assert.equal(tool.href, '/qr-generator')
   assert.equal(tool.status, 'implemented')
   assert.equal(tool.outputExtension, 'svg')
+  const ui = require('node:fs').readFileSync('app/tools/qr-generator/Tool.tsx', 'utf8')
+  assert.match(ui, /L — low/)
+  assert.match(ui, /M — medium/)
+  assert.doesNotMatch(ui, /Baixo|Médio|Alto/)
 })
 
 test('returns local encoder SVG for payload at selected correction/options', async () => {

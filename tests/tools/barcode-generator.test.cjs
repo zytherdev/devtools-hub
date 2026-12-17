@@ -13,8 +13,12 @@ test('barcode-generator follows the per-tool contract and is implemented', () =>
   assert.equal(typeof implementation.run, 'function')
   const ui = require('node:fs').readFileSync('app/tools/barcode-generator/Tool.tsx', 'utf8')
   assert.doesNotMatch(ui, /UniversalTool/)
+  assert.match(ui, /Code 128 — general text/)
+  assert.doesNotMatch(ui, /texto geral/)
   assert.match(ui, /barcode-quiet-zone/)
   assert.match(ui, /barcode-format/)
+  assert.match(ui, /Code 128 — general text/)
+  assert.doesNotMatch(ui, /texto geral/)
 })
 
 test('generates SVG barcodes in the supported formats', () => {

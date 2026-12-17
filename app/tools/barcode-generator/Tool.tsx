@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { run } from './logic'
 
 const FORMATS = [
-  { value: 'code128', label: 'Code 128 — texto geral' },
+  { value: 'code128', label: 'Code 128 — general text' },
   { value: 'code39', label: 'Code 39' },
   { value: 'ean13', label: 'EAN-13' },
   { value: 'ean8', label: 'EAN-8' },
@@ -91,7 +91,7 @@ export default function Tool() {
               maxLength={256}
               placeholder="e.g. DEMO-12345"
               aria-describedby="barcode-value-help"
-              className="min-h-24 w-full resize-y rounded-xl border border-border bg-input p-3 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/30"
+              className="min-h-24 w-full resize-y rounded-xl border border-border bg-input p-3 font-mono text-sm leading-6 text-primary placeholder:text-secondary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
             />
             <p id="barcode-value-help" className="mt-1 text-xs text-secondary">Up to 256 UTF-8 bytes. Leading and trailing spaces are preserved.</p>
           </div>
@@ -99,27 +99,27 @@ export default function Tool() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="barcode-format" className="mb-1.5 block text-sm font-medium text-primary">Symbology</label>
-              <select id="barcode-format" value={format} onChange={event => setFormat(event.target.value)} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-[#595be7] focus:outline-none focus:ring-2 focus:ring-[#595be7]/30">
+              <select id="barcode-format" value={format} onChange={event => setFormat(event.target.value)} className="min-h-11 w-full rounded-lg border border-border bg-input px-3 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30">
                 {FORMATS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
             </div>
             <div>
               <label htmlFor="barcode-scale" className="mb-1.5 block text-sm font-medium text-primary">Width scale: {scale}×</label>
-              <input id="barcode-scale" type="range" min="1" max="8" step="1" value={scale} onChange={event => setScale(Number(event.target.value))} className="min-h-11 w-full accent-[#595be7]" />
+              <input id="barcode-scale" type="range" min="1" max="8" step="1" value={scale} onChange={event => setScale(Number(event.target.value))} className="min-h-11 w-full accent-accent" />
             </div>
             <div>
               <label htmlFor="barcode-height" className="mb-1.5 block text-sm font-medium text-primary">Bar height: {height} mm</label>
-              <input id="barcode-height" type="range" min="5" max="40" step="1" value={height} onChange={event => setHeight(Number(event.target.value))} className="min-h-11 w-full accent-[#595be7]" />
+              <input id="barcode-height" type="range" min="5" max="40" step="1" value={height} onChange={event => setHeight(Number(event.target.value))} className="min-h-11 w-full accent-accent" />
             </div>
             <div>
               <label htmlFor="barcode-quiet-zone" className="mb-1.5 block text-sm font-medium text-primary">Quiet zone: {quietZone} modules per side</label>
-              <input id="barcode-quiet-zone" type="range" min="0" max="20" step="1" value={quietZone} onChange={event => setQuietZone(Number(event.target.value))} aria-describedby="quiet-zone-help" className="min-h-11 w-full accent-[#595be7]" />
+              <input id="barcode-quiet-zone" type="range" min="0" max="20" step="1" value={quietZone} onChange={event => setQuietZone(Number(event.target.value))} aria-describedby="quiet-zone-help" className="min-h-11 w-full accent-accent" />
               <p id="quiet-zone-help" className="text-xs text-secondary">10 modules is the GS1-128 minimum.</p>
             </div>
           </div>
 
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-primary">
-            <input type="checkbox" checked={includeText} onChange={event => setIncludeText(event.target.checked)} className="h-4 w-4 rounded border-border accent-[#595be7] focus:ring-2 focus:ring-[#595be7]/30" />
+            <input type="checkbox" checked={includeText} onChange={event => setIncludeText(event.target.checked)} className="h-4 w-4 rounded border-border accent-accent focus:ring-2 focus:ring-accent/30" />
             Show human-readable value below the bars
           </label>
           <div className="flex flex-wrap items-center gap-2">
