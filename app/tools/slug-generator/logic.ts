@@ -10,9 +10,19 @@ function parseMaximum(value: string | undefined): number {
   return parsed
 }
 
+function exceedsInputLimit(input: string): boolean {
+  if (input.length <= MAX_INPUT_CHARACTERS) return false
+  let characters = 0
+  for (const _character of input) {
+    characters += 1
+    if (characters > MAX_INPUT_CHARACTERS) return true
+  }
+  return false
+}
+
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string') throw new Error('Input must be text.')
-  if (input.length > MAX_INPUT_CHARACTERS) throw new Error(`Input must be no more than ${MAX_INPUT_CHARACTERS.toLocaleString('en-US')} characters.`)
+  if (exceedsInputLimit(input)) throw new Error(`Input must be no more than ${MAX_INPUT_CHARACTERS.toLocaleString('en-US')} characters.`)
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Options must be an object.')
   const allowed = new Set(['separator', 'maxLength', 'lowercase'])
   const unknown = Object.keys(options).find(key => !allowed.has(key))
@@ -25,10 +35,15 @@ export function run(input: string, options: ToolOptions = {}): string {
   const lowercase = options.lowercase ?? 'true'
   if (lowercase !== 'true' && lowercase !== 'false') throw new Error('lowercase must be true or false.')
 
-  const base = input.normalize('NFD').replace(/\p{M}+/gu, '')
-  const caseAdjusted = lowercase === 'true' ? base.toLocaleLowerCase() : base
+  const decomposed = input.normalize('NFD')
+  // Strip accent marks from Latin letters without deleting meaningful vowel
+  // signs and diacritics used by other writing systems (for example Devanagari
+  // and Arabic). Marks not attached to a letter or number are discarded below.
+  const withoutLatinDiacritics = decomposed.replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+  const withAttachedMarks = withoutLatinDiacritics.replace(/(^|[^\p{L}\p{N}\p{M}])\p{M}+/gu, '$1')
+  const caseAdjusted = lowercase === 'true' ? withAttachedMarks.toLocaleLowerCase() : withAttachedMarks
   const normalizedSlug = caseAdjusted
-    .replace(/[^\p{L}\p{N}]+/gu, separator)
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, separator)
     .replace(new RegExp(`^\\${separator}+|\\${separator}+$`, 'g'), '')
   const slug = Array.from(normalizedSlug)
     .slice(0, maxLength)

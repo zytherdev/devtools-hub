@@ -37,6 +37,13 @@ test('preserves quoted strings, quoted identifiers, and comment contents', () =>
   assert.ok(output.includes('WHERE note'))
 })
 
+test('preserves PostgreSQL dollar-quoted bodies and named bind markers as indivisible tokens', () => {
+  const body = '$tag$begin; select where FROM; end$tag$'
+  const output = run(`select :customer,@id from jobs where body=${body};`)
+  assert.equal(output, `SELECT :customer,\n  @id\nFROM jobs\nWHERE body = ${body};`)
+  assert.throws(() => run('select $$unterminated'), /Unterminated dollar-quoted string/i)
+})
+
 test('supports keyword casing and the configured continuation indentation', () => {
   assert.equal(run('select a,b from t', { keywordCase: 'lower', indent: '4' }), 'select a,\n    b\nfrom t')
   assert.equal(run('select a,b from t', { keywordCase: 'preserve', indent: '2' }), 'select a,\n  b\nfrom t')

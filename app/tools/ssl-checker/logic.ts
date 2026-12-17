@@ -87,7 +87,13 @@ function normalizeHostname(input: string): NormalizedHost {
     fail('Enter a valid DNS hostname, IPv4 address, or IPv6 address.')
   }
   const normalizedIpv4 = ipv4Address(asciiHostname)
-  if (normalizedIpv4) return { kind: 'IP', value: normalizedIpv4 }
+  if (normalizedIpv4) {
+    const inputWithoutRootDot = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname
+    if (inputWithoutRootDot !== normalizedIpv4) {
+      fail('Enter a canonical IPv4 address with decimal octets from 0 to 255 and no leading zeroes.')
+    }
+    return { kind: 'IP', value: normalizedIpv4 }
+  }
 
   const dnsName = asciiHostname.endsWith('.') ? asciiHostname.slice(0, -1) : asciiHostname
   if (!dnsName || dnsName.length > MAX_HOSTNAME_LENGTH || dnsName.includes('*')) {

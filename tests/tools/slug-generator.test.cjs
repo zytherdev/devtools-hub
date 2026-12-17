@@ -17,6 +17,13 @@ test('normalizes accented text and punctuation into a lowercase URL slug', () =>
   assert.equal(implementation.run('Café, World! Page number 2', {}), 'cafe-world-page-number-2')
 })
 
+test('preserves meaningful marks in non-Latin scripts while removing unattached marks', () => {
+  assert.equal(implementation.run('किताब', {}), 'किताब')
+  assert.equal(implementation.run('مُحَمَّد', {}), 'مُحَمَّد')
+  assert.equal(implementation.run('\u093fhello', {}), 'hello')
+  assert.equal(implementation.run('hello-\u093fworld', {}), 'hello-world')
+})
+
 test('supports Unicode letters, custom separator, and preserved casing', () => {
   assert.equal(implementation.run('東京 Café', { separator: '_', lowercase: 'false' }), '東京_Cafe')
 })
@@ -25,6 +32,10 @@ test('enforces maximum length without leaving a trailing separator', () => {
   assert.equal(implementation.run('alpha beta gamma', { maxLength: '8' }), 'alpha-be')
   assert.equal(implementation.run('alpha beta', { maxLength: '6' }), 'alpha')
   assert.equal(implementation.run('𐐷𐐷', { maxLength: '1', lowercase: 'false' }), '𐐷')
+})
+
+test('counts Unicode code points rather than UTF-16 units for the input limit', () => {
+  assert.equal(implementation.run('𐐷'.repeat(50_001), {}), '𐐷'.repeat(80))
 })
 
 test('returns empty output for text without letters/numbers and rejects invalid options', () => {

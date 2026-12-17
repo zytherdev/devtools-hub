@@ -102,6 +102,12 @@ test('accepts hostname boundaries and rejects URLs, ports, malformed names, and 
   assert.throws(() => run(CERTIFICATE, { hostname: 12 }), /Hostname option must be text/i)
 })
 
+test('rejects non-canonical numeric host spellings that URL parsing would reinterpret as IPv4', () => {
+  assert.throws(() => run(CERTIFICATE, { hostname: '127.1' }), /canonical IPv4/i)
+  assert.throws(() => run(CERTIFICATE, { hostname: '0x7f000001' }), /canonical IPv4/i)
+  assert.throws(() => run(CERTIFICATE, { hostname: '0177.0.0.1' }), /canonical IPv4/i)
+})
+
 test('rejects empty, malformed, non-certificate, and oversized PEM input', () => {
   assert.throws(() => run('', {}), /Paste one PEM X\.509 certificate/i)
   assert.throws(() => run('not a certificate', {}), /PEM CERTIFICATE block/i)

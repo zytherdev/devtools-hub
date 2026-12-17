@@ -2,7 +2,7 @@
 
 **Status:** Implemented
 
-Transforms text into a compact URL slug. Normalization removes combining diacritical marks, preserves Unicode letters and numbers, and replaces sequences of other characters with a separator.
+Transforms text into a compact URL slug. Normalization removes combining accent marks attached to Latin letters, preserves Unicode letters, numbers, and writing-system marks in other scripts, and replaces sequences of other characters with a separator. Unattached combining marks are discarded.
 
 ## Options
 
@@ -14,7 +14,7 @@ Transforms text into a compact URL slug. Normalization removes combining diacrit
 - `maxLength`: maximum length of 1 to 200 characters; truncation removes any trailing separator.
 - `lowercase`: `true` converts to lowercase; `false` preserves the original case.
 
-Example: `Hello, World! Page number 2` results in `hello-world-page-number-2`. No transliteration of non-Latin scripts is performed; Unicode letters are preserved.
+Example: `Hello, World! Page number 2` results in `hello-world-page-number-2`. `Café` becomes `cafe`, while marks that carry spelling or vowel information in scripts such as Devanagari and Arabic are retained. No transliteration of non-Latin scripts is performed; Unicode letters and attached marks are preserved.
 
 ## Limits and privacy
 

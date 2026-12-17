@@ -54,6 +54,18 @@ function tokenize(input: string): Token[] {
       continue
     }
 
+    if (char === '$') {
+      const delimiter = /^\$[A-Za-z_][A-Za-z0-9_]*\$|^\$\$/.exec(input.slice(i))?.[0]
+      if (delimiter) {
+        const start = i
+        const end = input.indexOf(delimiter, i + delimiter.length)
+        if (end === -1) throw new Error('Unterminated dollar-quoted string.')
+        i = end + delimiter.length
+        tokens.push({ kind: 'quoted', text: input.slice(start, i) })
+        continue
+      }
+    }
+
     if (char === "'" || char === '"' || char === '`' || char === '[') {
       const start = i
       const closing = char === '[' ? ']' : char
@@ -74,6 +86,15 @@ function tokenize(input: string): Token[] {
       }
       if (!closed) throw new Error('Unterminated quoted string or identifier.')
       tokens.push({ kind: 'quoted', text: input.slice(start, i) })
+      continue
+    }
+
+    if ((char === ':' && input[i + 1] !== ':' && /[A-Za-z_]/.test(input[i + 1] ?? ''))
+      || (char === '@' && /[A-Za-z_$]/.test(input[i + 1] ?? ''))) {
+      const start = i
+      i += 1
+      while (i < input.length && /[A-Za-z0-9_$\u0080-\uFFFF]/.test(input[i])) i += 1
+      tokens.push({ kind: 'word', text: input.slice(start, i) })
       continue
     }
 
