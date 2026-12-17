@@ -146,29 +146,32 @@ function convertZone(timestamp: number, timeZone: { name: string; formatter: Int
   const parts = partsAt(timestamp, timeZone.formatter)
   const currentOffset = offsetAt(timestamp, timeZone.formatter)
   const seasonalOffsets = new Set<number>()
+  const seasonalNames = new Set<string>()
   for (let month = 0; month < 12; month += 1) {
     const sample = makeUtcTimestamp({ year: date.getUTCFullYear(), month: month + 1, day: 15, hour: 12, minute: 0, second: 0 }, 0)
     seasonalOffsets.add(offsetAt(sample, timeZone.formatter))
+    const sampleName = timeZone.formatter.formatToParts(new Date(sample)).find(part => part.type === 'timeZoneName')?.value
+    if (sampleName) seasonalNames.add(sampleName)
   }
   const offsets = [...seasonalOffsets]
   const minimumOffset = Math.min(...offsets)
   const maximumOffset = Math.max(...offsets)
+  const zoneName = timeZone.formatter.formatToParts(new Date(timestamp)).find(part => part.type === 'timeZoneName')?.value ?? timeZone.name
   let daylightSavingTime: boolean | null = null
   let daylightSavingLabel: string
   if (offsets.length === 1) {
     daylightSavingTime = false
     daylightSavingLabel = 'No seasonal offset change was observed in this calendar year.'
-  } else if (currentOffset === maximumOffset && maximumOffset !== minimumOffset) {
+  } else if (currentOffset === maximumOffset && /daylight|summer/i.test(zoneName)) {
     daylightSavingTime = true
-    daylightSavingLabel = 'Daylight saving time is in effect; this is the larger offset observed this calendar year.'
-  } else if (currentOffset === minimumOffset) {
+    daylightSavingLabel = 'Daylight saving time is in effect; the time-zone name identifies daylight/summer time.'
+  } else if (currentOffset === minimumOffset && /standard|winter/i.test(zoneName) && [...seasonalNames].some(name => /daylight|summer/i.test(name))) {
     daylightSavingTime = false
-    daylightSavingLabel = 'Daylight saving time is not in effect; this is the smaller offset observed this calendar year.'
+    daylightSavingLabel = 'Daylight saving time is not in effect; the time-zone name identifies standard/winter time.'
   } else {
-    daylightSavingLabel = 'The annual offset pattern is irregular, so daylight-saving status could not be inferred.'
+    daylightSavingLabel = 'Seasonal UTC-offset changes were observed, but the time-zone name does not identify daylight-saving status.'
   }
 
-  const zoneName = timeZone.formatter.formatToParts(new Date(timestamp)).find(part => part.type === 'timeZoneName')?.value ?? timeZone.name
   const offset = formatOffset(currentOffset)
   return {
     timeZone: timeZone.name,

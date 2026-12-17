@@ -15,7 +15,8 @@ export type TextStatistics = {
   wordsPerMinute?: number
 }
 
-const LINE_BREAK_PATTERN = /\r\n|[\n\r\u2028\u2029]/
+const LINE_BREAK_PATTERN = /\r\n|[\n\r\u0085\u2028\u2029]/
+const UNICODE_WHITESPACE_ONLY_PATTERN = /^\p{White_Space}*$/u
 const FALLBACK_WORD_PATTERN = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’\-\u2010-\u2015][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu
 
 function validateInput(input: string): void {
@@ -76,14 +77,14 @@ function countCharacters(input: string): { characters: number; charactersWithout
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
     for (const { segment } of segmenter.segment(input)) {
       characters += 1
-      if (!/^\s+$/u.test(segment)) charactersWithoutWhitespace += 1
+      if (!UNICODE_WHITESPACE_ONLY_PATTERN.test(segment)) charactersWithoutWhitespace += 1
     }
     return { characters, charactersWithoutWhitespace }
   }
 
   for (const character of input) {
     characters += 1
-    if (!/^\s$/u.test(character)) charactersWithoutWhitespace += 1
+    if (!UNICODE_WHITESPACE_ONLY_PATTERN.test(character)) charactersWithoutWhitespace += 1
   }
   return { characters, charactersWithoutWhitespace }
 }
@@ -94,7 +95,7 @@ function countLinesAndParagraphs(input: string): { lines: number; paragraphs: nu
   let paragraphs = 0
   let inParagraph = false
   for (const line of lines) {
-    if (/\S/u.test(line)) {
+    if (!UNICODE_WHITESPACE_ONLY_PATTERN.test(line)) {
       if (!inParagraph) paragraphs += 1
       inParagraph = true
     } else {

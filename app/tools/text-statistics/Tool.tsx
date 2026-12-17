@@ -43,6 +43,12 @@ export default function TextStatisticsTool() {
     setStatus('Text and statistics cleared.')
   }
 
+  function updateSettings() {
+    setStatistics(null)
+    setError('')
+    setStatus(input ? 'Settings changed. Count statistics again to update the results.' : 'Settings changed. Add text and count statistics to analyze it.')
+  }
+
   function loadSample() {
     setInput(tool.exampleInput)
     setStatistics(null)
@@ -70,7 +76,6 @@ export default function TextStatisticsTool() {
           maxLength={MAX_INPUT_CHARS}
           spellCheck={false}
           placeholder="Paste or type text here…"
-          aria-invalid={Boolean(error) || undefined}
           aria-describedby="text-statistics-hint text-statistics-feedback"
           className="min-h-64 w-full resize-y rounded-xl border border-border bg-input p-4 text-sm leading-6 text-primary placeholder:text-secondary focus:border-[#595be7] focus:outline-none"
         />
@@ -84,7 +89,7 @@ export default function TextStatisticsTool() {
               checked={includeReadingTime}
               onChange={event => {
                 setIncludeReadingTime(event.target.checked)
-                setStatistics(null)
+                updateSettings()
               }}
               className="accent-primary"
             />
@@ -101,13 +106,16 @@ export default function TextStatisticsTool() {
               value={wordsPerMinute}
               onChange={event => {
                 setWordsPerMinute(event.target.value)
-                setStatistics(null)
+                updateSettings()
               }}
+              aria-invalid={error.includes('wordsPerMinute') || undefined}
+              aria-describedby="text-statistics-wpm-hint"
               disabled={!includeReadingTime}
               className="w-24 rounded border border-border bg-input px-2 py-1 text-primary disabled:opacity-50"
             />
           </label>
         </div>
+        <p id="text-statistics-wpm-hint" className="mt-1 text-xs text-secondary">Whole number from {MIN_WORDS_PER_MINUTE} to {MAX_WORDS_PER_MINUTE}; used only for the reading-time estimate.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={count} className="btn btn-primary text-sm"><i className="fa-solid fa-calculator" aria-hidden="true" />Count statistics</button>
           <button type="button" onClick={clear} className="btn btn-outline text-sm"><i className="fa-solid fa-eraser" aria-hidden="true" />Clear</button>

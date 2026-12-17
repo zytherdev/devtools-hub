@@ -47,6 +47,14 @@ test('applies an explicit source offset and presents winter standard time', () =
   assert.match(result.target.daylightSavingLabel, /not in effect/)
 })
 
+test('does not label offset-only seasonal changes as daylight saving time', () => {
+  for (const instant of ['2024-01-15T12:00:00Z', '2024-07-15T12:00:00Z']) {
+    const result = convert({ instant, fromTimeZone: 'UTC', toTimeZone: 'Africa/Casablanca' })
+    assert.equal(result.target.daylightSavingTime, null)
+    assert.match(result.target.daylightSavingLabel, /time-zone name does not identify daylight-saving status/)
+  }
+})
+
 test('preserves fractional seconds through millisecond precision and handles UTC aliases', () => {
   const result = convert({
     instant: '2024-06-15T12:00:00.125+00:00',

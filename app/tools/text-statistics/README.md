@@ -31,9 +31,9 @@ The defaults are:
 ## Counting rules
 
 - **Words:** In runtimes with `Intl.Segmenter`, count segments marked word-like at Unicode word boundaries; punctuation and whitespace do not count. Older runtimes use a Unicode letter/number token fallback with combining marks and internal apostrophes or hyphens.
-- **Characters:** Count Unicode grapheme clusters, including whitespace. A joined emoji sequence or a base letter with combining marks counts as one cluster. The second character metric excludes clusters consisting entirely of whitespace. On older runtimes without `Intl.Segmenter`, the fallback counts Unicode code points instead.
-- **Lines:** CRLF, LF, CR, U+2028, and U+2029 are line breaks. Non-empty text has one more line than the number of line breaks, including a final empty line after a trailing break. Empty text has zero lines.
-- **Paragraphs:** A paragraph is a maximal group of one or more lines that contain non-whitespace characters; blank or whitespace-only lines separate paragraphs.
+- **Characters:** Count Unicode grapheme clusters, including whitespace. A joined emoji sequence or a base letter with combining marks counts as one cluster. The second character metric excludes clusters consisting entirely of the Unicode `White_Space` property. On older runtimes without `Intl.Segmenter`, the fallback counts Unicode code points instead.
+- **Lines:** CRLF, LF, CR, U+0085 (NEXT LINE), U+2028, and U+2029 are line breaks. Non-empty text has one more line than the number of line breaks, including a final empty line after a trailing break. Empty text has zero lines.
+- **Paragraphs:** A paragraph is a maximal group of one or more lines that contain characters outside the Unicode `White_Space` property; blank or whitespace-only lines separate paragraphs.
 - **Reading time:** When enabled, estimate `ceil(words / wordsPerMinute)` minutes. Zero words yields zero minutes.
 
 Processing is bounded to the stated input length and happens in memory in the browser. The tool does not write user text to storage or send it to a server.

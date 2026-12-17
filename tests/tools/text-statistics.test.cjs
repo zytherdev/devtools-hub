@@ -50,6 +50,29 @@ test('line boundaries include trailing empty lines and treat CRLF as one break',
   assert.equal(result.paragraphs, 1)
 })
 
+test('treats Unicode NEXT LINE as whitespace and a line boundary, including without Intl.Segmenter', () => {
+  const originalSegmenter = Intl.Segmenter
+  try {
+    assert.deepEqual(implementation.analyzeText('\u0085'), {
+      words: 0,
+      characters: 1,
+      charactersWithoutWhitespace: 0,
+      lines: 2,
+      paragraphs: 0,
+      readingTimeMinutes: 0,
+      wordsPerMinute: 200,
+    })
+    Intl.Segmenter = undefined
+    const fallback = implementation.analyzeText('first\u0085\u0085second')
+    assert.equal(fallback.words, 2)
+    assert.equal(fallback.charactersWithoutWhitespace, 11)
+    assert.equal(fallback.lines, 3)
+    assert.equal(fallback.paragraphs, 2)
+  } finally {
+    Intl.Segmenter = originalSegmenter
+  }
+})
+
 test('rejects invalid input and invalid or unsupported options', () => {
   assert.throws(() => implementation.run(null), /Input must be a string/i)
   assert.throws(() => implementation.run('x'.repeat(implementation.MAX_INPUT_CHARS + 1)), /character limit/i)
@@ -87,5 +110,6 @@ test('definition and UI follow the implemented local-tool contract', () => {
   assert.match(source, /ToolPanel/)
   assert.match(source, /not transmit or store your text/i)
   assert.match(source, /onKeyDown=/)
+  assert.match(source, /aria-invalid=\{error\.includes\('wordsPerMinute'\)/)
   assert.doesNotMatch(source, /fetch\s*\(|localStorage|sessionStorage/)
 })

@@ -96,20 +96,20 @@ export default function Tool() {
           <div className="grid gap-4 md:grid-cols-3">
             <div className="md:col-span-3">
               <label htmlFor="timezone-converter-instant" className="mb-2 block text-sm font-semibold text-primary">ISO-8601 instant</label>
-              <input id="timezone-converter-instant" value={instant} onChange={event => setInstant(event.target.value)} className={fieldClass} autoComplete="off" spellCheck={false} placeholder="2024-06-15T12:00:00Z" />
-              <p className="mt-2 text-xs leading-5 text-secondary">Include an explicit UTC offset: Z or ±HH:MM. Seconds are optional; fractional seconds may contain up to three digits.</p>
+              <input id="timezone-converter-instant" value={instant} onChange={event => setInstant(event.target.value)} className={fieldClass} autoComplete="off" spellCheck={false} placeholder="2024-06-15T12:00:00Z" maxLength={29} required aria-describedby="timezone-converter-instant-help" />
+              <p id="timezone-converter-instant-help" className="mt-2 text-xs leading-5 text-secondary">Include an explicit UTC offset: Z or ±HH:MM. Seconds are optional; fractional seconds may contain up to three digits. Calendar years 0001–9999 are supported.</p>
             </div>
             <div>
               <label htmlFor="timezone-converter-from" className="mb-2 block text-sm font-semibold text-primary">Source IANA time zone</label>
-              <input id="timezone-converter-from" value={fromTimeZone} onChange={event => setFromTimeZone(event.target.value)} className={fieldClass} autoComplete="off" spellCheck={false} placeholder="UTC" />
+              <input id="timezone-converter-from" value={fromTimeZone} onChange={event => setFromTimeZone(event.target.value)} className={fieldClass} autoComplete="off" spellCheck={false} placeholder="UTC" maxLength={128} required aria-describedby="timezone-converter-zone-help" />
             </div>
             <div className="flex items-end justify-center pb-3 text-secondary" aria-hidden="true"><i className="fa-solid fa-arrow-right-long" /></div>
             <div>
               <label htmlFor="timezone-converter-to" className="mb-2 block text-sm font-semibold text-primary">Target IANA time zone</label>
-              <input id="timezone-converter-to" value={toTimeZone} onChange={event => setToTimeZone(event.target.value)} className={fieldClass} autoComplete="off" spellCheck={false} placeholder="America/New_York" />
+              <input id="timezone-converter-to" value={toTimeZone} onChange={event => setToTimeZone(event.target.value)} className={fieldClass} autoComplete="off" spellCheck={false} placeholder="America/New_York" maxLength={128} required aria-describedby="timezone-converter-zone-help" />
             </div>
           </div>
-          <p className="mt-3 text-xs leading-5 text-secondary">This converter runs locally with the browser’s Intl time-zone database. It does not make network requests. Daylight-saving status is inferred from offsets observed across the instant’s UTC calendar year.</p>
+          <p id="timezone-converter-zone-help" className="mt-3 text-xs leading-5 text-secondary">Use a time-zone name supported by this browser’s Intl database (up to 128 characters). Conversion is local and makes no network requests. DST is reported only when seasonal names identify it; an offset change alone may be a political clock change and can produce an undetermined status.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="submit" className={buttonClass}>Convert instant</button>
             <button type="button" onClick={clear} className="rounded-lg border border-border px-4 py-2 text-sm transition hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus">Clear</button>
