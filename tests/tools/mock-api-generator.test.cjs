@@ -47,6 +47,23 @@ test('adds IDs only at the root and replaces any root property with the same nam
   assert.equal(source.id, 'template')
 })
 
+test('writes incremental IDs at nested paths and creates missing plain-object containers', () => {
+  const existing = JSON.parse(run(input({ profile: { active: true, id: 'old' } }), { count: '2', wrapper: '', idField: 'profile.id' }))
+  assert.deepEqual(existing, [
+    { profile: { active: true, id: 1 } },
+    { profile: { active: true, id: 2 } },
+  ])
+  const created = JSON.parse(run('{}', { count: '1', wrapper: '', idField: 'account.owner.id' }))
+  assert.deepEqual(created, [{ account: { owner: { id: 1 } } }])
+})
+
+test('rejects nested ID paths through non-objects and safely handles prototype-named path segments', () => {
+  assert.throws(() => run('{"profile":null}', { idField: 'profile.id' }), /cannot continue through "profile".*plain object/i)
+  const result = JSON.parse(run('{}', { count: '1', wrapper: '', idField: '__proto__.polluted' }))
+  assert.equal(result[0].__proto__.polluted, 1)
+  assert.equal(Object.prototype.polluted, undefined)
+})
+
 test('an empty wrapper returns a raw array and an empty idField omits IDs', () => {
   const result = JSON.parse(run(input(template), { count: '2', wrapper: '', idField: '' }))
   assert.ok(Array.isArray(result))
@@ -90,6 +107,8 @@ test('validates options, counts, names, and control characters', () => {
   assert.throws(() => run('{}', { count: '1.5' }), /count must be an integer/i)
   assert.throws(() => run('{}', { wrapper: 'w'.repeat(65) }), /wrapper must be no more than 64/i)
   assert.throws(() => run('{}', { idField: 'i'.repeat(65) }), /idField must be no more than 64/i)
+  assert.throws(() => run('{}', { idField: 'profile..id' }), /path segments cannot be empty/i)
+  assert.throws(() => run('{}', { idField: Array(21).fill('x').join('.') }), /no more than 20 path segments/i)
   assert.throws(() => run('{}', { wrapper: 'bad\nname' }), /wrapper cannot contain control characters/i)
   assert.throws(() => run('{}', { idField: 'bad\u0085name' }), /idField cannot contain control characters/i)
   assert.throws(() => run('{}', { wrapper: 'meta' }), /reserved/i)

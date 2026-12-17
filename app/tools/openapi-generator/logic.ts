@@ -7,8 +7,9 @@ const MAX_INPUT_LENGTH = 100_000
 const MAX_OUTPUT_BYTES = 1_000_000
 const MAX_SCHEMA_DEPTH = 16
 const MAX_SCHEMA_NODES = 20_000
-const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options'])
+const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'])
 const REFERENCE_KEYS = new Set(['$ref', '$dynamicRef', '$recursiveRef'])
+const PARAMETER_LOCATIONS = new Set(['path', 'query', 'header', 'cookie'])
 
 /** Generate an OpenAPI 3.1 JSON document from a bounded, local JSON description. */
 export function generateOpenApi(input: string, options: ToolOptions = {}): string {
@@ -51,7 +52,7 @@ export function generateOpenApi(input: string, options: ToolOptions = {}): strin
   const seenPathTemplates = new Map<string, string>()
   const endpoints = rawEndpoints.map((rawEndpoint, index) => {
     const endpoint = requireObject(rawEndpoint, `endpoints[${index}] must be an object.`)
-    assertOnlyKeys(endpoint, ['path', 'method', 'summary', 'responseDescription', 'responseSchema'], `endpoints[${index}]`)
+    assertOnlyKeys(endpoint, ['path', 'method', 'summary', 'responseDescription', 'responseSchema', 'parameters'], `endpoints[${index}]`)
     const path = requireText(endpoint.path, `endpoints[${index}].path`, 512, true)
     if (!path.startsWith('/') || path.includes('?') || path.includes('#')) {
       throw new Error(`endpoints[${index}].path must start with / and cannot contain a query or fragment.`)
@@ -67,7 +68,7 @@ export function generateOpenApi(input: string, options: ToolOptions = {}): strin
     const methodText = requireText(endpoint.method, `endpoints[${index}].method`, 16, true)
     const method = methodText.toLowerCase()
     if (!METHODS.has(method)) {
-      throw new Error(`Invalid HTTP method in endpoints[${index}].method. Use GET, POST, PUT, PATCH, DELETE, HEAD, or OPTIONS.`)
+      throw new Error(`Invalid HTTP method in endpoints[${index}].method. Use GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, or TRACE.`)
     }
     const operationKey = `${method}\u0000${path}`
     if (seenOperations.has(operationKey)) {
@@ -79,8 +80,49 @@ export function generateOpenApi(input: string, options: ToolOptions = {}): strin
     const responseDescription = requireText(endpoint.responseDescription, `endpoints[${index}].responseDescription`, 256, true)
     const responseSchema = requireObject(endpoint.responseSchema, `endpoints[${index}].responseSchema must be a JSON Schema object.`)
     validateResponseSchema(responseSchema, index)
+    const rawParameters = endpoint.parameters === undefined ? [] : requireArray(endpoint.parameters, `endpoints[${index}].parameters`)
+    if (rawParameters.length > 50) {
+      throw new Error(`endpoints[${index}].parameters cannot contain more than 50 items.`)
+    }
+    const parameters: Array<{ name: string; in: string; required: boolean; description?: string; schema: JsonObject }> = pathParameters.map(name => ({
+      name,
+      in: 'path',
+      required: true,
+      schema: { type: 'string' },
+    }))
+    const seenParameters = new Set<string>()
+    rawParameters.forEach((rawParameter, parameterIndex) => {
+      const field = `endpoints[${index}].parameters[${parameterIndex}]`
+      const parameter = requireObject(rawParameter, `${field} must be an object.`)
+      assertOnlyKeys(parameter, ['name', 'in', 'required', 'description', 'schema'], field)
+      const name = requireText(parameter.name, `${field}.name`, 128, true)
+      const location = requireText(parameter.in, `${field}.in`, 16, true).toLowerCase()
+      if (!PARAMETER_LOCATIONS.has(location)) {
+        throw new Error(`${field}.in must be path, query, header, or cookie.`)
+      }
+      if (!/^[^\s]+$/.test(name)) throw new Error(`${field}.name cannot contain whitespace.`)
+      const duplicateName = location === 'header' ? name.toLowerCase() : name
+      const identity = `${location}\u0000${duplicateName}`
+      if (seenParameters.has(identity)) throw new Error(`${field} duplicates the ${location} parameter ${name}.`)
+      seenParameters.add(identity)
 
-    return { path, method, summary, responseDescription, responseSchema, pathParameters }
+      const matchesPath = pathParameters.includes(name)
+      if (location === 'path' && !matchesPath) {
+        throw new Error(`${field} refers to path parameter ${name}, which is not present in ${path}.`)
+      }
+      const required = parameter.required === undefined ? location === 'path' : parameter.required
+      if (typeof required !== 'boolean') throw new Error(`${field}.required must be a boolean.`)
+      if (location === 'path' && !required) throw new Error(`${field}.required must be true for path parameters.`)
+      const description = parameter.description === undefined ? undefined : requireText(parameter.description, `${field}.description`, 1_000)
+      const schema = parameter.schema === undefined ? { type: 'string' } : requireObject(parameter.schema, `${field}.schema must be a JSON Schema object.`)
+      validateResponseSchema(schema, index)
+      const normalized = { name, in: location, required, ...(description ? { description } : {}), schema }
+      const inferredIndex = location === 'path' ? parameters.findIndex(item => item.name === name && item.in === 'path') : -1
+      if (inferredIndex >= 0) parameters[inferredIndex] = normalized
+      else parameters.push(normalized)
+    })
+
+    return { path, method, summary, responseDescription, responseSchema, parameters }
   })
 
   const paths: Record<string, Record<string, unknown>> = Object.create(null) as Record<string, Record<string, unknown>>
@@ -99,14 +141,7 @@ export function generateOpenApi(input: string, options: ToolOptions = {}): strin
     }
     paths[endpoint.path][endpoint.method] = {
       summary: endpoint.summary,
-      ...(endpoint.pathParameters.length > 0 ? {
-        parameters: endpoint.pathParameters.map(name => ({
-          name,
-          in: 'path',
-          required: true,
-          schema: { type: 'string' },
-        })),
-      } : {}),
+      ...(endpoint.parameters.length > 0 ? { parameters: endpoint.parameters } : {}),
       responses: { '200': response },
     }
   }

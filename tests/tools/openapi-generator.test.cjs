@@ -29,7 +29,7 @@ const sample = {
 const input = (value = sample) => JSON.stringify(value)
 const clone = value => JSON.parse(JSON.stringify(value))
 
-test('openapi-generator is implemented and connected to UniversalTool with its canonical slug', () => {
+test('openapi-generator is implemented with a dedicated endpoint builder and canonical fields', () => {
   assert.equal(tool.id, 'openapi-generator')
   assert.equal(tool.href, '/openapi-generator')
   assert.equal(tool.status, 'implemented')
@@ -37,7 +37,11 @@ test('openapi-generator is implemented and connected to UniversalTool with its c
   assert.equal(tool.outputExtension, 'json')
   assert.ok(tool.exampleInput.length > 0)
   const component = fs.readFileSync(require.resolve('../../app/tools/openapi-generator/Tool.tsx'), 'utf8')
-  assert.match(component, /<UniversalTool\s+tool=\{tool\}\s+slug="openapi-generator"\s*\/>/)
+  assert.doesNotMatch(component, /UniversalTool/)
+  assert.match(component, /API details/)
+  assert.match(component, /Operation parameters/)
+  assert.match(component, /Response JSON Schema/)
+  assert.match(component, /Generate OpenAPI JSON/)
 })
 
 test('generates an OpenAPI 3.1 JSON document with the endpoint response schema', () => {
@@ -113,6 +117,47 @@ test('generates required path parameters and rejects malformed or equivalent tem
   equivalent.endpoints[0].path = '/users/{id}'
   equivalent.endpoints.push({ ...equivalent.endpoints[0], path: '/users/{userId}' })
   assert.throws(() => run(input(equivalent)), /treats these paths as identical/i)
+})
+
+test('emits typed path, query, header, and cookie parameters and supports TRACE', () => {
+  const withParameters = clone(sample)
+  withParameters.endpoints[0].path = '/users/{userId}'
+  withParameters.endpoints[0].method = 'TRACE'
+  withParameters.endpoints[0].parameters = [
+    { name: 'userId', in: 'path', required: true, description: 'User key', schema: { type: 'integer' } },
+    { name: 'include', in: 'query', required: false, schema: { type: 'boolean' } },
+    { name: 'X-Trace-Id', in: 'header', required: true, schema: { type: 'string' } },
+    { name: 'session', in: 'cookie', required: false, schema: { type: 'string' } },
+  ]
+
+  const document = JSON.parse(run(input(withParameters)))
+  const operation = document.paths['/users/{userId}'].trace
+  assert.deepEqual(operation.parameters, [
+    { name: 'userId', in: 'path', required: true, description: 'User key', schema: { type: 'integer' } },
+    { name: 'include', in: 'query', required: false, schema: { type: 'boolean' } },
+    { name: 'X-Trace-Id', in: 'header', required: true, schema: { type: 'string' } },
+    { name: 'session', in: 'cookie', required: false, schema: { type: 'string' } },
+  ])
+})
+
+test('rejects duplicate, invalid-location, undeclared, and optional path parameters', () => {
+  const duplicate = clone(sample)
+  duplicate.endpoints[0].parameters = [
+    { name: 'q', in: 'query' },
+    { name: 'q', in: 'query' },
+  ]
+  assert.throws(() => run(input(duplicate)), /duplicates the query parameter/i)
+
+  for (const invalidCase of [
+    { path: '/users/{id}', parameters: [{ name: 'x', in: 'body' }] },
+    { path: '/users', parameters: [{ name: 'id', in: 'path', required: true }] },
+    { path: '/users/{id}', parameters: [{ name: 'id', in: 'path', required: false }] },
+  ]) {
+    const invalid = clone(sample)
+    invalid.endpoints[0].path = invalidCase.path
+    invalid.endpoints[0].parameters = invalidCase.parameters
+    assert.throws(() => run(input(invalid)), /must be path, query, header, or cookie|not present|must be true/i)
+  }
 })
 
 test('does not generate a response body for HEAD operations', () => {

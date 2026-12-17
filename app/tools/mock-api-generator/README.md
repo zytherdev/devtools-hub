@@ -2,7 +2,7 @@
 
 **Status:** Implemented
 
-Generates JSON fixtures locally from a JSON template object. Each record receives an independent copy of the input data and, optionally, a root field with an incremental identifier. The tool does not create or host HTTP endpoints.
+Generates JSON fixtures locally from a JSON template object. Each record receives an independent copy of the input data and, optionally, a root or nested field with an incremental identifier. The tool does not create or host HTTP endpoints.
 
 ## Usage
 
@@ -37,9 +37,9 @@ All options are strings and are optional:
 
 - `count` (default `"3"`): number of records; must be an integer from `1` to `100`.
 - `wrapper` (default `"data"`): property that contains the array; can be empty to return the raw array.
-- `idField` (default `"id"`): root property that receives incremental numbers from `1` to `count`. If empty, no identifier is added. If this property already exists in the template, its value is replaced in the records, without changing identically named nested properties.
+- `idField` (default `"id"`): property path that receives incremental numbers from `1` to `count`. Use dots for nesting, such as `"profile.id"`; missing intermediate objects are created. If the destination already exists, its value is replaced. A path cannot pass through a primitive, array, or `null`. If empty, no identifier is added.
 
-Unknown options are rejected. `wrapper` and `idField` accept up to 64 characters and cannot contain control characters.
+Unknown options are rejected. `wrapper` and `idField` accept up to 64 characters and cannot contain control characters. An `idField` path can have at most 20 non-empty segments.
 
 ## Validation and security
 

@@ -37,12 +37,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   for (let index = 1; index <= settings.count; index++) {
     const record = JSON.parse(JSON.stringify(parsed)) as JsonObject
     if (settings.idField) {
-      Object.defineProperty(record, settings.idField, {
-        value: index,
-        enumerable: true,
-        configurable: true,
-        writable: true,
-      })
+      setIdentifier(record, settings.idField, index)
     }
     records.push(record)
   }
@@ -76,10 +71,44 @@ function validateOptions(options: ToolOptions): { count: number; wrapper: string
   }
   const wrapper = validateOptionText(options.wrapper ?? 'data', 'wrapper')
   const idField = validateOptionText(options.idField ?? 'id', 'idField')
+  if (idField && idField.split('.').length > MAX_JSON_DEPTH) {
+    throw new Error(`idField may contain no more than ${MAX_JSON_DEPTH} path segments.`)
+  }
+  if (idField && idField.split('.').some(segment => segment.length === 0)) {
+    throw new Error('idField path segments cannot be empty.')
+  }
   if (wrapper === 'meta') {
     throw new Error('wrapper cannot be "meta" because that name is reserved for output metadata.')
   }
   return { count, wrapper, idField }
+}
+
+function setIdentifier(record: JsonObject, path: string, identifier: number): void {
+  const segments = path.split('.')
+  let current = record
+  for (let index = 0; index < segments.length - 1; index++) {
+    const segment = segments[index]
+    if (!Object.hasOwn(current, segment)) {
+      Object.defineProperty(current, segment, {
+        value: {},
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      })
+    }
+    const next = current[segment]
+    if (!isPlainObject(next)) {
+      throw new Error(`idField path "${path}" cannot continue through "${segments.slice(0, index + 1).join('.')}" because it is not a plain object.`)
+    }
+    current = next
+  }
+
+  Object.defineProperty(current, segments[segments.length - 1], {
+    value: identifier,
+    enumerable: true,
+    configurable: true,
+    writable: true,
+  })
 }
 
 function validateOptionText(value: string, name: string): string {

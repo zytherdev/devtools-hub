@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'openapi-generator',
   name: 'OpenAPI Generator',
-  description: 'Generate an OpenAPI 3.1 JSON specification from endpoints and response schemas.',
+  description: 'Build an OpenAPI 3.1 JSON specification with endpoints, typed parameters, and response schemas.',
   icon: 'fa-solid fa-file-code',
   color: '#10b981',
   badge: '',

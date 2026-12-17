@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'mock-api-generator',
   name: 'Mock API Generator',
-  description: 'Generate JSON fixtures from a template object, with incremental identifiers and a configurable wrapper.',
+  description: 'Generate JSON fixtures from a template object, with incremental identifiers at root or nested paths and a configurable wrapper.',
   icon: 'fa-solid fa-server',
   color: '#06b6d4',
   badge: '',
