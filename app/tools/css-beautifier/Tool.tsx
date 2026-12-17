@@ -90,7 +90,7 @@ export default function CSSBeautifier() {
       <button type="button" onClick={() => { setInput(tool.exampleInput); setOutput(''); setError(''); setMessage('Example CSS loaded.') }} className="btn btn-outline text-sm">Load example</button>
       <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} className="btn btn-outline text-sm disabled:opacity-60">Open .css or .txt</button>
       <input ref={fileInput} type="file" accept=".css,.txt,text/css,text/plain" aria-label="Choose a CSS or TXT file" className="sr-only" onChange={event => void loadFile(event.target.files?.[0])} />
-      <p className="min-w-0 flex-1 text-xs leading-relaxed text-secondary">Files are read locally in your browser. Input is limited to {MAX_CSS_INPUT_LENGTH.toLocaleString()} JavaScript characters.</p>
+      <p className="width-full md:width-auto text-xs leading-relaxed text-secondary">Files are read locally in your browser. Input is limited to {MAX_CSS_INPUT_LENGTH.toLocaleString()} JavaScript characters.</p>
     </div>
 
     <div className="grid gap-4 lg:grid-cols-2">
