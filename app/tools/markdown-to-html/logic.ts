@@ -2,13 +2,50 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!)
 }
 
+const MAX_MARKDOWN_LENGTH = 200_000
+
+function safeHref(value: string): string {
+  const href = value.trim()
+  if (!href || /[\u0000-\u001f\u007f]/.test(href)) return '#'
+  if (href.startsWith('#')) return href
+
+  // A protocol-relative URL (//host) is external, not a site-root path.
+  // Keep only unambiguous root-relative paths and reject backslash variants.
+  if (href.startsWith('/') && !href.startsWith('//') && !href.includes('\\')) return href
+
+  if (/^https?:\/\//i.test(href)) {
+    try {
+      const url = new URL(href)
+      if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname && !url.username && !url.password) {
+        return url.href
+      }
+    } catch {
+      // Invalid URLs are rendered as inert fragments below.
+    }
+    return '#'
+  }
+
+  if (/^mailto:[^\s<>]+$/i.test(href)) return href
+  return '#'
+}
+
+function unescapeInlineEntities(value: string): string {
+  return value.replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g, entity => ({
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'"
+  })[entity]!)
+}
+
 function markdownInline(line: string): string {
   let html = escapeHtml(line)
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label: string, href: string) => {
-      const safe = /^(https?:|mailto:|\/|#)/i.test(href) ? href : '#'
+      const safe = safeHref(unescapeInlineEntities(href))
       return `<a href="${escapeHtml(safe)}">${label}</a>`
     })
   return html
@@ -48,5 +85,8 @@ function markdownToHtml(markdown: string): string {
 export function run(input: string, _options: Record<string, string>): string {
   void _options
   if (!input.trim()) throw new Error('Paste Markdown to convert.')
+  if (input.length > MAX_MARKDOWN_LENGTH) {
+    throw new Error(`Markdown is too long. The maximum input is ${MAX_MARKDOWN_LENGTH.toLocaleString('en-US')} characters.`)
+  }
   return markdownToHtml(input)
 }

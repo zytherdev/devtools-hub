@@ -22,3 +22,28 @@ test('Markdown converter renders structure while escaping raw HTML', () => {
   assert.match(output, /&lt;script&gt;/)
   assert.doesNotMatch(output, /<script>/)
 })
+
+test('Markdown links allow supported destinations and neutralize ambiguous or unsafe URLs', () => {
+  const output = run([
+    '[web](https://example.com/path?a=1&b=2)',
+    '[local](/docs/start)',
+    '[anchor](#section)',
+    '[mail](mailto:help@example.com)',
+    '[protocol-relative](//example.com/path)',
+    '[backslash](/\\\\example.com/path)',
+    '[script](javascript:alert(1))',
+    '[credentials](https://user:pass@example.com/)'
+  ].join('\n'), {})
+
+  assert.match(output, /href="https:\/\/example\.com\/path\?a=1&amp;b=2"/)
+  assert.match(output, /href="\/docs\/start"/)
+  assert.match(output, /href="#section"/)
+  assert.match(output, /href="mailto:help@example\.com"/)
+  assert.equal((output.match(/href="#"/g) || []).length, 4)
+  assert.doesNotMatch(output, /href="\/\/example\.com/)
+})
+
+test('Markdown converter enforces its documented maximum input length', () => {
+  assert.doesNotThrow(() => run('x'.repeat(200_000), {}))
+  assert.throws(() => run('x'.repeat(200_001), {}), /maximum input is 200,000 characters/i)
+})

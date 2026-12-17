@@ -112,7 +112,15 @@ export async function lookupVendor(input: string, fetchImpl: FetchLike = fetch):
       headers: { Accept: 'text/plain' },
       signal: controller.signal,
     })
-    if (!response.ok) throw errorFromStatus(response.status)
+    if (!response.ok) {
+      // Do not read an error body's untrusted contents; release its stream promptly.
+      try {
+        void response.body?.cancel().catch(() => undefined)
+      } catch {
+        // A locked/already-consumed body must not mask the useful HTTP status error.
+      }
+      throw errorFromStatus(response.status)
+    }
 
     const vendor = await readBoundedText(response)
     if (!vendor || vendor.length > MAX_RESPONSE_BYTES || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(vendor)) {

@@ -92,9 +92,11 @@ function validateOptions(options: ToolOptions): { mode: Mode; target: Target } {
 
 function parseMime(value: string): { canonical: string; base: string } | null {
   if (/[\x00-\x08\x0a-\x1f\x7f]/.test(value)) return null
-  const input = value.trim()
+  // HTTP media-type OWS is limited to ASCII SP and HTAB; String.trim()/\s
+  // would incorrectly accept Unicode spacing characters in the grammar.
+  const input = value.replace(/^[ \t]+|[ \t]+$/g, '')
   const firstSemicolon = input.indexOf(';')
-  const rawBase = (firstSemicolon === -1 ? input : input.slice(0, firstSemicolon)).trim()
+  const rawBase = (firstSemicolon === -1 ? input : input.slice(0, firstSemicolon)).replace(/^[ \t]+|[ \t]+$/g, '')
   const slash = rawBase.indexOf('/')
   if (slash < 1 || slash !== rawBase.lastIndexOf('/')) return null
   const type = rawBase.slice(0, slash)
@@ -106,20 +108,20 @@ function parseMime(value: string): { canonical: string; base: string } | null {
   const seen = new Set<string>()
 
   while (cursor < input.length) {
-    while (cursor < input.length && /\s/.test(input[cursor])) cursor += 1
+    while (cursor < input.length && /[ \t]/.test(input[cursor])) cursor += 1
     if (cursor === input.length) break
     if (input[cursor] !== ';') return null
     cursor += 1
-    while (cursor < input.length && /\s/.test(input[cursor])) cursor += 1
+    while (cursor < input.length && /[ \t]/.test(input[cursor])) cursor += 1
     const nameStart = cursor
     while (cursor < input.length && /[!#$%&'*+.^_`|~0-9A-Za-z-]/.test(input[cursor])) cursor += 1
     const name = input.slice(nameStart, cursor)
     if (!name || !TOKEN.test(name) || seen.has(name.toLowerCase())) return null
     seen.add(name.toLowerCase())
-    while (cursor < input.length && /\s/.test(input[cursor])) cursor += 1
+    while (cursor < input.length && /[ \t]/.test(input[cursor])) cursor += 1
     if (input[cursor] !== '=') return null
     cursor += 1
-    while (cursor < input.length && /\s/.test(input[cursor])) cursor += 1
+    while (cursor < input.length && /[ \t]/.test(input[cursor])) cursor += 1
 
     let parameterValue = ''
     if (input[cursor] === '"') {
@@ -146,12 +148,12 @@ function parseMime(value: string): { canonical: string; base: string } | null {
       parameterValue = input.slice(start, cursor)
     } else {
       const start = cursor
-      while (cursor < input.length && input[cursor] !== ';' && !/\s/.test(input[cursor])) cursor += 1
+      while (cursor < input.length && input[cursor] !== ';' && !/[ \t]/.test(input[cursor])) cursor += 1
       parameterValue = input.slice(start, cursor)
       if (!parameterValue || !TOKEN.test(parameterValue)) return null
     }
     parameters.push(`${name.toLowerCase()}=${parameterValue}`)
-    while (cursor < input.length && /\s/.test(input[cursor])) cursor += 1
+    while (cursor < input.length && /[ \t]/.test(input[cursor])) cursor += 1
     if (cursor < input.length && input[cursor] !== ';') return null
   }
 

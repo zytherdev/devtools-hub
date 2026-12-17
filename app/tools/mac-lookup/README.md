@@ -10,7 +10,7 @@ Accepted input is a 6-hex-digit OUI or a 12-hex-digit MAC address, optionally fo
 
 A valid input is normalized to six uppercase hexadecimal digits. The tool makes one HTTPS `GET` request to the fixed endpoint `https://api.macvendors.com/{OUI}` only after the user presses **Lookup**. The path parameter contains only the first 24-bit prefix; the last three MAC bytes are never transmitted. No user-controlled host or URL is accepted. Browser credentials are omitted, caching is disabled, and the referrer is suppressed.
 
-The lookup has a 5-second timeout and a 2,048-byte response limit (checked against both the declared length and streamed bytes). HTTP 404, HTTP 429, other HTTP failures, timeouts, network/CORS failures, oversized bodies, and invalid responses have distinct user-facing errors. Browser CORS behavior depends on the provider's response headers and the current browser/network; blocked cross-origin requests are reported as network/CORS failures.
+The lookup has a 5-second timeout and a 2,048-byte response limit (checked against both the declared length and streamed bytes). HTTP 404, HTTP 429, other HTTP failures, timeouts, network/CORS failures, oversized bodies, and invalid responses have distinct user-facing errors. HTTP error response bodies are discarded without reading their contents. Browser CORS behavior depends on the provider's response headers and the current browser/network; blocked cross-origin requests are reported as network/CORS failures.
 
 ## Provider, privacy, and limits
 

@@ -25,6 +25,9 @@ test('looks up common MIME values case-insensitively and accepts parameters', ()
   assert.equal(result.mimeType, 'application/json')
   assert.deepEqual(result.extensions, ['json', 'map'])
 
+  const withAsciiWhitespace = parse(run(' \ttext/plain \t; \tcharset \t= \tutf-8\t ', { target: 'mime' }))
+  assert.equal(withAsciiWhitespace.valid, true)
+
   const withQuotedValue = parse(run('text/plain; title="a; b"', { target: 'mime', mode: 'validate' }))
   assert.equal(withQuotedValue.valid, true)
   assert.equal(withQuotedValue.mimeType, 'text/plain; title="a; b"')
@@ -47,7 +50,7 @@ test('distinguishes valid but unknown values from malformed syntax', () => {
   assert.equal(unknownExtension.known, false)
   assert.equal(unknownExtension.mimeType, null)
 
-  for (const malformed of ['text', '*/json', 'text/plain; charset', 'text/plain; a=1; A=2', 'text/plain; x="unterminated', 'text/plain\n; charset=utf-8']) {
+  for (const malformed of ['text', '*/json', 'text/plain; charset', 'text/plain; a=1; A=2', 'text/plain; x="unterminated', 'text/plain\n; charset=utf-8', 'text/plain\u00a0; charset=utf-8', 'text/plain;\u00a0charset=utf-8', 'text/plain; charset\u2003=utf-8']) {
     assert.throws(() => run(malformed, { target: 'mime' }), /Invalid MIME type syntax/)
   }
   assert.throws(() => run('bad extension!', { target: 'extension' }), /Invalid extension syntax/)

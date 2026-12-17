@@ -73,6 +73,17 @@ test('maps provider not-found and rate-limit statuses explicitly', async () => {
   await assert.rejects(lookupVendor('001122', async () => new Response('', { status: 503 })), error => error.code === 'provider' && /503/.test(error.message))
 })
 
+test('discards untrusted HTTP error bodies instead of leaving their streams open', async () => {
+  let bodyCanceled = false
+  const response = new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('private provider error detail')) },
+    cancel() { bodyCanceled = true },
+  }), { status: 503 })
+
+  await assert.rejects(lookupVendor('001122', async () => response), error => error.code === 'provider' && /503/.test(error.message))
+  assert.equal(bodyCanceled, true)
+})
+
 test('reports network/CORS failures distinctly', async () => {
   await assert.rejects(lookupVendor('001122', async () => { throw new TypeError('Failed to fetch') }), error => error.code === 'network' && /CORS/.test(error.message))
 })
