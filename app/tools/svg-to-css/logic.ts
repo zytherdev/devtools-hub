@@ -90,6 +90,8 @@ function readName(source: string, start: number): { name: string; end: number } 
  * DTDs/external entities and namespace binding/conformance are intentionally unsupported.
  */
 function inspectSVG(source: string): { rootAttributes: Map<string, string> } {
+  // A decoded UTF-8 BOM is an XML encoding signature, not character data before the root.
+  if (source.charCodeAt(0) === 0xfeff) source = source.slice(1)
   validateXMLCharacters(source)
   const stack: string[] = []
   let index = 0

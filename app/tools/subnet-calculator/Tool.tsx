@@ -33,7 +33,7 @@ export default function Tool() {
         ['IP version', 'IPv4'],
         ['Prefix length', `/${result.prefixLength}`],
         ['Network address', result.networkAddress],
-        ['Broadcast address', result.broadcastAddress],
+        [result.prefixLength <= 30 ? 'Broadcast address' : 'Range end (no broadcast for /31 or /32)', result.broadcastAddress],
         ['Subnet mask', result.subnetMask],
         ['Wildcard mask', result.wildcardMask],
         ['First usable address', result.firstUsableAddress],
@@ -41,7 +41,7 @@ export default function Tool() {
         ['Total addresses', result.totalAddresses],
         ['Usable host count', result.usableHostCount],
         ['Input is network address', result.isNetworkAddress ? 'Yes' : 'No'],
-        ['Input is broadcast address', result.isBroadcastAddress ? 'Yes' : 'No'],
+        ['Input is broadcast address', result.prefixLength <= 30 ? (result.isBroadcastAddress ? 'Yes' : 'No') : 'Not applicable for /31 or /32'],
       ]
     : result
       ? [
@@ -86,7 +86,7 @@ export default function Tool() {
                 }
               }}
               className="w-full rounded-lg border border-border bg-input px-3 py-3 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
-              aria-describedby="subnet-cidr-help"
+              aria-describedby={error ? 'subnet-cidr-help subnet-cidr-error' : 'subnet-cidr-help'}
               aria-invalid={Boolean(error)}
             />
             <p id="subnet-cidr-help" className="mt-2 text-xs text-secondary">
@@ -107,23 +107,25 @@ export default function Tool() {
         </form>
       </ToolPanel>
 
-      {error && <p role="alert" className="rounded-lg border border-red-300/50 bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
+      {error && <p id="subnet-cidr-error" role="alert" className="rounded-lg border border-red-300/50 bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
 
       {result && (
-        <ToolPanel className="p-4 sm:p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-primary">IPv{result.version} subnet results</h2>
-            <span className="rounded-full bg-primary px-3 py-1 text-xs text-white">{result.input}</span>
-          </div>
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {fields.map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-lg border border-border bg-input px-3 py-2">
-                <dt className="text-xs text-secondary">{label}</dt>
-                <dd className="mt-1 break-all font-mono text-sm text-primary">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </ToolPanel>
+        <section aria-live="polite" aria-labelledby="subnet-results-heading">
+          <ToolPanel className="p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="subnet-results-heading" className="font-semibold text-primary">IPv{result.version} subnet results</h2>
+              <span className="rounded-full bg-primary px-3 py-1 text-xs text-white">{result.input}</span>
+            </div>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {fields.map(([label, value]) => (
+                <div key={label} className="min-w-0 rounded-lg border border-border bg-input px-3 py-2">
+                  <dt className="text-xs text-secondary">{label}</dt>
+                  <dd className="mt-1 break-all font-mono text-sm text-primary">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </ToolPanel>
+        </section>
       )}
 
       <p role="status" className="text-xs text-secondary">

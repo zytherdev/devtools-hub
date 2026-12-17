@@ -64,11 +64,16 @@ test('handles IPv4 /0, /31, and /32 boundaries without 32-bit number overflow', 
   assert.equal(pointToPoint.usableHostCount, '2')
   assert.equal(pointToPoint.firstUsableAddress, '192.0.2.0')
   assert.equal(pointToPoint.lastUsableAddress, '192.0.2.1')
+  assert.equal(pointToPoint.broadcastAddress, '192.0.2.1') // retained range-end field for result-shape compatibility
+  assert.equal(pointToPoint.isBroadcastAddress, false)
+  assert.equal(calculate('192.0.2.1/31').isBroadcastAddress, false)
   const single = calculate('203.0.113.9/32')
   assert.equal(single.totalAddresses, '1')
   assert.equal(single.usableHostCount, '1')
   assert.equal(single.firstUsableAddress, '203.0.113.9')
   assert.equal(single.lastUsableAddress, '203.0.113.9')
+  assert.equal(single.broadcastAddress, '203.0.113.9') // retained range-end field for result-shape compatibility
+  assert.equal(single.isBroadcastAddress, false)
 })
 
 test('calculates compressed and full IPv6 prefixes, including 128-bit boundaries', () => {
@@ -122,6 +127,8 @@ test('UI is connected to the dynamic slug, exposes CIDR calculation controls, an
   assert.match(toolSource, /Calculate subnet/)
   assert.match(toolSource, /Load example/)
   assert.match(toolSource, /Clear/)
+  assert.match(toolSource, /aria-live="polite"/)
+  assert.match(toolSource, /Not applicable for \/31 or \/32/)
   assert.match(logicSource, /export function calculate/)
   assert.doesNotMatch(toolSource + logicSource, /fetch\s*\(|XMLHttpRequest|node:child_process|execSync|spawnSync/)
 })

@@ -6,7 +6,7 @@ Convert text locally between nine formats: `camel`, `pascal`, `snake`, `kebab`, 
 
 ## Input and options
 
-The input can contain up to 100,000 characters. The loadable example is:
+The input can contain up to 100,000 Unicode code points. A supplementary-plane symbol such as an emoji counts as one code point; a base character followed by combining marks counts as multiple code points. The loadable example is:
 
 ~~~text
 Hello, World! review 2:Text
@@ -34,7 +34,7 @@ In word-forming modes, Unicode letters and numbers are recognized, including acc
 
 ## Validation and privacy
 
-Inputs longer than 100,000 characters, invalid modes, and options other than `mode` return a validation error. No network requests are made: processing occurs locally in the browser.
+Inputs longer than 100,000 Unicode code points, invalid modes, and options other than `mode` return a validation error. No network requests are made: processing occurs locally in the browser.
 
 ## Contribution files
 

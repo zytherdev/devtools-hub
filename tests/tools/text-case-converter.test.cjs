@@ -84,8 +84,14 @@ test('invalid modes and malformed options are rejected', () => {
   assert.throws(() => run('hello', null), /options must be an object/i)
 })
 
-test('input length limit accepts exactly 100,000 characters and rejects longer input', () => {
+test('input length limit accepts exactly 100,000 code points and rejects longer input', () => {
   assert.equal(MAX_INPUT_LENGTH, 100_000)
   assert.equal(run('a'.repeat(MAX_INPUT_LENGTH), { mode: 'lower' }).length, MAX_INPUT_LENGTH)
   assert.throws(() => run('a'.repeat(MAX_INPUT_LENGTH + 1), { mode: 'lower' }), /100,000.*limit/i)
+})
+
+test('input length limit counts Unicode code points rather than UTF-16 code units', () => {
+  const withinLimit = '😀'.repeat(MAX_INPUT_LENGTH)
+  assert.equal(run(withinLimit, { mode: 'lower' }), withinLimit)
+  assert.throws(() => run(`${withinLimit}😀`, { mode: 'lower' }), /100,000.*code-point limit/i)
 })

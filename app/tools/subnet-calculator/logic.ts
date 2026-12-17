@@ -204,7 +204,8 @@ export function calculate(input: string): SubnetResult {
       totalAddresses: total.toString(),
       usableHostCount: usable.toString(),
       isNetworkAddress: addressValue === network,
-      isBroadcastAddress: addressValue === broadcast,
+      // /31 point-to-point links and /32 host routes have no broadcast address.
+      isBroadcastAddress: prefixLength <= 30 && addressValue === broadcast,
     }
   }
 

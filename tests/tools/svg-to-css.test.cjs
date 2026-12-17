@@ -87,6 +87,16 @@ test('requires one SVG root and dimensions', () => {
   assert.equal(implementation.isValidSVG('<svg viewBox=""/>'), false)
 })
 
+test('accepts an initial XML BOM without rejecting valid U+FEFF content', () => {
+  const withBOM = `\uFEFF${svg}`
+  const withBOMAndDeclaration = `\uFEFF<?xml version="1.0"?>${svg}`
+
+  assert.equal(implementation.isValidSVG(withBOM), true)
+  assert.equal(implementation.isValidSVG(withBOMAndDeclaration), true)
+  assert.match(implementation.run(withBOM, { format: 'url' }), /^url\("data:image\/svg\+xml,/)
+  assert.equal(implementation.isValidSVG(`<svg viewBox="0 0 1 1">\uFEFF</svg>`), true)
+})
+
 test('enforces the input limit before conversion', () => {
   const atLimit = svg + ' '.repeat(implementation.MAX_SVG_INPUT_LENGTH - svg.length)
   assert.equal(atLimit.length, implementation.MAX_SVG_INPUT_LENGTH)

@@ -116,7 +116,13 @@ function validateOptions(options: ToolOptions): CaseMode {
 export function run(input: string, options: ToolOptions = {}): string {
   if (typeof input !== 'string') throw new Error('Input must be a string.')
   if (input.length > MAX_INPUT_LENGTH) {
-    throw new Error(`Input exceeds the ${MAX_INPUT_LENGTH.toLocaleString('en-US')}-character limit.`)
+    let codePointCount = 0
+    for (const _codePoint of input) {
+      codePointCount += 1
+      if (codePointCount > MAX_INPUT_LENGTH) {
+        throw new Error(`Input exceeds the ${MAX_INPUT_LENGTH.toLocaleString('en-US')}-code-point limit.`)
+      }
+    }
   }
 
   const mode = validateOptions(options)
