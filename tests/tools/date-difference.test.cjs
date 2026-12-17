@@ -1,9 +1,12 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { readFileSync } = require('node:fs')
+const path = require('node:path')
 require('../register-ts.cjs')
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const { tool } = require('../../app/tools/date-difference/definition.ts')
 const { run } = require('../../app/tools/date-difference/logic.ts')
+const toolSource = readFileSync(path.join(__dirname, '../../app/tools/date-difference/Tool.tsx'), 'utf8')
 
 function calculate(start, end, options = {}) {
   return JSON.parse(run(JSON.stringify({ start, end }), options))
@@ -15,6 +18,18 @@ test('date-difference is implemented and exposes the dynamic route metadata', ()
   assert.equal(tool.status, 'implemented')
   assert.equal(tool.badge, '')
   assert.equal(Object.keys(tool.defaultOptions).length, 0)
+})
+
+test('the UI supports keyboard submission and clears stale results when either date changes', () => {
+  assert.match(toolSource, /<form[\s\S]*?onSubmit=\{event => \{\s*event\.preventDefault\(\)\s*calculate\(\)/)
+  assert.match(toolSource, /<button type="submit"/)
+  assert.match(toolSource, /function updateStart\(value: string\) \{\s*setStart\(value\)\s*setOutput\(''\)\s*setError\(''\)\s*\}/)
+  assert.match(toolSource, /function updateEnd\(value: string\) \{\s*setEnd\(value\)\s*setOutput\(''\)\s*setError\(''\)\s*\}/)
+  assert.match(toolSource, /aria-invalid=\{startInvalid \|\| undefined\}/)
+  assert.match(toolSource, /aria-invalid=\{endInvalid \|\| undefined\}/)
+  assert.match(toolSource, /aria-describedby=\{startDescription\}/)
+  assert.match(toolSource, /aria-describedby=\{endDescription\}/)
+  assert.match(toolSource, /id="date-difference-error"[^>]*role="alert"/)
 })
 
 test('date-only inputs mean UTC midnight and produce calendar plus elapsed units', () => {

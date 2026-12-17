@@ -90,3 +90,13 @@ test('rejects values outside the safe JSON-number precision range', () => {
   const result = JSON.parse(implementation.run('999999999999999', { rate: '1', precision: '2' }))
   assert.equal(result.result, 999999999999999)
 })
+
+test('rejects impossible calendar dates in reference-rate responses', async t => {
+  t.mock.method(global, 'fetch', async () => new Response(JSON.stringify({
+    date: '2025-02-30', base: 'USD', quote: 'EUR', rate: 0.92,
+  }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  }))
+  await assert.rejects(() => implementation.fetchReferenceRate('USD', 'EUR'), /unexpected fields/)
+})

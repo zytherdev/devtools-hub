@@ -103,6 +103,12 @@ function parseCurrency(value: string | undefined, label: string, fallback: strin
   return currency.toUpperCase()
 }
 
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
 function parsePrecision(value: string | undefined): number {
   const text = value ?? '2'
   if (!/^\d+$/.test(text)) throw new Error('Option "precision" must be an integer from 0 to 6.')
@@ -185,7 +191,7 @@ export async function fetchReferenceRate(fromInput: string, toInput: string, sig
   if (
     value.base !== from || value.quote !== to ||
     typeof value.rate !== 'number' || !Number.isFinite(value.rate) || value.rate <= 0 ||
-    typeof value.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)
+    typeof value.date !== 'string' || !isCalendarDate(value.date)
   ) {
     throw new Error('Frankfurter returned a rate response with unexpected fields.')
   }

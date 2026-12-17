@@ -37,7 +37,7 @@ The calculation runs locally in the browser and does not make network requests o
 
 - [definition.ts](definition.ts): metadata, category, status, sample input, defaults, and output extension.
 - [logic.ts](logic.ts): strict ISO parsing, bounds, and calendar/time difference computation.
-- [Tool.tsx](Tool.tsx): custom UI using the shared tool panel and explicit offset-aware text fields.
+- [Tool.tsx](Tool.tsx): custom UI using the shared tool panel and explicit offset-aware text fields; the form submits by keyboard, associates field errors with invalid inputs, and clears stale results when either date is edited.
 - Focused tests: [tests/tools/date-difference.test.cjs](../../../tests/tools/date-difference.test.cjs).
 
 Run the focused test with `node --test tests/tools/date-difference.test.cjs`. The parent integration task owns shared registries and broader project checks.

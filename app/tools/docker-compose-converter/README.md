@@ -17,7 +17,7 @@ Values with single or double quotes and escapes are tokenized; the text after th
 
 ## Limitations and validation
 
-Unknown or malformed options are rejected; there is no variable expansion, interpolation, shell execution, or file reading. `--rm` is rejected because it has no faithful equivalent in the lifecycle of a Compose service. `--detach` is not emitted because detached mode has no equivalent meaning in a service definition. Only the values and options listed above are considered; other Docker options are not preserved.
+Unknown or malformed options are rejected; there is no variable expansion, interpolation, shell execution, or file reading. `--rm` is rejected because it has no faithful equivalent in the lifecycle of a Compose service. `--detach` is not emitted because detached mode has no equivalent meaning in a service definition. `--network` supports only `bridge`, `host`, `none`, and `container:<name>`; named Docker networks are rejected because this output intentionally contains no top-level network declarations. Only the values and options listed above are considered; other Docker options are not preserved.
 
 Ports must use `host:container`, `ip:host:container`, or an equivalent range, with an optional `tcp`/`udp` protocol; volumes must have an absolute destination; container names are validated. Input is limited to 12,000 characters and output to 24,000 characters. Review the generated YAML before using it, especially in production.
 

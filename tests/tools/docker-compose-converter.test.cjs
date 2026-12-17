@@ -49,6 +49,7 @@ test('maps the supported runtime, resource and metadata flags', () => {
   assert.equal(service.container_name, 'api-1')
   assert.equal(service.restart, 'unless-stopped')
   assert.equal(service.network_mode, 'host')
+  assert.equal(serviceFor('run --network container:db-1 alpine').network_mode, 'container:db-1')
   assert.equal(service.working_dir, '/srv')
   assert.equal(service.user, '1000:1000')
   assert.equal(service.hostname, 'api')
@@ -66,6 +67,13 @@ test('maps the supported runtime, resource and metadata flags', () => {
   assert.equal('detach' in service, false)
   assert.equal('networks' in parse(run('run image')), false)
   assert.throws(() => run('run --name bad/name image'), /container name/i)
+})
+
+test('rejects named Docker networks that cannot be represented by the services-only Compose output', () => {
+  assert.throws(() => run('run --network app-net alpine'), /cannot be represented.*named Docker networks are not supported/i)
+  assert.throws(() => run('run --network container:bad/name alpine'), /container name/i)
+  assert.equal(serviceFor('run --network bridge alpine').network_mode, 'bridge')
+  assert.equal(serviceFor('run --network none alpine').network_mode, 'none')
 })
 
 test('rejects --rm, unsupported flags, malformed valued and boolean options, and missing values', () => {

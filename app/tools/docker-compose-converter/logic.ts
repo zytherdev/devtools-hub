@@ -151,6 +151,16 @@ function validateCpus(value: string): number {
   return Number(value)
 }
 
+function validateNetworkMode(value: string): string {
+  if (['bridge', 'host', 'none'].includes(value)) return value
+  const containerMatch = value.match(/^container:(.+)$/)
+  if (containerMatch) {
+    validateName(containerMatch[1])
+    return value
+  }
+  throw new Error(`Network mode "${value}" cannot be represented by this Compose output. Use bridge, host, none, or container:<name>; named Docker networks are not supported.`)
+}
+
 export function run(input: string, _options: ToolOptions = {}): string {
   void _options
   if (typeof input !== 'string' || !input.trim()) throw new Error('Provide a docker run command.')
@@ -232,7 +242,7 @@ export function run(input: string, _options: ToolOptions = {}): string {
         if (!/^(?:no|always|unless-stopped|on-failure(?::\d+)?)$/.test(value)) throw new Error(`Invalid restart policy: ${value}.`)
         service.restart = value
         break
-      case 'network': service.network_mode = value; break
+      case 'network': service.network_mode = validateNetworkMode(value); break
       case 'workdir': service.working_dir = value; break
       case 'user': service.user = value; break
       case 'hostname': service.hostname = value; break
