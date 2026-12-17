@@ -32,6 +32,7 @@ Defaults are not the complete API contract. [logic.ts](logic.ts) defines accepte
 
 The current transformation runs in the browser and does not intentionally upload tool input. Standard site hosting and asset requests are described in the project privacy page. Review the logic and tests before using sensitive data.
 This operates on a URL component using encodeURIComponent/decodeURIComponent; it does not parse, normalize, or validate a complete URL.
+The decoder preserves literal `+` characters (it does not apply form/query-string `+`-to-space rules). It rejects malformed percent escapes, invalid UTF-8, and unpaired UTF-16 surrogates. Processing limits are 1 MiB of input text when encoding, 6 MiB of encoded output, 3 MiB of encoded input when decoding, and 1 MiB of decoded output; limits are measured in JavaScript string code units (UTF-16).
 
 ## Contribution files
 

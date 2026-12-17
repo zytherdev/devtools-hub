@@ -55,14 +55,15 @@ export function transformUrl(input: string, options: Record<string, string>): st
   }
 
   if (input.length > MAX_DECODE_INPUT_LENGTH) throw new RangeError('Encoded URL component exceeds the 3 MiB processing limit.')
+  let decoded: string
   try {
-    const decoded = decodeURIComponent(input)
-    if (decoded.length > MAX_TEXT_LENGTH) throw new RangeError('Decoded URL text exceeds the 1 MiB output limit.')
-    return decoded
-  } catch (cause) {
-    if (cause instanceof RangeError) throw cause
+    decoded = decodeURIComponent(input)
+  } catch {
     throw new Error('Malformed percent-encoding or invalid UTF-8 in URL component; check every percent escape and byte sequence.')
   }
+  assertWellFormedUnicode(decoded)
+  if (decoded.length > MAX_TEXT_LENGTH) throw new RangeError('Decoded URL text exceeds the 1 MiB output limit.')
+  return decoded
 }
 
 export function run(input: string, options: Record<string, string> = {}): string {

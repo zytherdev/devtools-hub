@@ -67,6 +67,7 @@ test('fails closed when Web Crypto is absent or throws', () => {
 
 test('rejects non-v4 versions and v5-only namespace/name settings', () => {
   assert.throws(() => implementation.run('', { version: '5' }), /version.*must be "4"/)
+  assert.throws(() => implementation.run('', { version: null }), /version.*must be "4"/)
   assert.throws(() => implementation.run('', { namespace: 'dns' }), /only used by UUID v5/)
   assert.throws(() => implementation.run('', { name: 'example.test' }), /only used by UUID v5/)
 })

@@ -24,3 +24,8 @@ test('URL component encoding round-trips UTF-8 text', () => {
 test('URL decoder rejects malformed percent escapes and invalid UTF-8', () => {
   assert.throws(() => run('%C0%AF', { operation: 'decode' }), /Malformed percent-encoding|invalid UTF-8/i)
 })
+
+test('URL decoder rejects literal unpaired UTF-16 surrogates', () => {
+  assert.throws(() => run('\uD800', { operation: 'decode' }), /unpaired UTF-16 high surrogate/i)
+  assert.throws(() => run('\uDC00', { operation: 'decode' }), /unpaired UTF-16 low surrogate/i)
+})

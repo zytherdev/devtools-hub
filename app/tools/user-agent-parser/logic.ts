@@ -94,7 +94,7 @@ function parseDevice(ua: string, os: MatchResult | null): ParsedUserAgent['devic
   if (/iPhone/i.test(ua)) return { type: 'mobile', vendor: 'Apple', model: 'iPhone' }
 
   const pixel = /\b(Pixel(?:\s[\w-]+)?)\b/i.exec(ua)
-  if (pixel) return { type: /\bPixel C\b/i.test(pixel[1]) ? 'tablet' : 'mobile', vendor: 'Google', model: pixel[1] }
+  if (pixel) return { type: /\bPixel (?:C|Tablet)\b/i.test(pixel[1]) ? 'tablet' : 'mobile', vendor: 'Google', model: pixel[1] }
   const samsung = /\b(SM-[A-Z0-9-]+|GT-[A-Z0-9-]+)\b/i.exec(ua)
   if (samsung) return { type: /\b(?:Tab|GT-P|SM-T)/i.test(samsung[1]) ? 'tablet' : 'mobile', vendor: 'Samsung', model: samsung[1] }
 

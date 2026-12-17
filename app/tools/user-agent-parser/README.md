@@ -6,7 +6,7 @@ Parse common browser, rendering-engine, operating-system, and device patterns fr
 
 ## Availability and input
 
-Paste one user-agent string containing 1–2,048 characters after trimming. Empty values, control characters, and non-text inputs are rejected. The parser does not accept options; its options object must be empty.
+Paste one user-agent string containing 1–2,048 characters before trimming. Leading and trailing whitespace is removed from the parsed value, but the length limit applies to the raw input. Empty values, control characters, and non-text inputs are rejected. The parser does not accept options; its options object must be empty.
 
 The built-in example in [definition.ts](definition.ts) is a desktop Chrome user-agent. It is available from the tool page's **Load example** button.
 
@@ -23,7 +23,7 @@ Unrecognized fields are represented as `null`; an unrecognized device type is `u
 
 ## Recognized patterns and limitations
 
-Common patterns include Chrome/Chromium, Edge, Firefox, Safari, Opera, Samsung Internet, UC Browser, and Internet Explorer; Blink, WebKit, Gecko, Trident, EdgeHTML, and Presto engines; Windows, macOS, iOS, Android, Chrome OS, Linux, FreeBSD, and OpenBSD; and common Apple, Google Pixel, Samsung, and Amazon device signatures. Matching is rule-based and intentionally limited rather than a complete browser-database implementation.
+Common patterns include Chrome/Chromium, Edge, Firefox, Safari, Opera, Samsung Internet, UC Browser, and Internet Explorer; Blink, WebKit, Gecko, Trident, EdgeHTML, and Presto engines; Windows, macOS, iOS, Android, Chrome OS, Linux, FreeBSD, and OpenBSD; and common Apple, Google Pixel (including Pixel Tablet), Samsung, and Amazon device signatures. Matching is rule-based and intentionally limited rather than a complete browser-database implementation.
 
 User-agent strings are spoofable and can be customized or misleading. Results are estimates, not proof of a browser, operating system, device, or user identity. Uncommon clients, unusual versions, and modified strings may be partially parsed or classified as unknown. Do not use the result as a security signal.
 

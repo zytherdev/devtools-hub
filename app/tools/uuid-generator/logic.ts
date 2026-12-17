@@ -59,7 +59,7 @@ export function run(input: string, options: ToolOptions = {}): string {
     }
   }
 
-  const version = options.version ?? '4'
+  const version = options.version === undefined ? '4' : options.version
   if (version !== '4') {
     throw new Error('Option "version" must be "4"; this tool supports UUID v4 only.')
   }

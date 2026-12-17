@@ -47,6 +47,9 @@ test('recognizes iPhone Safari, Android Samsung, and desktop Firefox patterns', 
   assert.equal(firefox.engine.name, 'Gecko')
   assert.equal(firefox.os.name, 'Linux')
 
+  const pixelTablet = parser.parseUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36')
+  assert.deepEqual(pixelTablet.device, { type: 'tablet', vendor: 'Google', model: 'Pixel Tablet' })
+
   const legacyOpera = parser.parseUserAgent('Opera/9.80 (Windows NT 6.1; U; en) Presto/2.12.388 Version/12.16')
   assert.deepEqual(legacyOpera.browser, { name: 'Opera', version: '12.16', major: '12' })
   assert.deepEqual(legacyOpera.engine, { name: 'Presto', version: '2.12.388' })
