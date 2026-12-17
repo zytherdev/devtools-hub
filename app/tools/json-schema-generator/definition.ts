@@ -16,6 +16,7 @@ export const tool: ToolDefinition = {
     "draft": "2020-12",
     "required": "observed",
     "additionalProperties": "true",
+    "inferEnums": "false",
     "indent": "2",
     "title": "Example"
   },

@@ -10,7 +10,7 @@ const MAX_INPUT_LENGTH = 1_000_000
 const MAX_SCHEMA_LENGTH = 250_000
 const MAX_DEPTH = 100
 const MAX_NODES = 100_000
-const ALLOWED_OPTIONS = new Set(['mode', 'schema', 'draft', 'version', 'required', 'additionalProperties', 'indent', 'title'])
+const ALLOWED_OPTIONS = new Set(['mode', 'schema', 'draft', 'version', 'required', 'additionalProperties', 'inferEnums', 'indent', 'title'])
 
 /** Infer a JSON Schema from JSON or validate JSON against a user-supplied schema. */
 export function generateJsonSchema(input: string, options: Record<string, string> = {}): string {
@@ -33,6 +33,7 @@ export function generateJsonSchema(input: string, options: Record<string, string
     throw new Error('Invalid required option. Use "observed" or "none".')
   }
   const additionalProperties = parseAdditionalProperties(options.additionalProperties)
+  const inferEnums = parseBooleanOption(options.inferEnums, 'inferEnums', false)
   const title = options.title?.trim()
   if (title && title.length > 256) throw new Error('Title must be 256 characters or fewer.')
 
@@ -52,6 +53,17 @@ export function generateJsonSchema(input: string, options: Record<string, string
 
     if (Array.isArray(current)) {
       if (current.length === 0) return { type: 'array', items: {} }
+      if (inferEnums && current.length > 1 && current.every(isPrimitive)) {
+        const values = [...new Map(current.map(value => [JSON.stringify(value), value])).values()]
+        const firstType = primitiveType(current[0])
+        if (values.length > 1 && current.every(value => primitiveType(value) === firstType)) {
+          const enumType = firstType === 'number' && current.every(value => typeof value === 'number' && Number.isInteger(value))
+            ? 'integer'
+            : firstType
+          values.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))
+          return { type: 'array', items: { type: enumType, enum: values } }
+        }
+      }
       const uniqueSchemas = new Map<string, Schema>()
       for (const item of current) {
         const itemSchema = infer(item, depth + 1)
@@ -257,6 +269,23 @@ function parseAdditionalProperties(value: string | undefined): boolean {
   if (value === undefined || value === '' || value === 'true') return true
   if (value === 'false') return false
   throw new Error('Invalid additionalProperties option. Use "true" or "false".')
+}
+
+function parseBooleanOption(value: string | undefined, name: string, defaultValue: boolean): boolean {
+  if (value === undefined || value === '') return defaultValue
+  if (value === 'true') return true
+  if (value === 'false') return false
+  throw new Error(`Invalid ${name} option. Use "true" or "false".`)
+}
+
+function isPrimitive(value: JsonValue): boolean {
+  return value === null || typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number'
+}
+
+function primitiveType(value: JsonValue): string {
+  if (value === null) return 'null'
+  if (typeof value === 'number') return 'number'
+  return typeof value
 }
 
 export function run(input: string, options: Record<string, string> = {}): string {

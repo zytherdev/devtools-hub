@@ -2,7 +2,7 @@
 
 **Status:** Implemented
 
-Compares two JSON structures locally and returns lists of added, removed, and changed values.
+Compares two JSON structures locally and presents each addition, removal, or replacement as a visual card with its path and previous/new value.
 
 ## Usage
 
@@ -15,7 +15,7 @@ The input must be a JSON object with exactly the properties `before` and `after`
 }
 ~~~
 
-The output is JSON with `added`, `removed`, and `changed` arrays. Each difference includes a JSON Pointer path; `/` and `~` characters in property names are escaped according to the convention. Arrays of the same size are compared by index; arrays of different sizes appear as a single change at the array path. `-0` and `0` are treated as equal because JSON serialization cannot preserve their distinction.
+The result is an array of explicit operations: `add` and `remove` records include the value at the path, while `replace` records include both `before` and `after`. Paths use JSON Pointer syntax; `/` and `~` in property names are escaped as `~1` and `~0`. Arrays of the same size are compared by index; arrays of different sizes appear as one replacement at the array path. Equal values produce an empty array. `-0` and `0` are treated as equal because JSON serialization cannot preserve their distinction. Copy controls are available for each path, each operation, and the complete result.
 
 ## Limits and privacy
 
@@ -25,5 +25,5 @@ The input is limited to 1,000,000 characters, both input values together may con
 
 - [definition.ts](definition.ts): metadata and comparison example.
 - [logic.ts](logic.ts): parser, structural comparison, and validations.
-- [Tool.tsx](Tool.tsx): shared `UniversalTool` interface.
+- [Tool.tsx](Tool.tsx): responsive two-editor interface and accessible path-by-path result cards.
 - Tests: [tests/tools/json-diff.test.cjs](../../../tests/tools/json-diff.test.cjs).

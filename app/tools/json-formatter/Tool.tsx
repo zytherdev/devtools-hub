@@ -35,12 +35,14 @@ export default function JSONFormatter() {
   const [indentSize, setIndentSize] = useState(2)
   const [protectCSVFormulas, setProtectCSVFormulas] = useState(true)
   const [error, setError] = useState('')
+  const [warning, setWarning] = useState('')
   const [status, setStatus] = useState('Ready')
   const [isValid, setIsValid] = useState<boolean | null>(null)
 
   function handleProcess() {
     setOutput('')
     setError('')
+    setWarning('')
     setIsValid(null)
     if (mode === 'validate') {
       const validation = validateJSON(input)
@@ -48,6 +50,14 @@ export default function JSONFormatter() {
         setIsValid(false)
         setError(validation.error ?? 'Invalid JSON.')
         setStatus('Invalid JSON. Correct the input and validate again.')
+        return
+      }
+      if (validation.duplicateKeys?.length) {
+        const examples = validation.duplicateKeys.slice(0, 3).map(item => `${JSON.stringify(item.key)} (line ${item.line}, column ${item.column}; first at line ${item.firstLine}, column ${item.firstColumn})`)
+        const remaining = validation.duplicateKeys.length - examples.length
+        setWarning(`Valid JSON syntax, but duplicate object names can produce unpredictable results across parsers: ${examples.join('; ')}${remaining > 0 ? `; and ${remaining} more` : ''}.`)
+        setIsValid(true)
+        setStatus('Valid JSON syntax with duplicate-name interoperability warnings.')
         return
       }
       try {
@@ -82,6 +92,7 @@ export default function JSONFormatter() {
     setInput(value)
     setOutput('')
     setError('')
+    setWarning('')
     setIsValid(null)
     setStatus(value ? 'Input changed. Process again to refresh the result.' : 'Ready')
   }
@@ -90,6 +101,7 @@ export default function JSONFormatter() {
     setMode(value)
     setOutput('')
     setError('')
+    setWarning('')
     setIsValid(null)
     setStatus('Mode changed. Process again to generate a result.')
   }
@@ -98,6 +110,7 @@ export default function JSONFormatter() {
     setInput('')
     setOutput('')
     setError('')
+    setWarning('')
     setIsValid(null)
     setStatus('Cleared.')
   }
@@ -202,6 +215,7 @@ export default function JSONFormatter() {
       <p role={error ? 'alert' : 'status'} aria-live={error ? 'assertive' : 'polite'} className={`mt-3 min-h-6 text-sm ${error ? 'text-red-600 dark:text-red-300' : 'text-secondary'}`}>
         {error || status}
       </p>
+      {warning && <p role="status" aria-live="polite" className="mt-1 text-sm text-amber-700 dark:text-amber-300">{warning}</p>}
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
         <section className="tool-panel p-4" aria-labelledby="json-formatter-mode-heading">

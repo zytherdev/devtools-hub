@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   id: 'json-diff',
   name: 'Comparador de JSON',
-  description: 'Compare dois valores JSON e identifique campos adicionados, removidos ou alterados.',
+  description: 'Compare documentos JSON e visualize adições, remoções e substituições por caminho, com os valores anterior e novo.',
   icon: 'fa-solid fa-code',
   color: '#8b5cf6',
   badge: '',

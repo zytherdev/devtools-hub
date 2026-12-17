@@ -6,7 +6,10 @@ const MAX_NODES = 100_000
 const MAX_DEPTH = 50
 
 type JsonObject = Record<string, unknown>
-type Difference = { path: string; value?: unknown; before?: unknown; after?: unknown }
+type Difference =
+  | { op: 'add'; path: string; value: unknown }
+  | { op: 'remove'; path: string; value: unknown }
+  | { op: 'replace'; path: string; before: unknown; after: unknown }
 
 function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -52,9 +55,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   validateTree(parsed.before, validation)
   validateTree(parsed.after, validation)
 
-  const added: Difference[] = []
-  const removed: Difference[] = []
-  const changed: Difference[] = []
+  const differences: Difference[] = []
   let visited = 0
 
   function compare(before: unknown, after: unknown, path: string, depth: number): void {
@@ -68,8 +69,8 @@ export function run(input: string, options: ToolOptions = {}): string {
       const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()
       for (const key of keys) {
         const childPath = pointer(path, key)
-        if (!Object.hasOwn(before, key)) added.push({ path: childPath, value: after[key] })
-        else if (!Object.hasOwn(after, key)) removed.push({ path: childPath, value: before[key] })
+        if (!Object.hasOwn(before, key)) differences.push({ op: 'add', path: childPath, value: after[key] })
+        else if (!Object.hasOwn(after, key)) differences.push({ op: 'remove', path: childPath, value: before[key] })
         else compare(before[key], after[key], childPath, depth + 1)
       }
       return
@@ -79,11 +80,11 @@ export function run(input: string, options: ToolOptions = {}): string {
       for (let index = 0; index < before.length; index += 1) compare(before[index], after[index], pointer(path, index), depth + 1)
       return
     }
-    changed.push({ path, before, after })
+    differences.push({ op: 'replace', path, before, after })
   }
 
   compare(parsed.before, parsed.after, '', 0)
-  const output = JSON.stringify({ added, removed, changed }, null, 2)
+  const output = JSON.stringify(differences, null, 2)
   if (output.length > MAX_OUTPUT_CHARACTERS) throw new Error(`Diff output exceeds the ${MAX_OUTPUT_CHARACTERS.toLocaleString('en-US')}-character limit.`)
   return output
 }

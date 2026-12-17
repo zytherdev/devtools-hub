@@ -117,7 +117,7 @@ test('generic dispatcher delegates to per-tool modules and rejects unknown slugs
   assert.equal(outputs[17], 'hello_world')
   assert.equal(JSON.parse(outputs[18]).words, 2)
   assert.match(outputs[19], /-old\n\+new/)
-  assert.equal(JSON.parse(outputs[20]).changed[0].path, '/x')
+  assert.equal(JSON.parse(outputs[20])[0].path, '/x')
   assert.equal((outputs[21].match(/\./g) ?? []).length, 1)
   assert.equal(outputs[22], 'a')
   assert.equal(outputs[23], 'hello-world')

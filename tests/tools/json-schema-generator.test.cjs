@@ -24,6 +24,19 @@ test('inference creates properties, types, and validated options', () => {
   assert.throws(() => run('{"x":1}', { unknown: 'value' }), /Unknown option/)
 })
 
+test('inference can constrain homogeneous primitive arrays to their observed enum values', () => {
+  const input = '{"status":["ready","queued","ready"],"flags":[true,false],"mixed":["ready",1]}'
+  const schema = JSON.parse(run(input, { inferEnums: 'true' }))
+  assert.deepEqual(schema.properties.status.items, { type: 'string', enum: ['queued', 'ready'] })
+  assert.deepEqual(schema.properties.flags.items, { type: 'boolean', enum: [false, true] })
+  assert.deepEqual(schema.properties.mixed.items.anyOf.map(item => item.type), ['integer', 'string'])
+
+  const defaultSchema = JSON.parse(run(input))
+  assert.equal(defaultSchema.properties.status.items.type, 'string')
+  assert.equal('enum' in defaultSchema.properties.status.items, false)
+  assert.throws(() => run(input, { inferEnums: 'yes' }), /Invalid inferEnums option/)
+})
+
 test('validation accepts conforming data and reports a useful first error', () => {
   const schema = JSON.stringify({
     $schema: 'https://json-schema.org/draft/2020-12/schema',

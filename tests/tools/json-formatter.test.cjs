@@ -6,7 +6,7 @@ const YAML = require('yaml')
 const { tool } = require('../../app/tools/json-formatter/definition.ts')
 const implementation = require('../../app/tools/json-formatter/logic.ts')
 
-const { run, formatJSON, minifyJSON, validateJSON, escapeJSON, unescapeJSON, sortJSONKeys, jsonToCSV, jsonToYAML } = implementation
+const { run, formatJSON, minifyJSON, validateJSON, findDuplicateJSONKeys, escapeJSON, unescapeJSON, sortJSONKeys, jsonToCSV, jsonToYAML } = implementation
 
 test('json-formatter follows the per-tool contract and declares its real modes', () => {
   assert.equal(tool.id, 'json-formatter')
@@ -35,6 +35,27 @@ test('JSON validation rejects invalid syntax, raw controls, and empty input', ()
   assert.equal(validateJSON('   ').valid, false)
   assert.equal(validateJSON('{"value":"line\nbreak"}').valid, false)
   assert.throws(() => run('{"ok":}', { mode: 'format' }), /Invalid JSON/)
+})
+
+test('duplicate object names are reported with locations and block lossy transformations', () => {
+  const source = '{\n  "name":1,\n  "name":2,\n  "nested":{"key":1,"key":2},\n  "a":1,\n  "\\u0061":2\n}'
+  const validation = validateJSON(source)
+  assert.equal(validation.valid, true, 'duplicate names are legal JSON syntax')
+  assert.deepEqual(validation.duplicateKeys.map(({ key, line, firstLine }) => ({ key, line, firstLine })), [
+    { key: 'name', line: 3, firstLine: 2 },
+    { key: 'key', line: 4, firstLine: 4 },
+    { key: 'a', line: 6, firstLine: 5 },
+  ])
+  assert.equal(findDuplicateJSONKeys('{"outer":{"x":1},"x":2}').length, 0, 'different object scopes do not collide')
+  for (const transform of [
+    () => formatJSON(source),
+    () => minifyJSON(source),
+    () => sortJSONKeys(source),
+    () => jsonToYAML(source),
+    () => run(source, { mode: 'validate' }),
+  ]) {
+    assert.throws(transform, /Duplicate object key .*line .*Formatting would discard an earlier value/)
+  }
 })
 
 test('JSON transformations reject numeric values that JavaScript serialization would change', () => {

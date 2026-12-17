@@ -14,12 +14,76 @@ export type FormatterOptions = {
   escapeFormulaInjection?: boolean
 }
 
+export type DuplicateJSONKey = {
+  key: string
+  line: number
+  column: number
+  firstLine: number
+  firstColumn: number
+}
+
 function checkInput(code: string): void {
   if (typeof code !== 'string') throw new Error('Input must be a string.')
   if (code.length > MAX_INPUT_CHARS) throw new Error(`Input exceeds the ${MAX_INPUT_CHARS.toLocaleString()} character limit.`)
 }
 
-function parseJSON(code: string, options: { requireExactNumbers?: boolean } = {}): JsonValue {
+export function findDuplicateJSONKeys(code: string): DuplicateJSONKey[] {
+  checkInput(code)
+  const stack: Array<{ type: 'object' | 'array'; keys?: Map<string, { line: number; column: number }> }> = []
+  const duplicates: DuplicateJSONKey[] = []
+  let index = 0
+  let line = 1
+  let column = 1
+
+  while (index < code.length) {
+    const character = code[index]
+    if (character === '"') {
+      const start = index
+      const keyLine = line
+      const keyColumn = column
+      let end = index + 1
+      while (end < code.length) {
+        if (code[end] === '\\') end += 2
+        else if (code[end] === '"') break
+        else end += 1
+      }
+
+      let next = end + 1
+      while (next < code.length && /\s/.test(code[next])) next += 1
+      if (code[next] === ':' && stack.at(-1)?.type === 'object') {
+        const key = JSON.parse(code.slice(start, end + 1)) as string
+        const keys = stack.at(-1)!.keys!
+        const first = keys.get(key)
+        if (first) duplicates.push({ key, line: keyLine, column: keyColumn, firstLine: first.line, firstColumn: first.column })
+        else keys.set(key, { line: keyLine, column: keyColumn })
+      }
+
+      for (let cursor = start; cursor <= end; cursor += 1) column += 1
+      index = end + 1
+      continue
+    }
+
+    if (character === '{') stack.push({ type: 'object', keys: new Map() })
+    else if (character === '[') stack.push({ type: 'array' })
+    else if (character === '}' || character === ']') stack.pop()
+
+    if (character === '\n') {
+      line += 1
+      column = 1
+    } else {
+      column += 1
+    }
+    index += 1
+  }
+
+  return duplicates
+}
+
+function describeDuplicateJSONKey(duplicate: DuplicateJSONKey): string {
+  return `Duplicate object key ${JSON.stringify(duplicate.key)} at line ${duplicate.line}, column ${duplicate.column} (first declared at line ${duplicate.firstLine}, column ${duplicate.firstColumn}). Formatting would discard an earlier value.`
+}
+
+function parseJSON(code: string, options: { requireExactNumbers?: boolean; allowDuplicateKeys?: boolean } = {}): JsonValue {
   checkInput(code)
   if (!code.trim()) throw new Error('Input is empty.')
 
@@ -30,6 +94,10 @@ function parseJSON(code: string, options: { requireExactNumbers?: boolean } = {}
     throw new Error(`Invalid JSON: ${(cause as Error).message}`)
   }
 
+  const duplicateKeys = findDuplicateJSONKeys(code)
+  if (!options.allowDuplicateKeys && duplicateKeys.length > 0) {
+    throw new Error(describeDuplicateJSONKey(duplicateKeys[0]))
+  }
   if (options.requireExactNumbers !== false) assertExactJSONNumbers(code)
   assertJSONDepth(parsed)
   return parsed
@@ -132,10 +200,11 @@ export function minifyJSON(code: string): string {
   return ensureOutput(JSON.stringify(parseJSON(code)))
 }
 
-export function validateJSON(code: string): { valid: boolean; error?: string } {
+export function validateJSON(code: string): { valid: boolean; error?: string; duplicateKeys?: DuplicateJSONKey[] } {
   try {
-    parseJSON(code, { requireExactNumbers: false })
-    return { valid: true }
+    parseJSON(code, { requireExactNumbers: false, allowDuplicateKeys: true })
+    const duplicateKeys = findDuplicateJSONKeys(code)
+    return duplicateKeys.length > 0 ? { valid: true, duplicateKeys } : { valid: true }
   } catch (cause) {
     return { valid: false, error: (cause as Error).message }
   }
@@ -233,6 +302,7 @@ export function run(input: string, options: FormatterOptions = {}): string {
     case 'validate': {
       const validation = validateJSON(input)
       if (!validation.valid) throw new Error(validation.error ?? 'Invalid JSON.')
+      if (validation.duplicateKeys?.length) throw new Error(describeDuplicateJSONKey(validation.duplicateKeys[0]))
       return formatJSON(input, options.indentSize ?? 2)
     }
     case 'sort': return sortJSONKeys(input, options.indentSize ?? 2)

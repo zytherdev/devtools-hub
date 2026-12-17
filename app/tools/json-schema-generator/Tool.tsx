@@ -23,6 +23,7 @@ export default function Tool() {
   const [draft, setDraft] = useState('2020-12')
   const [required, setRequired] = useState('observed')
   const [additionalProperties, setAdditionalProperties] = useState('true')
+  const [inferEnums, setInferEnums] = useState(false)
   const [title, setTitle] = useState('')
   const [indent, setIndent] = useState('2')
   const [output, setOutput] = useState('')
@@ -35,7 +36,7 @@ export default function Tool() {
     try {
       const options: Record<string, string> = mode === 'validate'
         ? { mode, schema: schemaText, draft }
-        : { mode, draft, required, additionalProperties, title, indent }
+        : { mode, draft, required, additionalProperties, inferEnums: String(inferEnums), title, indent }
       setOutput(run(input, options))
     } catch (cause) {
       setOutput('')
@@ -113,10 +114,11 @@ export default function Tool() {
 
       {mode === 'infer' && <details className="tool-panel p-4">
         <summary className="cursor-pointer text-sm font-medium text-primary">Generation options</summary>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-xs text-secondary">Schema draft<select value={draft} onChange={event => setDraft(event.target.value)} className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary"><option value="2020-12">2020-12</option><option value="draft-07">Draft 7</option></select></label>
           <label className="text-xs text-secondary">Object properties<select value={required} onChange={event => setRequired(event.target.value)} className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary"><option value="observed">Observed keys required</option><option value="none">No required keys</option></select></label>
           <label className="text-xs text-secondary">Additional properties<select value={additionalProperties} onChange={event => setAdditionalProperties(event.target.value)} className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary"><option value="true">Allowed</option><option value="false">Disallowed</option></select></label>
+          <label className="flex items-start gap-2 rounded-lg border border-border bg-input px-3 py-2.5 text-xs text-secondary"><input type="checkbox" checked={inferEnums} onChange={event => setInferEnums(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 rounded border-border text-primary focus:ring-accent" /><span><span className="block font-medium text-primary">Infer enums from arrays</span><span className="mt-0.5 block">Constrain primitive lists to their observed values.</span></span></label>
           <label className="text-xs text-secondary">Title<input value={title} onChange={event => setTitle(event.target.value)} maxLength={256} placeholder="Optional schema title" className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary" /></label>
           <label className="text-xs text-secondary">Indentation<select value={indent} onChange={event => setIndent(event.target.value)} className="mt-1.5 w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-primary">{[0, 1, 2, 3, 4, 5, 6, 7, 8].map(value => <option value={value} key={value}>{value} spaces</option>)}</select></label>
         </div>
