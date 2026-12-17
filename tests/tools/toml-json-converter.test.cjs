@@ -23,6 +23,32 @@ test('TOML/JSON converter supports both directions', () => {
   assert.throws(() => run('[]', { direction: 'json-to-toml' }), /root object/i)
 })
 
+test('TOML temporal values keep local date and time semantics in JSON', () => {
+  const json = run([
+    'offset = 2020-01-02T03:04:05+02:00',
+    'localDateTime = 2020-01-02T03:04:05',
+    'localDate = 2020-01-02',
+    'localTime = 03:04:05.120',
+  ].join('\n'), { direction: 'toml-to-json' })
+
+  assert.deepEqual(JSON.parse(json), {
+    offset: '2020-01-02T01:04:05.000Z',
+    localDateTime: '2020-01-02T03:04:05.000',
+    localDate: '2020-01-02',
+    localTime: '03:04:05.120',
+  })
+})
+
+test('TOML special floats are rejected instead of silently becoming JSON null', () => {
+  for (const value of ['inf', '-inf', 'nan', '+nan']) {
+    assert.throws(
+      () => run(`value = ${value}`, { direction: 'toml-to-json' }),
+      /non-finite float.*cannot be represented in JSON/i,
+      `expected ${value} to be rejected rather than serialized as null`,
+    )
+  }
+})
+
 test('TOML/JSON converter rejects excessive nesting with a controlled error', () => {
   const depth = 101
   const nestedJson = `${'{"nested":'.repeat(depth)}0${'}'.repeat(depth)}`

@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 export const tool: ToolDefinition = {
   "id": "unicode-converter",
   "name": "Unicode Converter",
-  "description": "Convert between Unicode, UTF-8, UTF-16, and other encodings.",
+  "description": "Convert between Unicode code points, UTF-8, UTF-16, JavaScript escapes, and HTML numeric references.",
   "icon": "fa-solid fa-language",
   "color": "#8b5cf6",
   "badge": "",

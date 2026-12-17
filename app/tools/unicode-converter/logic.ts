@@ -4,7 +4,7 @@ const MAX_DECODE_INPUT_LENGTH = 8 * MAX_TEXT_LENGTH
 const ALLOWED_OPTIONS = new Set(['operation', 'mode', 'action', 'format', 'encoding'])
 
 type Operation = 'encode' | 'decode'
-type Format = 'codepoint' | 'utf8' | 'utf16' | 'javascript'
+type Format = 'codepoint' | 'utf8' | 'utf16' | 'javascript' | 'html'
 
 function assertWellFormedUnicode(value: string): void {
   for (let index = 0; index < value.length; index++) {
@@ -73,8 +73,13 @@ function normalizeFormat(value: string): Format {
     case 'js-escape':
     case 'escape':
       return 'javascript'
+    case 'html':
+    case 'html-entity':
+    case 'html-entities':
+    case 'ncr':
+      return 'html'
     default:
-      throw new Error('Unicode format must be "codepoint", "utf8", "utf16", or "javascript".')
+      throw new Error('Unicode format must be "codepoint", "utf8", "utf16", "javascript", or "html".')
   }
 }
 
@@ -98,6 +103,17 @@ function bytesForCodePoint(codePoint: number): number[] {
   return [0xf0 | (codePoint >> 18), 0x80 | ((codePoint >> 12) & 0x3f), 0x80 | ((codePoint >> 6) & 0x3f), 0x80 | (codePoint & 0x3f)]
 }
 
+function assertAllowedHtmlCodePoint(codePoint: number, reference: string): void {
+  if (!Number.isSafeInteger(codePoint) || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+    throw new Error(`Invalid Unicode scalar value in "${reference}".`)
+  }
+  const isNoncharacter = (codePoint >= 0xfdd0 && codePoint <= 0xfdef) || (codePoint & 0xfffe) === 0xfffe
+  const isDisallowedControl = (codePoint <= 0x1f && ![0x09, 0x0a, 0x0c].includes(codePoint)) || (codePoint >= 0x7f && codePoint <= 0x9f)
+  if (isNoncharacter || isDisallowedControl) {
+    throw new Error(`Code point in "${reference}" is not allowed in an HTML numeric character reference.`)
+  }
+}
+
 function encode(input: string, format: Format): string {
   assertInputLength(input, MAX_TEXT_LENGTH, 'Unicode text')
   assertWellFormedUnicode(input)
@@ -117,6 +133,9 @@ function encode(input: string, format: Format): string {
       const codePoint = character.codePointAt(0) as number
       if (format === 'codepoint') {
         parts.push(`U+${codePoint.toString(16).toUpperCase().padStart(4, '0')}`)
+      } else if (format === 'html') {
+        assertAllowedHtmlCodePoint(codePoint, `U+${codePoint.toString(16).toUpperCase()}`)
+        parts.push(`&#x${codePoint.toString(16).toUpperCase()};`)
       } else {
         for (const byte of bytesForCodePoint(codePoint)) parts.push(byte.toString(16).padStart(2, '0').toUpperCase())
       }
@@ -152,6 +171,21 @@ function decodeCodePoints(input: string): string {
     if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
       throw new Error(`Invalid Unicode scalar value in "${token}".`)
     }
+    parts.push(String.fromCodePoint(codePoint))
+  }
+  return joinBounded(parts, MAX_TEXT_LENGTH, 'Decoded Unicode text')
+}
+
+function decodeHtmlReferences(input: string): string {
+  if (input.trim() === '') return ''
+  const tokens = input.trim().split(/[\s,]+/)
+  if (tokens.length > MAX_TEXT_LENGTH) throw new RangeError('HTML input contains too many numeric character references.')
+  const parts: string[] = []
+  for (const token of tokens) {
+    const match = /^&#(?:[xX]([0-9a-fA-F]+)|(\d+));$/.exec(token)
+    if (!match) throw new Error(`Malformed HTML numeric character reference "${token}"; expected &#xHEX; or &#DECIMAL;.`)
+    const codePoint = Number.parseInt(match[1] ?? match[2], match[1] ? 16 : 10)
+    assertAllowedHtmlCodePoint(codePoint, token)
     parts.push(String.fromCodePoint(codePoint))
   }
   return joinBounded(parts, MAX_TEXT_LENGTH, 'Decoded Unicode text')
@@ -240,7 +274,9 @@ export function convertUnicode(input: string, options: Record<string, string>): 
       ? decodeUtf8(input)
       : format === 'utf16'
         ? decodeUtf16(input)
-        : decodeJavaScript(input)
+        : format === 'javascript'
+          ? decodeJavaScript(input)
+          : decodeHtmlReferences(input)
 }
 
 export function run(input: string, options: Record<string, string> = {}): string {

@@ -26,6 +26,22 @@ test('Unicode decoder rejects surrogate code points', () => {
   assert.throws(() => run('U+D800', { operation: 'decode', format: 'codepoint' }), /Invalid Unicode scalar/i)
 })
 
+test('Unicode converter round-trips HTML numeric references for BMP and supplementary characters', () => {
+  const text = 'A🌱'
+  const encoded = run(text, { operation: 'encode', format: 'html' })
+  assert.equal(encoded, '&#x41; &#x1F331;')
+  assert.equal(run(encoded, { operation: 'decode', format: 'html' }), text)
+  assert.equal(run('&#65; &#x1f331;', { operation: 'decode', format: 'html' }), text)
+})
+
+test('HTML numeric-reference decoding rejects malformed references and non-scalar values', () => {
+  assert.throws(() => run('&#xD800;', { operation: 'decode', format: 'html' }), /Invalid Unicode scalar/i)
+  assert.throws(() => run('&#x110000;', { operation: 'decode', format: 'html' }), /Invalid Unicode scalar/i)
+  assert.throws(() => run('&#xGG;', { operation: 'decode', format: 'html' }), /Malformed HTML numeric character reference/i)
+  assert.throws(() => run('&#xFDD0;', { operation: 'decode', format: 'html' }), /not allowed in an HTML numeric character reference/i)
+  assert.throws(() => run('\u001F', { operation: 'encode', format: 'html' }), /not allowed in an HTML numeric character reference/i)
+})
+
 test('Unicode text input limit is reported in UTF-16 code units', () => {
   const tooLong = '🌱'.repeat(524_289)
   assert.throws(

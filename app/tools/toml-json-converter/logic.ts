@@ -97,6 +97,9 @@ function normalizeTomlDates(value: unknown, path: string, depth = 0): unknown {
   if (typeof value === 'bigint') {
     throw new Error(`TOML integer at ${path} is outside JavaScript's safe integer range; precision could be lost.`)
   }
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    throw new Error(`TOML non-finite float at ${path} cannot be represented in JSON without losing its value.`)
+  }
   if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value)) {
     throw new Error(`TOML integer at ${path} is outside JavaScript's safe integer range; precision could be lost.`)
   }

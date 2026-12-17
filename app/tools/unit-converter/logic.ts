@@ -1,6 +1,55 @@
 import type { ToolOptions } from '@/app/tools/types'
 
-type Unit = { dimension: string; factor: number }
+export const UNIT_GROUPS = {
+  length: {
+    label: 'Length',
+    units: [
+      { value: 'mm', label: 'Millimeters' }, { value: 'cm', label: 'Centimeters' }, { value: 'm', label: 'Meters' }, { value: 'km', label: 'Kilometers' },
+      { value: 'in', label: 'Inches' }, { value: 'ft', label: 'Feet' }, { value: 'yd', label: 'Yards' }, { value: 'mi', label: 'Miles' },
+    ],
+  },
+  mass: {
+    label: 'Mass',
+    units: [
+      { value: 'mg', label: 'Milligrams' }, { value: 'g', label: 'Grams' }, { value: 'kg', label: 'Kilograms' }, { value: 'oz', label: 'Ounces' }, { value: 'lb', label: 'Pounds' },
+    ],
+  },
+  volume: {
+    label: 'Volume',
+    units: [
+      { value: 'ml', label: 'Milliliters' }, { value: 'l', label: 'Liters' }, { value: 'm3', label: 'Cubic meters' }, { value: 'gal', label: 'US gallons' },
+    ],
+  },
+  area: {
+    label: 'Area',
+    units: [
+      { value: 'mm2', label: 'Square millimeters' }, { value: 'cm2', label: 'Square centimeters' }, { value: 'm2', label: 'Square meters' },
+      { value: 'km2', label: 'Square kilometers' }, { value: 'ft2', label: 'Square feet' }, { value: 'acre', label: 'Acres' },
+    ],
+  },
+  time: {
+    label: 'Time',
+    units: [
+      { value: 'ms', label: 'Milliseconds' }, { value: 's', label: 'Seconds' }, { value: 'min', label: 'Minutes' }, { value: 'h', label: 'Hours' }, { value: 'day', label: 'Days' },
+    ],
+  },
+  temperature: {
+    label: 'Temperature',
+    units: [
+      { value: 'C', label: 'Celsius' }, { value: 'F', label: 'Fahrenheit' }, { value: 'K', label: 'Kelvin' },
+    ],
+  },
+} as const
+
+export type UnitDimension = keyof typeof UNIT_GROUPS
+export type ConversionAllResult = {
+  input: number
+  from: string
+  dimension: UnitDimension
+  results: Array<{ unit: string; label: string; result: number }>
+}
+
+type Unit = { dimension: Exclude<UnitDimension, 'temperature'>; factor: number }
 const UNITS: Record<string, Unit> = {
   mm: { dimension: 'length', factor: 0.001 }, cm: { dimension: 'length', factor: 0.01 }, m: { dimension: 'length', factor: 1 }, km: { dimension: 'length', factor: 1000 },
   in: { dimension: 'length', factor: 0.0254 }, ft: { dimension: 'length', factor: 0.3048 }, yd: { dimension: 'length', factor: 0.9144 }, mi: { dimension: 'length', factor: 1609.344 },
@@ -62,7 +111,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   const isTemperatureTo = TEMPERATURES.has(to)
   if (isTemperatureFrom !== isTemperatureTo) throw new Error('The selected units belong to different dimensions.')
 
-  let dimension: string
+  let dimension: UnitDimension
   let result: number
   if (isTemperatureFrom && isTemperatureTo) {
     dimension = 'temperature'
@@ -80,4 +129,16 @@ export function run(input: string, options: ToolOptions = {}): string {
   if (!Number.isFinite(result)) throw new Error('Converted value is outside the supported numeric range.')
   const rounded = roundToPrecision(result, precision)
   return JSON.stringify({ input: value, from, to, dimension, result: Object.is(rounded, -0) ? 0 : rounded })
+}
+
+/** Return a same-dimension conversion to every supported unit, rounded only for each displayed result. */
+export function convertAll(input: string, options: ToolOptions = {}): string {
+  const from = options.from ?? 'm'
+  const validation = JSON.parse(run(input, { ...options, from, to: from })) as { input: number; dimension: UnitDimension }
+  const units = UNIT_GROUPS[validation.dimension].units
+  const results = units.map(unit => {
+    const converted = JSON.parse(run(input, { ...options, from, to: unit.value })) as { result: number }
+    return { unit: unit.value, label: unit.label, result: converted.result }
+  })
+  return JSON.stringify({ input: validation.input, from, dimension: validation.dimension, results } satisfies ConversionAllResult)
 }
