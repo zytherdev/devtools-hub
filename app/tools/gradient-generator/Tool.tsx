@@ -97,13 +97,12 @@ export default function GradientGenerator() {
 
   const handleDownload = () => {
     if (!cssCode) return
-    const objectUrl = URL.createObjectURL(new Blob([fullCss], { type: 'text/css;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = objectUrl
-    link.download = 'gradient.css'
-    link.click()
-    URL.revokeObjectURL(objectUrl)
-    setFeedback({ kind: 'success', message: 'gradient.css downloaded.' })
+    try {
+      Gradient.downloadCssFile(fullCss)
+      setFeedback({ kind: 'success', message: 'gradient.css download started.' })
+    } catch {
+      setFeedback({ kind: 'error', message: 'Download failed. Copy the CSS output instead.' })
+    }
   }
 
   const resetGradient = () => {

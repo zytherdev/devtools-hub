@@ -16,7 +16,7 @@ This calculation converts mathematical units; it does not inspect files or estim
 
 ## Limits and privacy
 
-Accepts a finite, non-negative number of up to 100 characters. No files are read and no network traffic occurs.
+Accepts a finite, non-negative number of up to 100 characters. Whole-number inputs must be within JavaScript's exact integer range (0–9,007,199,254,740,991); larger integer magnitudes are rejected instead of being silently changed by floating-point parsing. Fractional values and conversion results still use JavaScript floating-point arithmetic and are rounded to the requested precision. No files are read and no network traffic occurs.
 
 ## Implementation files
 

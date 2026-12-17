@@ -8,7 +8,7 @@ export default function Tool() {
   const [input, setInput] = useState('')
   const [expectedDigest, setExpectedDigest] = useState('')
   const [algorithm, setAlgorithm] = useState<HashAlgorithm>('SHA-256')
-  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string; digest?: string } | null>(null)
+  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string; digest?: string; algorithm?: HashAlgorithm } | null>(null)
   const [busy, setBusy] = useState(false)
   const inputBytes = new TextEncoder().encode(input).byteLength
 
@@ -21,6 +21,7 @@ export default function Tool() {
         kind: 'success',
         message: result.matches ? 'Match: the text produces the expected digest.' : 'No match: the text does not produce the expected digest.',
         digest: result.computedDigest,
+        algorithm: result.algorithm,
       })
     } catch (error) {
       setFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'Could not verify this digest.' })
@@ -43,6 +44,7 @@ export default function Tool() {
           <textarea
             id="hash-verifier-input"
             value={input}
+            disabled={busy}
             maxLength={MAX_INPUT_BYTES}
             onChange={event => { setInput(event.target.value); setFeedback(null) }}
             placeholder="Enter or paste the original text"
@@ -60,6 +62,7 @@ export default function Tool() {
           <textarea
             id="hash-verifier-digest"
             value={expectedDigest}
+            disabled={busy}
             maxLength={128}
             onChange={event => { setExpectedDigest(event.target.value); setFeedback(null) }}
             placeholder="Paste the expected hexadecimal digest"
@@ -75,6 +78,7 @@ export default function Tool() {
           <select
             id="hash-verifier-algorithm"
             value={algorithm}
+            disabled={busy}
             onChange={event => { setAlgorithm(event.target.value as HashAlgorithm); setFeedback(null) }}
             className="w-full rounded-lg border border-border bg-input p-2 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
           >
@@ -94,7 +98,7 @@ export default function Tool() {
           <i className={`fas ${busy ? 'fa-spinner fa-spin' : 'fa-shield-halved'}`} aria-hidden="true" />
           {busy ? 'Verifying…' : 'Verify digest'}
         </button>
-        <button type="button" onClick={clear} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-primary transition hover:bg-hover">
+        <button type="button" onClick={clear} disabled={busy} className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-primary transition hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50">
           <i className="fas fa-eraser" aria-hidden="true" /> Clear
         </button>
       </div>
@@ -106,7 +110,7 @@ export default function Tool() {
           </p>
           {feedback.digest && (
             <p className="mt-3 break-all font-mono text-sm text-secondary">
-              Computed {algorithm} digest: {feedback.digest}
+              Computed {feedback.algorithm} digest: {feedback.digest}
             </p>
           )}
         </ToolPanel>

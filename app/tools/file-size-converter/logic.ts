@@ -28,6 +28,7 @@ export function run(input: string, options: ToolOptions = {}): string {
   const precision = parsePrecision(options.precision)
   const result = value * (UNITS[from] / UNITS[to])
   if (!Number.isFinite(result)) throw new Error('Converted size is outside the supported numeric range.')
+  if (Number.isInteger(value) && !Number.isSafeInteger(value)) throw new Error('Whole-number input exceeds JavaScript\'s exact integer range (9,007,199,254,740,991).')
   const rounded = Number(result.toFixed(precision))
   return JSON.stringify({ input: value, from, to, result: Object.is(rounded, -0) ? 0 : rounded })
 }

@@ -206,6 +206,20 @@ export function generatePreviewStyle(gradient: Gradient): string {
   return generateGradientCSS(gradient)
 }
 
+export function downloadCssFile(css: string, filename = 'gradient.css'): void {
+  const objectUrl = URL.createObjectURL(new Blob([css], { type: 'text/css;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = filename
+  document.body.appendChild(link)
+  try {
+    link.click()
+  } finally {
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+  }
+}
+
 export function addStop(gradient: Gradient, color: string, position: number): Gradient {
   requireValidGradient(gradient)
   if (gradient.stops.length >= 6) throw new Error('A gradient can have at most 6 color stops.')

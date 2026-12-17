@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 require('../register-ts.cjs')
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
 const test = require('node:test')
 const { createHash, webcrypto } = require('node:crypto')
 const { tool } = require('../../app/tools/hash-verifier/definition.ts')
@@ -101,4 +102,16 @@ test('fails clearly when Web Crypto is unavailable', async () => {
     if (previous) Object.defineProperty(globalThis, 'crypto', previous)
     else delete globalThis.crypto
   }
+})
+
+test('prevents stale async results from being relabeled by edits during verification', () => {
+  const source = fs.readFileSync('app/tools/hash-verifier/Tool.tsx', 'utf8')
+  const fieldIsDisabledWhileBusy = id => new RegExp(`id="${id}"[\\s\\S]{0,180}?disabled=\\{busy\\}`).test(source)
+
+  assert.equal(fieldIsDisabledWhileBusy('hash-verifier-input'), true)
+  assert.equal(fieldIsDisabledWhileBusy('hash-verifier-digest'), true)
+  assert.equal(fieldIsDisabledWhileBusy('hash-verifier-algorithm'), true)
+  assert.match(source, /onClick=\{clear\} disabled=\{busy\}/)
+  assert.match(source, /algorithm: result\.algorithm/)
+  assert.match(source, /Computed \{feedback\.algorithm\} digest/)
 })

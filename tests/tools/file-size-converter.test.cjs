@@ -26,6 +26,11 @@ test('supports fractional sizes, rounding, and zero', () => {
   assert.equal(JSON.parse(implementation.run('0', { from: 'GB', to: 'B' })).result, 0)
 })
 
+test('preserves exact whole-number inputs and rejects integers outside JavaScript safe range', () => {
+  assert.equal(JSON.parse(implementation.run('9007199254740991', { from: 'B', to: 'B', precision: '0' })).result, 9007199254740991)
+  assert.throws(() => implementation.run('9007199254740993', { from: 'B', to: 'B', precision: '0' }), /exact integer range/)
+})
+
 test('rejects negative, invalid, unknown, over-precise, and overflowing values', () => {
   assert.throws(() => implementation.run('-1', {}), /non-negative/)
   assert.throws(() => implementation.run('NaN', {}), /non-negative/)

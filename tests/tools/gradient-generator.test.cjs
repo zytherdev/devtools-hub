@@ -101,6 +101,54 @@ test('color validation is bounded and random gradients remain within the shared 
   }
 })
 
+test('CSS download keeps its object URL alive until the browser has started the download', () => {
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const originalURL = Object.getOwnPropertyDescriptor(globalThis, 'URL')
+  const events = []
+  let revokeLater
+  const link = {
+    href: '',
+    download: '',
+    click: () => events.push('click'),
+    remove: () => events.push('remove')
+  }
+
+  try {
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: {
+        createElement: tag => { events.push(`create:${tag}`); return link },
+        body: { appendChild: element => { assert.equal(element, link); events.push('append') } }
+      }
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { setTimeout: (callback, delay) => { events.push(`schedule:${delay}`); revokeLater = callback } }
+    })
+    Object.defineProperty(globalThis, 'URL', {
+      configurable: true,
+      value: {
+        createObjectURL: blob => { assert.equal(blob.type, 'text/css;charset=utf-8'); events.push('create-url'); return 'blob:gradient' },
+        revokeObjectURL: value => events.push(`revoke:${value}`)
+      }
+    })
+
+    Gradient.downloadCssFile('.gradient { color: red; }', 'test.css')
+
+    assert.equal(link.href, 'blob:gradient')
+    assert.equal(link.download, 'test.css')
+    assert.deepEqual(events, ['create-url', 'create:a', 'append', 'click', 'remove', 'schedule:1000'])
+    revokeLater()
+    assert.equal(events.at(-1), 'revoke:blob:gradient')
+  } finally {
+    for (const [key, descriptor] of [['document', originalDocument], ['window', originalWindow], ['URL', originalURL]]) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else delete globalThis[key]
+    }
+  }
+})
+
 test('editor exposes named controls, radial options, inline feedback and no false swatch tip', () => {
   const componentPath = path.join(__dirname, '../../app/tools/gradient-generator/Tool.tsx')
   const source = fs.readFileSync(componentPath, 'utf8')
