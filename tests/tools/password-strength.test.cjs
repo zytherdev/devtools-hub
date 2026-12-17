@@ -3,7 +3,7 @@ require('../register-ts.cjs')
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const { tool } = require('../../app/tools/password-strength/definition.ts')
-const { MAX_PASSWORD_LENGTH, estimatePasswordStrength, run } = require('../../app/tools/password-strength/logic.ts')
+const { boundPasswordInput, MAX_PASSWORD_LENGTH, estimatePasswordStrength, run } = require('../../app/tools/password-strength/logic.ts')
 
 test('password-strength follows the per-tool contract', () => {
   assert.equal(tool.id, 'password-strength')
@@ -45,6 +45,25 @@ test('common, repeated, and predictable passwords receive explicit warnings', ()
 
   const sequence = estimatePasswordStrength('ABCDsecurePassword!9')
   assert.ok(sequence.feedback.some(message => /keyboard patterns|consecutive/i.test(message)))
+})
+
+test('repeated short motifs are penalized even when no character is a majority', () => {
+  const estimate = estimatePasswordStrength('aB'.repeat(12))
+  assert.ok(estimate.score < 4)
+  assert.ok(estimate.feedback.some(message => /short repeated patterns/i.test(message)))
+})
+
+test('UI input bounding reports excess text and counts Unicode code points', () => {
+  const below = 'x'.repeat(MAX_PASSWORD_LENGTH - 1)
+  assert.deepEqual(boundPasswordInput(below), { value: below, exceeded: false })
+  const boundary = '😀'.repeat(MAX_PASSWORD_LENGTH)
+  assert.deepEqual(boundPasswordInput(boundary), { value: boundary, exceeded: false })
+  const overflow = boundPasswordInput(`${boundary}x`)
+  assert.deepEqual(overflow, { value: boundary, exceeded: true })
+  assert.deepEqual(boundPasswordInput('x'.repeat(MAX_PASSWORD_LENGTH + 1)), {
+    value: 'x'.repeat(MAX_PASSWORD_LENGTH),
+    exceeded: true,
+  })
 })
 
 test('runner emits a password-free JSON estimate and rejects unknown options', () => {

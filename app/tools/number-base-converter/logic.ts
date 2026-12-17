@@ -17,9 +17,15 @@ function parseInteger(text: string, base: number): bigint {
   }
   if (digits.length === 0) throw new Error('Input must contain digits for the selected base.')
   let value = BigInt(0)
-  for (const character of digits.toLowerCase()) {
+  for (const character of digits) {
     const code = character.charCodeAt(0)
-    const digit = code >= 48 && code <= 57 ? code - 48 : code >= 97 && code <= 122 ? code - 87 : -1
+    const digit = code >= 48 && code <= 57
+      ? code - 48
+      : code >= 65 && code <= 90
+        ? code - 55
+        : code >= 97 && code <= 122
+          ? code - 87
+          : -1
     if (digit < 0 || digit >= base) throw new Error(`Digit ${character} is not valid in base ${base}.`)
     value = value * BigInt(base) + BigInt(digit)
   }

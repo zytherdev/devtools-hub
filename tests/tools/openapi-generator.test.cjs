@@ -94,6 +94,34 @@ test('rejects paths with query/hash and duplicate method-path pairs', () => {
   assert.throws(() => run(input(duplicate)), /Duplicate operation/i)
 })
 
+test('generates required path parameters and rejects malformed or equivalent templates', () => {
+  const templated = clone(sample)
+  templated.endpoints[0].path = '/users/{userId}/posts/{post_id}'
+  const document = JSON.parse(run(input(templated)))
+  assert.deepEqual(document.paths[templated.endpoints[0].path].get.parameters, [
+    { name: 'userId', in: 'path', required: true, schema: { type: 'string' } },
+    { name: 'post_id', in: 'path', required: true, schema: { type: 'string' } },
+  ])
+
+  for (const path of ['/users/{id', '/users/{}', '/users/{id}/{id}', '/users/{bad name}']) {
+    const invalid = clone(sample)
+    invalid.endpoints[0].path = path
+    assert.throws(() => run(input(invalid)), /path parameter|brace/i, path)
+  }
+
+  const equivalent = clone(sample)
+  equivalent.endpoints[0].path = '/users/{id}'
+  equivalent.endpoints.push({ ...equivalent.endpoints[0], path: '/users/{userId}' })
+  assert.throws(() => run(input(equivalent)), /treats these paths as identical/i)
+})
+
+test('does not generate a response body for HEAD operations', () => {
+  const head = clone(sample)
+  head.endpoints[0].method = 'HEAD'
+  const document = JSON.parse(run(input(head)))
+  assert.deepEqual(document.paths['/users'].head.responses['200'], { description: 'Success' })
+})
+
 test('requires absolute HTTP(S) servers without credentials or fragments', () => {
   for (const server of ['//api.example.com', 'ftp://api.example.com', 'https://user:pass@example.com', 'https://api.example.com/#part', 'https://']) {
     const invalid = clone(sample)

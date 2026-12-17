@@ -29,6 +29,7 @@ test('preserves sign and arbitrary integer precision', () => {
 test('rejects invalid digits, fractional values, bases, options, and excessive input', () => {
   assert.throws(() => implementation.run('2', { fromBase: '2', toBase: '10' }), /not valid in base/)
   assert.throws(() => implementation.run('10.5', { fromBase: '10', toBase: '2' }), /not valid in base/)
+  assert.throws(() => implementation.run('K', { fromBase: '36', toBase: '10' }), /not valid in base/)
   assert.throws(() => implementation.run('1', { fromBase: '1', toBase: '10' }), /base from 2 to 36/)
   assert.throws(() => implementation.run('', {}), /1 to 1,000/)
   assert.throws(() => implementation.run('x'.repeat(1001), {}), /1 to 1,000/)

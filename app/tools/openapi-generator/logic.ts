@@ -48,6 +48,7 @@ export function generateOpenApi(input: string, options: ToolOptions = {}): strin
   }
 
   const seenOperations = new Set<string>()
+  const seenPathTemplates = new Map<string, string>()
   const endpoints = rawEndpoints.map((rawEndpoint, index) => {
     const endpoint = requireObject(rawEndpoint, `endpoints[${index}] must be an object.`)
     assertOnlyKeys(endpoint, ['path', 'method', 'summary', 'responseDescription', 'responseSchema'], `endpoints[${index}]`)
@@ -55,6 +56,13 @@ export function generateOpenApi(input: string, options: ToolOptions = {}): strin
     if (!path.startsWith('/') || path.includes('?') || path.includes('#')) {
       throw new Error(`endpoints[${index}].path must start with / and cannot contain a query or fragment.`)
     }
+    const pathParameters = extractPathParameters(path, index)
+    const canonicalPath = path.replace(/\{[^{}]+\}/g, '{}')
+    const existingPath = seenPathTemplates.get(canonicalPath)
+    if (existingPath !== undefined && existingPath !== path) {
+      throw new Error(`Path template ${path} conflicts with ${existingPath}; OpenAPI treats these paths as identical.`)
+    }
+    seenPathTemplates.set(canonicalPath, path)
 
     const methodText = requireText(endpoint.method, `endpoints[${index}].method`, 16, true)
     const method = methodText.toLowerCase()
@@ -72,7 +80,7 @@ export function generateOpenApi(input: string, options: ToolOptions = {}): strin
     const responseSchema = requireObject(endpoint.responseSchema, `endpoints[${index}].responseSchema must be a JSON Schema object.`)
     validateResponseSchema(responseSchema, index)
 
-    return { path, method, summary, responseDescription, responseSchema }
+    return { path, method, summary, responseDescription, responseSchema, pathParameters }
   })
 
   const paths: Record<string, Record<string, unknown>> = Object.create(null) as Record<string, Record<string, unknown>>
@@ -85,16 +93,21 @@ export function generateOpenApi(input: string, options: ToolOptions = {}): strin
         writable: true,
       })
     }
+    const response: Record<string, unknown> = { description: endpoint.responseDescription }
+    if (endpoint.method !== 'head') {
+      response.content = { 'application/json': { schema: endpoint.responseSchema } }
+    }
     paths[endpoint.path][endpoint.method] = {
       summary: endpoint.summary,
-      responses: {
-        '200': {
-          description: endpoint.responseDescription,
-          content: {
-            'application/json': { schema: endpoint.responseSchema },
-          },
-        },
-      },
+      ...(endpoint.pathParameters.length > 0 ? {
+        parameters: endpoint.pathParameters.map(name => ({
+          name,
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        })),
+      } : {}),
+      responses: { '200': response },
     }
   }
 
@@ -135,6 +148,25 @@ function assertOnlyKeys(value: JsonObject, allowed: string[], location: string):
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) throw new Error(`Unrecognized field in ${location}: ${key}.`)
   }
+}
+
+function extractPathParameters(path: string, endpointIndex: number): string[] {
+  const names: string[] = []
+  const matches = [...path.matchAll(/\{([^{}]+)\}/g)]
+  if (/[{}]/.test(path.replace(/\{[^{}]+\}/g, ''))) {
+    throw new Error(`endpoints[${endpointIndex}].path contains an unmatched or nested path-parameter brace.`)
+  }
+  for (const match of matches) {
+    const name = match[1]
+    if (!/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(name)) {
+      throw new Error(`endpoints[${endpointIndex}].path has an invalid path parameter name: ${name}.`)
+    }
+    if (names.includes(name)) {
+      throw new Error(`endpoints[${endpointIndex}].path repeats path parameter ${name}.`)
+    }
+    names.push(name)
+  }
+  return names
 }
 
 function validateServer(value: unknown, index: number): string {

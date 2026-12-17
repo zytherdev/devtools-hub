@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ToolPanel } from '@/app/components/ToolPanel'
-import { estimatePasswordStrength, MAX_PASSWORD_LENGTH } from './logic'
+import { boundPasswordInput, estimatePasswordStrength, MAX_PASSWORD_LENGTH } from './logic'
 import type { PasswordStrengthEstimate } from './logic'
 
 export default function Tool() {
@@ -12,10 +12,16 @@ export default function Tool() {
   const [estimate, setEstimate] = useState<PasswordStrengthEstimate | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [inputExceeded, setInputExceeded] = useState(false)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    if (inputExceeded) {
+      setEstimate(null)
+      setError(`The input exceeded ${MAX_PASSWORD_LENGTH} characters. Review the shortened value or clear it before checking.`)
+      return
+    }
     try {
       setEstimate(estimatePasswordStrength(passwordRef.current?.value ?? ''))
     } catch {
@@ -30,14 +36,16 @@ export default function Tool() {
     setEstimate(null)
     setShowPassword(false)
     setError('')
+    setInputExceeded(false)
   }
 
   function handlePasswordChange(value: string) {
-    const boundedValue = Array.from(value).slice(0, MAX_PASSWORD_LENGTH).join('')
+    const { value: boundedValue, exceeded } = boundPasswordInput(value)
     if (passwordRef.current && boundedValue !== value) passwordRef.current.value = boundedValue
     setCharacterCount(Array.from(boundedValue).length)
+    setInputExceeded(exceeded)
     setEstimate(null)
-    setError('')
+    setError(exceeded ? `The input exceeded ${MAX_PASSWORD_LENGTH} characters. Excess text was removed; edit or clear the value before checking.` : '')
   }
 
   return (
@@ -54,12 +62,12 @@ export default function Tool() {
                 ref={passwordRef}
                 id="password-strength-input"
                 type={showPassword ? 'text' : 'password'}
-                maxLength={MAX_PASSWORD_LENGTH * 2}
                 onChange={event => handlePasswordChange(event.currentTarget.value)}
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
                 aria-describedby="password-strength-hint password-strength-count"
+                aria-invalid={inputExceeded || Boolean(error)}
                 className="min-h-12 min-w-0 flex-1 rounded-lg border border-border bg-input px-3 py-2 font-mono text-sm text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
                 placeholder="Enter a password to check"
               />

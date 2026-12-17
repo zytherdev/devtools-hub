@@ -6,9 +6,9 @@ Get a bounded, local estimate of password strength and practical suggestions for
 
 ## Limits and behavior
 
-The checker accepts passwords of up to 256 Unicode characters. Its small, deterministic heuristic considers length, character variety, a short list of common passwords, repeated characters, and a few obvious sequences. It does not estimate real-world cracking time, check breached-password databases, recognize personal context, or model every attack technique. The estimate is not a guarantee of security; do not use it as the only basis for choosing or approving a password.
+The checker accepts passwords of up to 256 Unicode code points. Its small, deterministic heuristic considers length, character variety, a short list of common passwords, repeated characters or short motifs, and a few obvious sequences. It does not estimate real-world cracking time, check breached-password databases, recognize personal context, or model every attack technique. The estimate is not a guarantee of security; do not use it as the only basis for choosing or approving a password.
 
-The `run(password, options)` entry point accepts only an empty options object. Unknown options, non-string passwords, and inputs beyond the character limit are rejected. An empty password is accepted and receives a very weak result with guidance.
+The `run(password, options)` entry point accepts only an empty options object. Unknown options, non-string passwords, and inputs beyond the character limit are rejected. An empty password is accepted and receives a very weak result with guidance. In the browser, an overlong input is shortened to the limit, the excess is reported, and checking is blocked until the user edits or clears the value.
 
 ## Processing and privacy
 
