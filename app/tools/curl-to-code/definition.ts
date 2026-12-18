@@ -5,7 +5,7 @@ export const tool: ToolDefinition = {
   "name": "cURL to Code",
   "description": "Convert supported cURL commands to JavaScript, Python, PHP, Go, Ruby, Java, or C# code.",
   "icon": "fa-solid fa-terminal",
-  "color": "#0f1724",
+  "color": "#9dbef2",
   "badge": "",
   "href": "/curl-to-code",
   "categoryId": "js",
