@@ -2,7 +2,7 @@ import type { ToolDefinition } from '@/app/tools/types'
 
 export const tool: ToolDefinition = {
   id: 'remove-duplicate-lines',
-  name: 'Remover linhas duplicadas',
+  name: 'Remove Duplicate Lines',
   description: 'Remove duplicate lines while preserving order and choosing whitespace and case-comparison rules.',
   icon: 'fa-solid fa-eraser',
   color: '#ef4444',

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
@@ -98,7 +99,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-xl">
       <div className="mx-auto flex min-h-[4.35rem] max-w-[1440px] items-center gap-4 px-4 sm:px-8 lg:px-12">
         <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="DevTools Hub home">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-sm text-card"><i className="fa-solid fa-code" aria-hidden="true" /></span>
+          <Image src="/assets/icons/devtools-hub-mark.png" alt="" width={36} height={36} priority className="h-9 w-9 shrink-0 rounded-xl" />
           <span className="hidden font-semibold tracking-[-.035em] text-primary sm:inline">DevTools<span className="text-accent">Hub</span></span>
         </Link>
 

@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { PageIntro } from '@/app/components/PageIntro'
 import { JsonLd } from '@/app/components/JsonLd'
 import { allTools } from '@/app/lib/utils/tools'
-import { absoluteUrl, createPageMetadata } from '@/app/lib/seo'
+import { absoluteUrl, createPageMetadata, createToolSeoDescription, createToolSeoTitle } from '@/app/lib/seo'
 import { toolComponents } from '@/app/tools/componentRegistry'
 
 const toolsBySlug = new Map(allTools.map(tool => [tool.id, tool]))
@@ -18,9 +18,10 @@ export async function generateMetadata({ params }: ToolPageProps): Promise<Metad
   const { slug } = await params
   const tool = toolsBySlug.get(slug)
   if (!tool) notFound()
+  const seoDescription = createToolSeoDescription(tool.name, tool.description)
   return createPageMetadata({
-    title: tool.name,
-    description: tool.description,
+    title: createToolSeoTitle(tool.name),
+    description: seoDescription,
     path: tool.href,
     noIndex: tool.status !== 'implemented',
     keywords: [`${tool.name} online`, `${tool.name} tool`, 'free developer tool', 'online developer utilities'],
@@ -32,6 +33,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
   const tool = toolsBySlug.get(slug)
   const ToolComponent = toolComponents[slug as keyof typeof toolComponents]
   if (!tool || !ToolComponent) notFound()
+  const seoDescription = createToolSeoDescription(tool.name, tool.description)
 
   return (
     <>
@@ -39,7 +41,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
         name: tool.name,
-        description: tool.description,
+        description: seoDescription,
         url: absoluteUrl(tool.href),
         applicationCategory: 'DeveloperApplication',
         operatingSystem: 'Web',

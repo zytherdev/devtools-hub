@@ -13,7 +13,19 @@ function fitDescription(description: string): string {
   if (normalized.length <= 160) return normalized
   const shortened = normalized.slice(0, 157)
   const wordBoundary = shortened.lastIndexOf(' ')
-  return `${shortened.slice(0, wordBoundary > 110 ? wordBoundary : 157).trimEnd()}…`
+  return `${shortened.slice(0, wordBoundary > 120 ? wordBoundary : 157).trimEnd()}…`
+}
+
+export function createToolSeoTitle(name: string): string {
+  return `${name} Online`
+}
+
+export function createToolSeoDescription(name: string, description: string): string {
+  const core = `${name}: ${description.replace(/\s+/g, ' ').trim()}`
+  const expanded = core.length < 140
+    ? `${core} Use this free online tool in your browser—no installation required.`
+    : core
+  return fitDescription(expanded)
 }
 
 export function createPageMetadata({
