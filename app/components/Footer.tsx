@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { allTools, categories, quickTools } from '../lib/utils/tools'
+import Image from 'next/image'
 
 export function Footer() {
   return (
@@ -7,7 +8,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr] lg:px-12">
         <div>
           <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-[-.035em] text-primary">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-sm text-card"><i className="fa-solid fa-code" aria-hidden="true" /></span>
+            <Image src="/assets/icons/devtools-hub-mark.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl" />
             <span>DevTools<span className="text-accent">Hub</span></span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-6 text-secondary">A practical, open-source toolkit for developers. Most utilities run locally in your browser; tools that make external requests disclose what they send.</p>
